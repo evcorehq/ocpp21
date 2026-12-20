@@ -8,9 +8,11 @@
 //
 // Proposal: one repository per aggregate, with a Charging Station identity
 // as the key. Identities are case-insensitive (Part 4, section 3.1.1), so a
-// store finds "CS001" and "cs001" as the same Charging Station. The outbox
-// for domain events and the read models of the Data API come with the first
-// message handler in M5. The M0 ADR confirms the port.
+// store finds "CS001" and "cs001" as the same Charging Station. A save
+// writes the aggregate and its events in one atomic step; the events go to
+// an outbox (ADR 0019 in evcorehq/ocpp). This is the write side of CQRS.
+// The read models of the Data API come with the first message handler in
+// M5. The M0 ADR confirms the port.
 package store
 
 import (
@@ -19,6 +21,7 @@ import (
 
 	"github.com/evcorehq/ocpp21/chargingstation"
 	"github.com/evcorehq/ocpp21/devicemodel"
+	"github.com/evcorehq/ocpp21/events"
 	"github.com/evcorehq/ocpp21/transaction"
 	"github.com/evcorehq/ocpp21j"
 	types "github.com/evcorehq/ocpp21types"
@@ -37,10 +40,11 @@ type ChargingStations interface {
 		identity ocpp21j.ChargingStationIdentity,
 	) (chargingstation.ChargingStation, error)
 	// SaveChargingStation saves the Charging Station, replacing the one with
-	// the same identity.
+	// the same identity, and its events, in one atomic step.
 	SaveChargingStation(
 		ctx context.Context,
 		station chargingstation.ChargingStation,
+		saved ...events.Event,
 	) error
 }
 
@@ -54,10 +58,11 @@ type Transactions interface {
 		transactionId types.IdentifierString36,
 	) (transaction.Transaction, error)
 	// SaveTransaction saves the transaction, replacing the one with the same
-	// Charging Station and transactionId.
+	// Charging Station and transactionId, and its events, in one atomic step.
 	SaveTransaction(
 		ctx context.Context,
 		current transaction.Transaction,
+		saved ...events.Event,
 	) error
 }
 
@@ -71,8 +76,12 @@ type DeviceModels interface {
 		station ocpp21j.ChargingStationIdentity,
 	) (devicemodel.Model, error)
 	// SaveDeviceModel saves the device model, replacing the one of the same
-	// Charging Station.
-	SaveDeviceModel(ctx context.Context, model devicemodel.Model) error
+	// Charging Station, and its events, in one atomic step.
+	SaveDeviceModel(
+		ctx context.Context,
+		model devicemodel.Model,
+		saved ...events.Event,
+	) error
 }
 
 // Store is every repository of the engine.

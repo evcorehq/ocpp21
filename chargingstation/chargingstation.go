@@ -41,8 +41,10 @@ func (c ChargingStation) Identity() ocpp21j.ChargingStationIdentity {
 	return c.identity
 }
 
-// Station returns the ChargingStationType of the last accepted
-// [ChargingStation.Boot]. Before the first boot it is the zero value.
+// Station returns the ChargingStationType of the last BootNotificationRequest,
+// whatever status the CSMS answered: the CSMS learns the model of a
+// Charging Station it rejects, too. Before the first boot it is the zero
+// value.
 func (c ChargingStation) Station() types.ChargingStationType {
 	return c.station
 }

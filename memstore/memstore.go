@@ -8,11 +8,13 @@ package memstore
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
 	"github.com/evcorehq/ocpp21/chargingstation"
 	"github.com/evcorehq/ocpp21/devicemodel"
+	"github.com/evcorehq/ocpp21/events"
 	"github.com/evcorehq/ocpp21/store"
 	"github.com/evcorehq/ocpp21/transaction"
 	"github.com/evcorehq/ocpp21j"
@@ -25,6 +27,7 @@ type Store struct {
 	stations     map[string]chargingstation.ChargingStation
 	transactions map[transactionKey]transaction.Transaction
 	models       map[string]devicemodel.Model
+	outbox       []events.Event
 }
 
 // transactionKey identifies a transaction: identifierString values are
@@ -43,6 +46,7 @@ func New() *Store {
 		stations:     map[string]chargingstation.ChargingStation{},
 		transactions: map[transactionKey]transaction.Transaction{},
 		models:       map[string]devicemodel.Model{},
+		outbox:       nil,
 	}
 }
 
@@ -63,15 +67,18 @@ func (s *Store) ChargingStation(
 	return station, nil
 }
 
-// SaveChargingStation implements [store.ChargingStations].
+// SaveChargingStation implements [store.ChargingStations]. It adds the
+// events to the outbox.
 func (s *Store) SaveChargingStation(
 	_ context.Context,
 	station chargingstation.ChargingStation,
+	saved ...events.Event,
 ) error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
 	s.stations[stationKey(station.Identity())] = station
+	s.outbox = append(s.outbox, saved...)
 
 	return nil
 }
@@ -94,16 +101,19 @@ func (s *Store) Transaction(
 	return current, nil
 }
 
-// SaveTransaction implements [store.Transactions].
+// SaveTransaction implements [store.Transactions]. It adds the events to
+// the outbox.
 func (s *Store) SaveTransaction(
 	_ context.Context,
 	current transaction.Transaction,
+	saved ...events.Event,
 ) error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
 	key := newTransactionKey(current.ChargingStation(), current.TransactionId())
 	s.transactions[key] = current
+	s.outbox = append(s.outbox, saved...)
 
 	return nil
 }
@@ -124,19 +134,28 @@ func (s *Store) DeviceModel(
 	return model, nil
 }
 
-// SaveDeviceModel implements [store.DeviceModels]. A [devicemodel.Model] is
-// a value, so a later change to the caller's Model does not change the
-// saved one.
+// SaveDeviceModel implements [store.DeviceModels]. It adds the events to
+// the outbox.
 func (s *Store) SaveDeviceModel(
 	_ context.Context,
 	model devicemodel.Model,
+	saved ...events.Event,
 ) error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
 	s.models[stationKey(model.ChargingStation())] = model
+	s.outbox = append(s.outbox, saved...)
 
 	return nil
+}
+
+// Events returns a copy of the outbox: every saved event, in order.
+func (s *Store) Events() []events.Event {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	return slices.Clone(s.outbox)
 }
 
 func stationKey(identity ocpp21j.ChargingStationIdentity) string {

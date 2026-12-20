@@ -6,16 +6,30 @@
 // the queries into package postgres/gen (see sqlc.yaml); pgx is only the
 // driver behind database/sql.
 //
-// The tables live in the schema ocpp21, so the engines of OCPP 1.6, 2.1
-// and 2.1 share one database without clashes (Proposal: one schema per
-// version). The core runs the migrations on start; the adapter of the store
+// The tables live in [Schema], so the engines of OCPP 1.6, 2.1 and 2.1
+// share one database without clashes (ADR 0027 in evcorehq/ocpp, a
+// proposal). The core runs [Migrations] on start; the adapter of the store
 // port comes with the first message handler in M5.
 package postgres
 
-import "embed"
+import (
+	"embed"
+	"io/fs"
+)
 
-// Migrations holds the migrations of the schema ocpp21, as plain SQL files
-// named <number>_<name>.up.sql. Run them in the order of their names.
-//
+// Schema is the PostgreSQL schema that holds every table of the OCPP 2.1
+// engine (ADR 0027 in evcorehq/ocpp, a proposal).
+const Schema = "ocpp21"
+
 //go:embed migrations/*.sql
-var Migrations embed.FS
+var migrations embed.FS
+
+// Migrations returns the SQL migrations of the OCPP 2.1 engine, at the
+// root of the returned file system. Each file is named
+// <number>_<name>.up.sql, and the files run in the order of their names, in
+// [Schema].
+func Migrations() (fs.FS, error) {
+	// fs.Sub fails only on an invalid path, and "migrations" is a fixed,
+	// valid one. Its error is returned as it is.
+	return fs.Sub(migrations, "migrations") //nolint:wrapcheck // see above
+}

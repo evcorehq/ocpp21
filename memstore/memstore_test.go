@@ -3,11 +3,13 @@ package memstore_test
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/evcorehq/ocpp21/chargingstation"
 	"github.com/evcorehq/ocpp21/devicemodel"
+	"github.com/evcorehq/ocpp21/events"
 	"github.com/evcorehq/ocpp21/memstore"
 	"github.com/evcorehq/ocpp21/store"
 	"github.com/evcorehq/ocpp21/transaction"
@@ -149,6 +151,62 @@ func TestDeviceModel(t *testing.T) {
 	if got.Len() != model.Len() {
 		t.Errorf("Len() = %d, want %d", got.Len(), model.Len())
 	}
+}
+
+// booted is a domain event for the outbox test.
+type booted struct{}
+
+func (booted) EventName() string { return "ChargingStationBooted" }
+
+// ended is a domain event for the outbox test.
+type ended struct{}
+
+func (ended) EventName() string { return "TransactionEnded" }
+
+// reported is a domain event for the outbox test.
+type reported struct{}
+
+func (reported) EventName() string { return "DeviceModelReported" }
+
+func TestEvents_KeepsOrder(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	memory := memstore.New()
+	station := identity(t, stationIdentity)
+	started := transaction.New(station, transactionId(t, transactionName))
+
+	errs := []error{
+		memory.SaveChargingStation(ctx, chargingstation.New(station), booted{}),
+		memory.SaveTransaction(ctx, started, ended{}),
+		memory.SaveDeviceModel(ctx, devicemodel.New(station), reported{}),
+	}
+
+	err := errors.Join(errs...)
+	if err != nil {
+		t.Fatalf("save: %v", err)
+	}
+
+	const want = "ChargingStationBooted TransactionEnded DeviceModelReported"
+	if got := eventNames(memory.Events()); got != want {
+		t.Errorf("Events() = %q, want %q", got, want)
+	}
+
+	copied := memory.Events()
+	clear(copied)
+
+	if got := eventNames(memory.Events()); got != want {
+		t.Errorf("Events() after a change to a copy = %q, want %q", got, want)
+	}
+}
+
+func eventNames(saved []events.Event) string {
+	names := make([]string, len(saved))
+	for index, event := range saved {
+		names[index] = event.EventName()
+	}
+
+	return strings.Join(names, " ")
 }
 
 func TestConcurrentUse(t *testing.T) {

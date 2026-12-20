@@ -86,6 +86,25 @@ linters:
             - github.com/evcorehq/ocpp21types
             - github.com/evcorehq/ocpp21messages
             - github.com/evcorehq/ocpp21j
+        # The domain packages import only the standard library, the OCPP
+        # primitive libraries of this version and each other (plan,
+        # "Technical stack": full DDD). They know no SQL, gRPC, queue,
+        # websocket or ocppcore.
+        domain:
+          files:
+            - "**/chargingstation/*.go"
+            - "**/transaction/*.go"
+            - "**/devicemodel/*.go"
+            - "**/events/*.go"
+          allow:
+            - $gostd
+            - github.com/evcorehq/ocpp21/chargingstation
+            - github.com/evcorehq/ocpp21/devicemodel
+            - github.com/evcorehq/ocpp21/events
+            - github.com/evcorehq/ocpp21/transaction
+            - github.com/evcorehq/ocpp21j
+            - github.com/evcorehq/ocpp21messages
+            - github.com/evcorehq/ocpp21types
   exclusions:
     # Generated code (sqlc, buf, protoc) is not linted.
     generated: lax

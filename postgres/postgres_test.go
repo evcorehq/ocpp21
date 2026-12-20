@@ -16,15 +16,20 @@ import (
 const firstMigration = 1
 
 var migrationName = regexp.MustCompile(
-	`^migrations/(?P<number>\d{4})_[a-z0-9_]+\.up\.sql$`,
+	`^(?P<number>\d{4})_[a-z0-9_]+\.up\.sql$`,
 )
 
 // TestMigrations checks that the migrations are numbered from 0001 without a
-// gap, and that each one uses the schema ocpp21.
+// gap, and that each one uses the schema of the engine.
 func TestMigrations(t *testing.T) {
 	t.Parallel()
 
-	names, err := fs.Glob(postgres.Migrations, "migrations/*.sql")
+	migrations, err := postgres.Migrations()
+	if err != nil {
+		t.Fatalf("Migrations: %v", err)
+	}
+
+	names, err := fs.Glob(migrations, "*.sql")
 	if err != nil {
 		t.Fatalf("Glob: %v", err)
 	}
@@ -34,11 +39,14 @@ func TestMigrations(t *testing.T) {
 	}
 
 	for index, name := range names {
-		checkMigration(t, name, fmt.Sprintf("%04d", index+firstMigration))
+		number := fmt.Sprintf("%04d", index+firstMigration)
+		checkMigration(t, migrations, name, number)
 	}
 }
 
-func checkMigration(t *testing.T, name, number string) {
+func checkMigration(
+	t *testing.T, migrations fs.FS, name, number string,
+) {
 	t.Helper()
 
 	match := migrationName.FindStringSubmatch(name)
@@ -51,12 +59,12 @@ func checkMigration(t *testing.T, name, number string) {
 		t.Errorf("%s: number %s, want %s", name, got, number)
 	}
 
-	content, err := fs.ReadFile(postgres.Migrations, name)
+	content, err := fs.ReadFile(migrations, name)
 	if err != nil {
 		t.Fatalf("ReadFile(%s): %v", name, err)
 	}
 
-	if !strings.Contains(string(content), "ocpp21.") {
-		t.Errorf("%s: does not use the schema ocpp21", name)
+	if !strings.Contains(string(content), postgres.Schema+".") {
+		t.Errorf("%s: does not use the schema %s", name, postgres.Schema)
 	}
 }

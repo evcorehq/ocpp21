@@ -19,6 +19,10 @@ type Model struct {
 }
 
 // key identifies one Variable of one Component, in lower case.
+//
+// evseId 0 means "no EVSE" and connectorId 0 means "no connector". That
+// cannot clash with a real EVSE or connector: EVSEType.id is greater than
+// 0, and a connectorId counts from 1 within its EVSE.
 type key struct {
 	component         string
 	componentInstance string
