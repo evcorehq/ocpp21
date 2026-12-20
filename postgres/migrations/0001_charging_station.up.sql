@@ -1,5 +1,5 @@
 -- The tables of the OCPP 2.1 engine live in their own schema, so the
--- engines of OCPP 1.6, 2.1 and 2.1 share one database without clashes.
+-- engines of OCPP 1.6, 2.0.1 and 2.1 share one database without clashes.
 CREATE SCHEMA IF NOT EXISTS ocpp21;
 
 -- One row per Charging Station: the Charging Station aggregate.

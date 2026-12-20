@@ -6,7 +6,7 @@
 // the queries into package postgres/gen (see sqlc.yaml); pgx is only the
 // driver behind database/sql.
 //
-// The tables live in [Schema], so the engines of OCPP 1.6, 2.1 and 2.1
+// The tables live in [Schema], so the engines of OCPP 1.6, 2.0.1 and 2.1
 // share one database without clashes (ADR 0027 in evcorehq/ocpp, a
 // proposal). The core runs [Migrations] on start; the adapter of the store
 // port comes with the first message handler in M5.
