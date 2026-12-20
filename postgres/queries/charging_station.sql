@@ -2,13 +2,13 @@
 -- ChargingStation returns one Charging Station by its identity, in any case.
 SELECT identity, model, vendor_name, serial_number, firmware_version,
     registration_status
-FROM ocpp21.charging_station
+FROM ocpp21_charging_station
 WHERE identity_key = lower(sqlc.arg(identity)::text);
 
 -- name: SaveChargingStation :exec
 -- SaveChargingStation inserts a Charging Station, or replaces the one with
 -- the same identity.
-INSERT INTO ocpp21.charging_station (
+INSERT INTO ocpp21_charging_station (
     identity_key, identity, model, vendor_name, serial_number,
     firmware_version, registration_status
 ) VALUES (

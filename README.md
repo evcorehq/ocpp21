@@ -86,7 +86,7 @@ Every design point below is a Proposal until the M0 ADRs confirm it.
 | `decider` | The Decider port: business answers from the CSMS, and the spec fallback per message |
 | `events` | The events port: domain events for the Events API |
 | `memstore` | The in-memory adapter of the store port, for tests and embedders |
-| `postgres` | The PostgreSQL 19 adapter: migrations and queries in SQL, Go code from sqlc in `postgres/gen`, tables in the schema `ocpp21` |
+| `postgres` | The PostgreSQL 19 adapter: migrations and queries in SQL, Go code from sqlc in `postgres/gen`, table names start with `ocpp21_` |
 | `grpc/command`, `grpc/events`, `grpc/data`, `grpc/decider` | Empty in M0: the gRPC servers and the Decider client of the OCPP 2.1 APIs |
 
 The domain packages (`chargingstation`, `transaction`, `devicemodel`,

@@ -13,7 +13,7 @@ with the section names of Conventional Changelog. The project follows
 - Add the package skeleton: the Charging Station and Transaction
   aggregates, the device model, the store, Decider and events ports (a save
   takes the domain events for the outbox), the in-memory store, the
-  PostgreSQL adapter (`Schema`, `Migrations`, first migration, sqlc
+  PostgreSQL adapter (`Prefix`, `Migrations`, first migration, sqlc
   queries) and empty gRPC packages.
 
 ### Build System

@@ -19,8 +19,15 @@ var migrationName = regexp.MustCompile(
 	`^(?P<number>\d{4})_[a-z0-9_]+\.up\.sql$`,
 )
 
+// created finds the name of each object that a migration creates.
+var created = regexp.MustCompile(
+	`(?i)CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TYPE|SEQUENCE)\s+` +
+		`(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z0-9_.]+)`,
+)
+
 // TestMigrations checks that the migrations are numbered from 0001 without a
-// gap, and that each one uses the schema of the engine.
+// gap, and that every table, index, type or sequence they create starts
+// with the prefix of the engine.
 func TestMigrations(t *testing.T) {
 	t.Parallel()
 
@@ -64,7 +71,15 @@ func checkMigration(
 		t.Fatalf("ReadFile(%s): %v", name, err)
 	}
 
-	if !strings.Contains(string(content), postgres.Schema+".") {
-		t.Errorf("%s: does not use the schema %s", name, postgres.Schema)
+	if strings.Contains(string(content), "CREATE SCHEMA") {
+		t.Errorf("%s: creates a schema; use the prefix %s_", name, postgres.Prefix)
+	}
+
+	for _, match := range created.FindAllStringSubmatch(string(content), -1) {
+		if !strings.HasPrefix(match[1], postgres.Prefix+"_") {
+			t.Errorf(
+				"%s: %s does not start with %s_", name, match[1], postgres.Prefix,
+			)
+		}
 	}
 }
