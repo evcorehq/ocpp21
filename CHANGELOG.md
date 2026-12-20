@@ -36,6 +36,7 @@ with the section names of Conventional Changelog. The project follows
   "PostgreSQL 19 tests" CI job are gone: integration tests will start
   PostgreSQL 19 with Testcontainers, through `testdb` of
   `github.com/evcorehq/testkit`.
+  ([#7](https://github.com/evcorehq/ocpp21/pull/7))
 
 ### Documentation
 
