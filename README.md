@@ -49,8 +49,49 @@ go get github.com/evcorehq/ocpp21
 
 ## Usage
 
-None yet. The module is a skeleton and has no public API. The package
-layout comes in the next change.
+The module is a skeleton: the aggregates, the ports and the in-memory
+store exist; the message handlers come in M5. A Charging Station boots, and
+the store keeps it:
+
+```go
+identity, err := ocpp21j.NewChargingStationIdentity("CS001")
+if err != nil {
+    return err
+}
+
+station, err := chargingstation.New(identity).Boot(
+    bootRequest.ChargingStation(), // from a BootNotificationRequest
+    ocpp21types.RegistrationStatusEnumTypeAccepted, // from the Decider
+)
+if err != nil {
+    return err
+}
+
+memory := memstore.New()
+err = memory.SaveChargingStation(ctx, station)
+```
+
+Each package has a runnable example on pkg.go.dev.
+
+## Packages
+
+Every design point below is a Proposal until the M0 ADRs confirm it.
+
+| Package | What it holds |
+| --- | --- |
+| `chargingstation` | The Charging Station aggregate: identity, ChargingStationType and registration status (B01 to B03) |
+| `transaction` | The Transaction aggregate: transactionId, highest seqNo, Ended (functional block E) |
+| `devicemodel` | The device model: Components, Variables and their attributes, as NotifyReport reports them (B07, B08) |
+| `store` | The store port: one repository per aggregate |
+| `decider` | The Decider port: business answers from the CSMS, and the spec fallback per message |
+| `events` | The events port: domain events for the Events API |
+| `memstore` | The in-memory adapter of the store port, for tests and embedders |
+| `postgres` | The PostgreSQL 19 adapter: migrations and queries in SQL, Go code from sqlc in `postgres/gen`, tables in the schema `ocpp21` |
+| `grpc/command`, `grpc/events`, `grpc/data`, `grpc/decider` | Empty in M0: the gRPC servers and the Decider client of the OCPP 2.1 APIs |
+
+The domain packages (`chargingstation`, `transaction`, `devicemodel`,
+`events`) import only the standard library and the OCPP 2.1 primitive
+libraries.
 
 ## Dependencies
 
@@ -59,7 +100,13 @@ modules:
 
 | Module | Why |
 | --- | --- |
-| None yet | The skeleton has no code. The OCPP 2.1 primitive libraries and `ocppcore` come in with the first code that imports them. |
+| [`ocpp21types`](https://github.com/evcorehq/ocpp21types) | The OCPP 2.1 datatypes and enumerations |
+| [`ocpp21messages`](https://github.com/evcorehq/ocpp21messages) | The OCPP 2.1 messages, used by the Decider port |
+| [`ocpp21j`](https://github.com/evcorehq/ocpp21j) | The Charging Station identity of OCPP-J 2.1 |
+
+[`ocppcore`](https://github.com/evcorehq/ocppcore) comes in with the first
+code that uses it. sqlc v1.31.1 is a build tool, not a dependency: CI checks
+that `postgres/gen` is up to date.
 
 ## Spec
 

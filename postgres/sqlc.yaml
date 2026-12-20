@@ -1,0 +1,14 @@
+# sqlc generates the Go code of the queries in queries/ into gen/.
+# Run "sqlc generate" in this directory after a change to a .sql file, and
+# commit the result. Do not edit gen/ by hand.
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: queries
+    gen:
+      go:
+        package: gen
+        out: gen
+        sql_package: database/sql
+        emit_interface: true

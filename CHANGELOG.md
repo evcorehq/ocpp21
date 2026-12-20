@@ -8,6 +8,13 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Features
+
+- Add the package skeleton: the Charging Station and Transaction
+  aggregates, the device model, the store, Decider and events ports, the
+  in-memory store, the PostgreSQL adapter (first migration, sqlc queries)
+  and empty gRPC packages.
+
 ### Build System
 
 - Add the shared tooling of the evcore Go repositories: CI (lint, tests with

@@ -29,6 +29,13 @@
 // The module holds no copy of a spec rule: each rule lives in the library of
 // the spec part that states it.
 //
+// # Packages
+//
+// The domain packages chargingstation, transaction, devicemodel and events
+// hold the model. The packages store, decider and events hold the ports.
+// memstore and postgres are adapters of the store port; the packages under
+// grpc will hold the gRPC servers. The README lists them all.
+//
 // # Errors
 //
 // The module never panics, logs or exits. Every fault is a returned error.
