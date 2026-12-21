@@ -1,3 +1,5 @@
+//go:build !functional && !integration
+
 package chargingstation_test
 
 import (
