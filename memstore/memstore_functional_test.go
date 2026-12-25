@@ -5,246 +5,208 @@ package memstore_test
 import (
 	"errors"
 	"fmt"
-	"strings"
+	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/evcorehq/ocpp21/chargingstation"
-	"github.com/evcorehq/ocpp21/devicemodel"
 	"github.com/evcorehq/ocpp21/events"
+	"github.com/evcorehq/ocpp21/internal/testutil"
 	"github.com/evcorehq/ocpp21/memstore"
 	"github.com/evcorehq/ocpp21/store"
-	"github.com/evcorehq/ocpp21/transaction"
 	"github.com/evcorehq/ocpp21j"
+	"github.com/evcorehq/ocpp21messages/notifyreport"
+	"github.com/evcorehq/ocpp21messages/transactionevent"
 	types "github.com/evcorehq/ocpp21types"
 )
 
 const (
-	stationIdentity = "CS001"
-	otherCase       = "cs001"
-	transactionName = "TX-1"
-	stations        = 8
+	stationId = "CS001"
+	otherCase = "cs001"
+	writers   = 8
+	all       = 100
+	one       = 1
+	twice     = 2
+	first     = "T1"
+	second    = "T2"
+	notFound  = "got %v, want ErrNotFound"
+	wrong     = "got %v, %v"
 )
 
-func identity(t *testing.T, value string) ocpp21j.ChargingStationIdentity {
+// record returns an event for the outbox.
+func record() events.Record {
+	return events.Record{
+		Identity:   ocpp21j.ChargingStationIdentity{},
+		Event:      events.Connected{Subprotocol: "ocpp2.1"},
+		ReceivedAt: time.Time{},
+	}
+}
+
+func event(t *testing.T, name string, seqNo int) transactionevent.Request {
 	t.Helper()
 
-	result, err := ocpp21j.NewChargingStationIdentity(value)
-	if err != nil {
-		t.Fatalf("NewChargingStationIdentity(%q): %v", value, err)
-	}
-
-	return result
+	return testutil.Request[transactionevent.Request](t, fmt.Sprintf(
+		`{"eventType":"Updated","seqNo":%d,"timestamp":"2026-12-25T10:00:00Z",
+		"triggerReason":"Trigger","transactionInfo":{"transactionId":%q}}`,
+		seqNo, name))
 }
 
-func transactionId(t *testing.T, value string) types.IdentifierString36 {
+func transactionId(t *testing.T, name string) types.IdentifierString36 {
 	t.Helper()
 
-	result, err := types.NewIdentifierString36(value)
-	if err != nil {
-		t.Fatalf("NewIdentifierString36(%q): %v", value, err)
-	}
+	made, err := types.NewIdentifierString36(name)
+	testutil.NoError(t, err)
 
-	return result
+	return made
 }
 
-func TestChargingStation(t *testing.T) {
+// Every key is case-insensitive.
+func TestStore_chargingStation(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
 	memory := memstore.New()
 
-	_, err := memory.ChargingStation(ctx, identity(t, stationIdentity))
-	if !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("ChargingStation of an empty store: %v", err)
-	}
-
-	station, err := chargingstation.New(identity(t, stationIdentity)).Boot(
-		types.ChargingStationType{}, types.RegistrationStatusEnumTypePending,
+	_, err := memory.ChargingStation(
+		t.Context(), testutil.Identity(t, stationId),
 	)
-	if err != nil {
-		t.Fatalf("Boot: %v", err)
-	}
-
-	err = memory.SaveChargingStation(ctx, station)
-	if err != nil {
-		t.Fatalf("SaveChargingStation: %v", err)
-	}
-
-	got, err := memory.ChargingStation(ctx, identity(t, otherCase))
-	if err != nil {
-		t.Fatalf("ChargingStation in another case: %v", err)
-	}
-
-	status := got.RegistrationStatus()
-	if status != types.RegistrationStatusEnumTypePending {
-		t.Errorf("RegistrationStatus() = %q, want Pending", status)
-	}
-}
-
-func TestTransaction(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	memory := memstore.New()
-
-	station := identity(t, stationIdentity)
-	txId := transactionId(t, transactionName)
-
-	_, err := memory.Transaction(ctx, station, txId)
 	if !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("Transaction of an empty store: %v", err)
+		t.Errorf(notFound, err)
 	}
 
-	ended, err := transaction.New(station, txId).Apply(
-		types.TransactionEventEnumTypeEnded, types.Integer{},
+	station := chargingstation.New(testutil.Identity(t, stationId))
+
+	err = memory.SaveChargingStation(t.Context(), station, record())
+	testutil.NoError(t, err)
+
+	found, err := memory.ChargingStation(
+		t.Context(), testutil.Identity(t, otherCase),
 	)
-	if err != nil {
-		t.Fatalf("Apply: %v", err)
+	if err != nil || found.Identity() != station.Identity() {
+		t.Errorf(wrong, found, err)
 	}
+}
 
-	err = memory.SaveTransaction(ctx, ended)
-	if err != nil {
-		t.Fatalf("SaveTransaction: %v", err)
-	}
+func TestStore_report(t *testing.T) {
+	t.Parallel()
 
-	got, err := memory.Transaction(
-		ctx, identity(t, otherCase), transactionId(t, "tx-1"),
+	memory := memstore.New()
+	report := testutil.Request[notifyreport.Request](t, `{"requestId":1,
+		"seqNo":0,"generatedAt":"2026-12-25T10:00:00Z","reportData":[{
+		"component":{"name":"C"},"variable":{"name":"V"},
+		"variableAttribute":[{"value":"1"}]}]}`)
+
+	err := memory.SaveReport(t.Context(), testutil.Identity(t, stationId),
+		report.ReportData(), record())
+	testutil.NoError(t, err)
+
+	found, err := memory.Variables(
+		t.Context(), testutil.Identity(t, otherCase), "", all,
 	)
-	if err != nil {
-		t.Fatalf("Transaction in another case: %v", err)
+	if err != nil || len(found) != one {
+		t.Errorf(wrong, found, err)
+	}
+}
+
+func TestStore_transactions(t *testing.T) {
+	t.Parallel()
+
+	memory := memstore.New()
+	identity := testutil.Identity(t, stationId)
+
+	names := []string{first, second, "t1", "T3"}
+	for seqNo, id := range names {
+		testutil.NoError(t, memory.SaveTransactionEvent(
+			t.Context(), identity, event(t, id, seqNo), record(),
+		))
 	}
 
-	if !got.Ended() {
-		t.Error("Ended() = false, want true")
+	found, err := memory.Transaction(
+		t.Context(), testutil.Identity(t, otherCase), transactionId(t, "t1"),
+	)
+	if err != nil || len(found.Updated()) != twice {
+		t.Errorf("T1: got %v, %v", found, err)
 	}
 
-	_, err = memory.Transaction(ctx, identity(t, "CS002"), txId)
+	if saved := len(memory.Events()); saved != len(names) {
+		t.Errorf("the outbox has %d events, want %d", saved, len(names))
+	}
+}
+
+func TestStore_olderTransactions(t *testing.T) {
+	t.Parallel()
+
+	memory := memstore.New()
+	identity := testutil.Identity(t, stationId)
+
+	for seqNo, id := range []string{first, second, "T3"} {
+		testutil.NoError(t, memory.SaveTransactionEvent(
+			t.Context(), identity, event(t, id, seqNo),
+		))
+	}
+
+	before := transactionId(t, "t3")
+
+	older, err := memory.Transactions(t.Context(), identity, &before, one)
+	testutil.NoError(t, err)
+
+	found := make([]string, len(older))
+	for index, listed := range older {
+		found[index] = listed.TransactionId().Value()
+	}
+
+	if !slices.Equal(found, []string{second}) {
+		t.Errorf("before T3: got %v, want T2", found)
+	}
+}
+
+func TestStore_unknownTransaction(t *testing.T) {
+	t.Parallel()
+
+	memory := memstore.New()
+	identity := testutil.Identity(t, stationId)
+	unknown := transactionId(t, "T9")
+
+	_, err := memory.Transaction(t.Context(), identity, unknown)
 	if !errors.Is(err, store.ErrNotFound) {
-		t.Errorf("Transaction of another Charging Station: %v", err)
+		t.Errorf(notFound, err)
 	}
-}
 
-func TestDeviceModel(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	memory := memstore.New()
-
-	_, err := memory.DeviceModel(ctx, identity(t, stationIdentity))
+	_, err = memory.Transactions(t.Context(), identity, &unknown, all)
 	if !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("DeviceModel of an empty store: %v", err)
-	}
-
-	model := devicemodel.New(identity(t, stationIdentity)).Report(
-		types.ComponentType{}, types.VariableType{},
-	)
-
-	err = memory.SaveDeviceModel(ctx, model)
-	if err != nil {
-		t.Fatalf("SaveDeviceModel: %v", err)
-	}
-
-	got, err := memory.DeviceModel(ctx, identity(t, otherCase))
-	if err != nil {
-		t.Fatalf("DeviceModel in another case: %v", err)
-	}
-
-	if got.Len() != model.Len() {
-		t.Errorf("Len() = %d, want %d", got.Len(), model.Len())
+		t.Errorf(notFound, err)
 	}
 }
 
-// booted is a domain event for the outbox test.
-type booted struct{}
-
-func (booted) EventName() string { return "ChargingStationBooted" }
-
-// ended is a domain event for the outbox test.
-type ended struct{}
-
-func (ended) EventName() string { return "TransactionEnded" }
-
-// reported is a domain event for the outbox test.
-type reported struct{}
-
-func (reported) EventName() string { return "DeviceModelReported" }
-
-func TestEvents_KeepsOrder(t *testing.T) {
+func TestStore_concurrentUse(t *testing.T) {
 	t.Parallel()
-
-	ctx := t.Context()
-	memory := memstore.New()
-	station := identity(t, stationIdentity)
-	started := transaction.New(station, transactionId(t, transactionName))
-
-	errs := []error{
-		memory.SaveChargingStation(ctx, chargingstation.New(station), booted{}),
-		memory.SaveTransaction(ctx, started, ended{}),
-		memory.SaveDeviceModel(ctx, devicemodel.New(station), reported{}),
-	}
-
-	err := errors.Join(errs...)
-	if err != nil {
-		t.Fatalf("save: %v", err)
-	}
-
-	const want = "ChargingStationBooted TransactionEnded DeviceModelReported"
-	if got := eventNames(memory.Events()); got != want {
-		t.Errorf("Events() = %q, want %q", got, want)
-	}
-
-	copied := memory.Events()
-	clear(copied)
-
-	if got := eventNames(memory.Events()); got != want {
-		t.Errorf("Events() after a change to a copy = %q, want %q", got, want)
-	}
-}
-
-func eventNames(saved []events.Event) string {
-	names := make([]string, len(saved))
-	for index, event := range saved {
-		names[index] = event.EventName()
-	}
-
-	return strings.Join(names, " ")
-}
-
-func TestConcurrentUse(t *testing.T) {
-	t.Parallel()
-
-	memory := memstore.New()
 
 	var group sync.WaitGroup
 
-	for index := range stations {
-		station := chargingstation.New(
-			identity(t, fmt.Sprintf("CS%03d", index)),
-		)
+	memory := memstore.New()
+	identity := testutil.Identity(t, stationId)
+
+	for seqNo := range writers {
+		saved := event(t, first, seqNo)
 
 		group.Go(func() {
-			saveAndLoad(t, memory, station)
+			err := errors.Join(
+				memory.SaveEvents(t.Context(), record()),
+				memory.SaveTransactionEvent(t.Context(), identity, saved),
+			)
+			if err != nil {
+				t.Error(err)
+			}
 		})
 	}
 
 	group.Wait()
-}
 
-func saveAndLoad(
-	t *testing.T,
-	memory *memstore.Store,
-	station chargingstation.ChargingStation,
-) {
-	t.Helper()
-
-	err := memory.SaveChargingStation(t.Context(), station)
-	if err != nil {
-		t.Errorf("SaveChargingStation: %v", err)
-	}
-
-	_, err = memory.ChargingStation(t.Context(), station.Identity())
-	if err != nil {
-		t.Errorf("ChargingStation: %v", err)
+	found, err := memory.Transaction(
+		t.Context(), identity, transactionId(t, first),
+	)
+	if err != nil || len(found.Updated()) != writers ||
+		len(memory.Events()) != writers {
+		t.Errorf(wrong, found, err)
 	}
 }

@@ -10,3 +10,4 @@ supersedes it, and set the old record's status to "Superseded by NNNN".
 
 | ADR | Title | Status |
 | --- | --- | --- |
+| [0001](0001-one-event-per-message.md) | One domain event for every message | Accepted |

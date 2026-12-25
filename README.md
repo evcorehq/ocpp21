@@ -22,8 +22,9 @@ BootNotification, Authorize and TransactionEvent. It sends the messages that
 a CSMS initiates, such as RequestStartTransaction and SetVariables. It keeps
 the protocol state that each Charging Station reports: its EVSEs and
 connectors, its transactions and its device model. An in-memory store comes
-with the module. The PostgreSQL adapter and the gRPC servers are
-sub-packages, so an embedder that does not use them does not import them.
+with the module. The gRPC servers are sub-packages, so an embedder that does
+not use them does not import them. The tables of the engine are in
+[`ocpp`](https://github.com/evcorehq/ocpp).
 
 | It does | It never does |
 | --- | --- |
@@ -49,45 +50,40 @@ go get github.com/evcorehq/ocpp21
 
 ## Usage
 
-The module is a skeleton: the aggregates, the ports and the in-memory
-store exist; the message handlers come in M5. A Charging Station boots, and
-the store keeps it:
+One `session.Session` runs the messages of one connection. A
+`dispatch.Dispatcher` answers each message of the Charging Station, saves
+what it reports, and asks the Decider for each business answer:
 
 ```go
-identity, err := ocpp21j.NewChargingStationIdentity("CS001")
-if err != nil {
-    return err
-}
-
-station, err := chargingstation.New(identity).Boot(
-    bootRequest.ChargingStation(), // from a BootNotificationRequest
-    ocpp21types.RegistrationStatusEnumTypeAccepted, // from the Decider
-)
-if err != nil {
-    return err
-}
-
-memory := memstore.New()
-err = memory.SaveChargingStation(ctx, station)
+dispatcher := dispatch.New(dispatch.Config{
+    Store:   memstore.New(),
+    Decider: csms, // your implementation of decider.Decider
+    Now:     time.Now,
+})
 ```
+
+The example of package `session` shows a whole conversation.
 
 Each package has a runnable example on pkg.go.dev.
 
 ## Packages
 
-Every design point below is a Proposal until the M0 ADRs confirm it.
-
 | Package | What it holds |
 | --- | --- |
-| `chargingstation` | The Charging Station aggregate: identity, ChargingStationType and registration status (B01 to B03) |
-| `transaction` | The Transaction aggregate: transactionId, highest seqNo, Ended (functional block E) |
-| `devicemodel` | The device model: Components, Variables and their attributes, as NotifyReport reports them (B07, B08) |
-| `store` | The store port: one repository per aggregate |
-| `decider` | The Decider port: business answers from the CSMS, and the spec fallback per message |
-| `events` | The events port: domain events for the Events API |
+| `session` | The CALLs of one connection, in both directions (OCPP-J, Part 4) |
+| `dispatch` | The answer to each message of a Charging Station, and what it may send before it is accepted (B01 to B03) |
+| `credentials` | The changes of the password and of the security profile over OCPP (A01, A05) |
+| `chargingstation` | The Charging Station aggregate: the last boot, the registration status, the connectors and the meter values |
+| `transaction` | The Transaction aggregate: its events, in the order of their seqNo (functional block E) |
+| `devicemodel` | The device model: the Variables that NotifyReport reports (B07, B08) |
+| `store` | The store port |
+| `decider` | The Decider port: the business answers of the CSMS |
+| `events` | The domain events ([ADR 0001](docs/adr/0001-one-event-per-message.md)) |
 | `memstore` | The in-memory adapter of the store port, for tests and embedders |
-| `postgres` | The PostgreSQL 19 adapter: migrations and queries in SQL, Go code from sqlc in `postgres/gen`, tables in the schema `ocpp21` |
-| `grpc/command`, `grpc/events`, `grpc/data`, `grpc/decider` | Empty in M0: the gRPC servers and the Decider client of the OCPP 2.1 APIs |
+| `grpc/command` | The CommandService: the 34 messages that a CSMS sends in Core and Advanced Security |
+| `grpc/events` | The EventsService: a stream of the domain events |
+| `grpc/data` | The DataService: Charging Stations, transactions and Variables |
+| `grpc/decider` | The client of the DeciderService of the CSMS |
 
 The domain packages (`chargingstation`, `transaction`, `devicemodel`,
 `events`) import only the standard library and the OCPP 2.1 primitive
@@ -101,12 +97,13 @@ modules:
 | Module | Why |
 | --- | --- |
 | [`ocpp21types`](https://github.com/evcorehq/ocpp21types) | The OCPP 2.1 datatypes and enumerations |
-| [`ocpp21messages`](https://github.com/evcorehq/ocpp21messages) | The OCPP 2.1 messages, used by the Decider port |
-| [`ocpp21j`](https://github.com/evcorehq/ocpp21j) | The Charging Station identity of OCPP-J 2.1 |
-
-[`ocppcore`](https://github.com/evcorehq/ocppcore) comes in with the first
-code that uses it. sqlc v1.31.1 is a build tool, not a dependency: CI checks
-that `postgres/gen` is up to date.
+| [`ocpp21messages`](https://github.com/evcorehq/ocpp21messages) | The OCPP 2.1 messages |
+| [`ocpp21j`](https://github.com/evcorehq/ocpp21j) | OCPP-J 2.1: the frames, the JSON of each message and its checks |
+| [`ocppcore`](https://github.com/evcorehq/ocppcore) | The pending CALL of each direction and its timeout |
+| [`ocppsecurity`](https://github.com/evcorehq/ocppsecurity) | The security profiles and the hash of a password |
+| [`ocppapi`](https://github.com/evcorehq/ocppapi) | The proto files of the APIs, used only under `grpc` |
+| [`google.golang.org/grpc`](https://pkg.go.dev/google.golang.org/grpc) | gRPC, used only under `grpc` |
+| [`google.golang.org/protobuf`](https://pkg.go.dev/google.golang.org/protobuf) | The proto messages, used only under `grpc` |
 
 ## Tests
 

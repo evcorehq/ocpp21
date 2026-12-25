@@ -1,0 +1,181 @@
+//go:build !unit && !integration
+
+package events_test
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+
+	domain "github.com/evcorehq/ocpp21/events"
+	"github.com/evcorehq/ocpp21/grpc/events"
+	"github.com/evcorehq/ocpp21/grpc/internal/pbconv"
+	"github.com/evcorehq/ocpp21/internal/testutil"
+	"github.com/evcorehq/ocpp21j"
+	pb "github.com/evcorehq/ocppapi/ocpp21/events"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+)
+
+const (
+	root      = "../.."
+	stationId = "CS001"
+	goingAway = 1001
+	noFields  = `{}`
+	// now is 2026-12-25T10:00:00Z in milliseconds.
+	now = 1798192800000
+)
+
+func receivedAt() time.Time {
+	return time.UnixMilli(now)
+}
+
+func newEvent(t *testing.T, fact domain.Event) (*pb.Event, error) {
+	t.Helper()
+
+	//nolint:wrapcheck // the test checks the error itself
+	return events.NewEvent(domain.Record{
+		Identity:   testutil.Identity(t, stationId),
+		Event:      fact,
+		ReceivedAt: receivedAt(),
+	})
+}
+
+// bodyOf returns the message in the body of the event.
+//
+//nolint:ireturn // protoreflect gives a message as an interface.
+func bodyOf(t *testing.T, event *pb.Event) protoreflect.Message {
+	t.Helper()
+
+	message := event.ProtoReflect()
+
+	field := message.WhichOneof(message.Descriptor().Oneofs().ByName("body"))
+	if field == nil {
+		t.Fatal("the event has no body")
+	}
+
+	return message.Get(field).Message()
+}
+
+func checkMessage(t *testing.T, got proto.Message, want json.RawMessage) {
+	t.Helper()
+
+	text, err := pbconv.ToJSON(got)
+	testutil.NoError(t, err)
+
+	testutil.CheckJSON(t, text, want)
+}
+
+// The body of an event has every field of the request of the spec.
+func TestNewEvent_everyRequest(t *testing.T) {
+	t.Parallel()
+
+	for _, action := range []ocpp21j.Action{
+		ocpp21j.ActionFirmwareStatusNotification,
+		ocpp21j.ActionLogStatusNotification,
+		ocpp21j.ActionMeterValues,
+		ocpp21j.ActionNotifyCustomerInformation,
+		ocpp21j.ActionNotifyDisplayMessages,
+		ocpp21j.ActionNotifyEvent,
+		ocpp21j.ActionNotifyMonitoringReport,
+		ocpp21j.ActionNotifyReport,
+		ocpp21j.ActionReservationStatusUpdate,
+		ocpp21j.ActionSecurityEventNotification,
+		ocpp21j.ActionStatusNotification,
+	} {
+		t.Run(action.String(), func(t *testing.T) {
+			t.Parallel()
+
+			sample := testutil.Payload(t, root, action.String()+"Request")
+
+			event, err := newEvent(t, domain.MessageReceived{
+				Action: action, Request: sample.Full,
+				Response: json.RawMessage(noFields),
+			})
+			testutil.NoError(t, err)
+
+			if event.GetStationId() != stationId ||
+				!event.GetReceivedAt().AsTime().Equal(receivedAt()) {
+				t.Errorf("got %v", event)
+			}
+
+			checkMessage(t, bodyOf(t, event).Interface(), sample.Full)
+		})
+	}
+}
+
+// The CSMS chose the response to these messages, so the event has both.
+func TestNewEvent_withResponse(t *testing.T) {
+	t.Parallel()
+
+	for _, action := range []ocpp21j.Action{
+		ocpp21j.ActionBootNotification,
+		ocpp21j.ActionDataTransfer,
+		ocpp21j.ActionTransactionEvent,
+	} {
+		t.Run(action.String(), func(t *testing.T) {
+			t.Parallel()
+
+			request := testutil.Payload(t, root, action.String()+"Request")
+			response := testutil.Payload(t, root, action.String()+"Response")
+
+			event, err := newEvent(t, domain.MessageReceived{
+				Action: action, Request: request.Full,
+				Response: response.Full,
+			})
+			testutil.NoError(t, err)
+
+			body := bodyOf(t, event)
+			fields := body.Descriptor().Fields()
+
+			for name, want := range map[protoreflect.Name]json.RawMessage{
+				"request": request.Full, "response": response.Full,
+			} {
+				part := body.Get(fields.ByName(name)).Message()
+				checkMessage(t, part.Interface(), want)
+			}
+		})
+	}
+}
+
+func TestNewEvent_connection(t *testing.T) {
+	t.Parallel()
+
+	event, err := newEvent(
+		t,
+		domain.Disconnected{Code: goingAway, Reason: "gone"},
+	)
+	if err != nil || event.GetDisconnected().GetCode() != goingAway ||
+		event.GetDisconnected().GetReason() != "gone" {
+		t.Errorf("got %v, %v", event, err)
+	}
+}
+
+type otherEvent struct{}
+
+func (otherEvent) EventName() string { return "Other" }
+
+func TestNewEvent_fails(t *testing.T) {
+	t.Parallel()
+
+	message := func(action ocpp21j.Action, request string) domain.Event {
+		return domain.MessageReceived{
+			Action: action, Request: json.RawMessage(request),
+			Response: json.RawMessage(noFields),
+		}
+	}
+
+	for name, fact := range map[string]domain.Event{
+		"other event":  otherEvent{},
+		"other action": message(ocpp21j.ActionHeartbeat, noFields),
+		"no JSON":      message(ocpp21j.ActionMeterValues, `{`),
+		"no JSON, with response": message(
+			ocpp21j.ActionBootNotification, `{`,
+		),
+	} {
+		_, err := newEvent(t, fact)
+		if err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}

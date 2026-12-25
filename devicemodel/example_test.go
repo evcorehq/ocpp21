@@ -3,71 +3,22 @@
 package devicemodel_test
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/evcorehq/ocpp21/devicemodel"
 	"github.com/evcorehq/ocpp21j"
-	types "github.com/evcorehq/ocpp21types"
+	"github.com/evcorehq/ocpp21messages/notifyreport"
 )
 
-// The CSMS records the heartbeat interval that a NotifyReportRequest
-// reports (use case B07), then reads it back.
-func ExampleModel_Report() {
-	station, err := ocpp21j.NewChargingStationIdentity("CS001")
-	if err != nil {
-		fmt.Println(err)
-
-		return
-	}
-
-	name, err := types.NewIdentifierString50("OCPPCommCtrlr")
-	if err != nil {
-		fmt.Println(err)
-
-		return
-	}
-
-	ctrlr, err := types.NewComponentType(types.ComponentTypeFields{
-		Name:       name,
-		Instance:   nil,
-		Evse:       nil,
-		CustomData: nil,
-	})
-	if err != nil {
-		fmt.Println(err)
-
-		return
-	}
-
-	name, err = types.NewIdentifierString50("HeartbeatInterval")
-	if err != nil {
-		fmt.Println(err)
-
-		return
-	}
-
-	interval := types.NewVariableType(types.VariableTypeFields{
-		Name:       name,
-		Instance:   nil,
-		CustomData: nil,
-	})
-
-	text, err := types.NewString2500("300")
-	if err != nil {
-		fmt.Println(err)
-
-		return
-	}
-
-	actual, err := types.NewVariableAttributeType(
-		types.VariableAttributeTypeFields{
-			Type:       nil,
-			Value:      &text,
-			Mutability: nil,
-			Persistent: nil,
-			Constant:   nil,
-			CustomData: nil,
-		},
+// A Charging Station reports a Variable, and the model lists it.
+func ExampleModel() {
+	request, err := ocpp21j.DecodeRequest[notifyreport.Request](
+		json.RawMessage(`{"requestId":1,"seqNo":0,
+			"generatedAt":"2026-12-25T10:00:00Z","reportData":[{
+			"component":{"name":"OCPPCommCtrlr"},
+			"variable":{"name":"HeartbeatInterval"},
+			"variableAttribute":[{"value":"300"}]}]}`),
 	)
 	if err != nil {
 		fmt.Println(err)
@@ -75,11 +26,16 @@ func ExampleModel_Report() {
 		return
 	}
 
-	model := devicemodel.New(station).Report(ctrlr, interval, actual)
+	var model devicemodel.Model
 
-	attributes, found := model.Attributes(ctrlr, interval)
-	for _, each := range attributes {
-		fmt.Println(found, each.Value())
+	model = model.Report(request.ReportData()...)
+
+	const limit = 10
+
+	for _, report := range model.Variables("", limit) {
+		for _, attribute := range report.VariableAttribute() {
+			fmt.Println(devicemodel.KeyOf(report), attribute.Value())
+		}
 	}
-	// Output: true 300
+	// Output: ocppcommctrlr////heartbeatinterval/ 300
 }

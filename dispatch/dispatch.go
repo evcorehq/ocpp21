@@ -1,0 +1,280 @@
+package dispatch
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/evcorehq/ocpp21/chargingstation"
+	"github.com/evcorehq/ocpp21/decider"
+	"github.com/evcorehq/ocpp21/events"
+	"github.com/evcorehq/ocpp21/store"
+	"github.com/evcorehq/ocpp21j"
+)
+
+// DeciderTimeout is how long the Dispatcher waits for an answer of the
+// Decider before it sends the fallback.
+//
+// The answer must reach the Charging Station before the station stops
+// waiting, or it is lost. The station waits for its messageTimeout, and
+// ocppcore uses 30 seconds by default. Ten seconds leaves the rest of that
+// time for the store and the transport.
+const DeciderTimeout = 10 * time.Second
+
+// BootRetryInterval is the interval, in seconds, of the
+// BootNotificationResponse with status Pending that the Dispatcher sends when
+// the Decider gives no answer: the time before the Charging Station sends the
+// next BootNotificationRequest (B02.FR.08).
+const BootRetryInterval = 15
+
+// emptyDetails is the errorDetails of a CallError without details (Part 4,
+// Table 7).
+const emptyDetails = `{}`
+
+// The error formats of the package.
+const (
+	wrapAction   = "dispatch: %s: %w"
+	wrapResponse = "dispatch: %s response: %w"
+)
+
+var (
+	// errNoAnswer is the fault behind CALLERROR InternalError when the
+	// Decider gives no answer and the spec defines no fallback (ADR 0017).
+	errNoAnswer = errors.New("no answer from the Decider")
+	// errNoIdTokenInfo reports an answer of the Decider to a
+	// TransactionEventRequest with an idToken that has no idTokenInfo.
+	errNoIdTokenInfo = errors.New("the answer has no idTokenInfo")
+)
+
+// Config holds what a Dispatcher needs.
+type Config struct {
+	// Store keeps what the Charging Stations report, and the events.
+	Store store.Store
+	// Decider gives the business answers of the CSMS. When it is nil, every
+	// business answer is the fallback of the spec.
+	Decider decider.Decider
+	// Now returns the current time of the CSMS. When it is nil, the
+	// Dispatcher uses time.Now.
+	Now func() time.Time
+}
+
+// Dispatcher answers the CALLs of Charging Stations. It is safe for concurrent
+// use when its Store and Decider are, as long as the caller handles the CALLs
+// of one Charging Station one at a time.
+//
+// The zero value is not a valid Dispatcher. Use [New].
+type Dispatcher struct {
+	store   store.Store
+	decider decider.Decider
+	now     func() time.Time
+}
+
+// New returns a Dispatcher with the given Config.
+func New(config Config) *Dispatcher {
+	now := config.Now
+	if now == nil {
+		now = time.Now
+	}
+
+	return &Dispatcher{
+		store:   config.Store,
+		decider: config.Decider,
+		now:     now,
+	}
+}
+
+// HandleCall answers a CALL of the Charging Station with the given identity.
+// It returns the CallResult or the CallError that answers it, with the message
+// ID of the CALL (Part 4, section 4.1.4).
+//
+// The message is always set. When the answer is a CallError because the CSMS
+// failed, such as a fault of the store, the error tells the caller why, so
+// that it can log it. A CallError for a fault of the Charging Station, such as
+// a Payload that breaks a rule, comes with a nil error.
+//
+//nolint:ireturn // The answer is a CallResult or a CallError.
+func (d *Dispatcher) HandleCall(
+	ctx context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	call ocpp21j.Call,
+) (ocpp21j.Message, error) {
+	station, err := d.station(ctx, identity)
+	if err != nil {
+		return internalError(call.MessageId(), err)
+	}
+
+	if !station.MaySend(call.Action()) {
+		return refuseStation(call.MessageId())
+	}
+
+	handle, known := handlers()[call.Action()]
+	if !known {
+		return refuseAction(call)
+	}
+
+	payload, err := handle(ctx, d, station, call.Payload())
+	if err != nil {
+		return refuse(
+			call.MessageId(), fmt.Errorf(wrapAction, call.Action(), err),
+		)
+	}
+
+	result, err := ocpp21j.NewCallResult(call.MessageId(), payload)
+	if err != nil {
+		return internalError(
+			call.MessageId(), fmt.Errorf(wrapResponse, call.Action(), err),
+		)
+	}
+
+	return result, nil
+}
+
+// station returns the Charging Station with the identity, or a new one when
+// the store has none.
+func (d *Dispatcher) station(
+	ctx context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+) (chargingstation.ChargingStation, error) {
+	station, err := d.store.ChargingStation(ctx, identity)
+	if errors.Is(err, store.ErrNotFound) {
+		return chargingstation.New(identity), nil
+	}
+
+	if err != nil {
+		return station, fmt.Errorf("dispatch: load: %w", err)
+	}
+
+	return station, nil
+}
+
+// record returns the event of a message that the Dispatcher answered.
+func (d *Dispatcher) record(
+	identity ocpp21j.ChargingStationIdentity,
+	action ocpp21j.Action,
+	request, response json.RawMessage,
+) events.Record {
+	return events.Record{
+		Identity: identity,
+		Event: events.MessageReceived{
+			Action: action, Request: request, Response: response,
+		},
+		ReceivedAt: d.now(),
+	}
+}
+
+// refuseStation answers a CALL that the Charging Station may not send before
+// the CSMS accepted it (B01.FR.10, B02.FR.09, B03.FR.07).
+func refuseStation(
+	messageId ocpp21j.MessageId,
+) (ocpp21j.CallError, error) {
+	return newCallError(
+		messageId,
+		ocpp21j.ErrorCodeSecurityError,
+		"The CSMS has not accepted the Charging Station",
+	)
+}
+
+// refuseAction answers a CALL whose Action has no handler (Part 4, Table 9).
+func refuseAction(call ocpp21j.Call) (ocpp21j.CallError, error) {
+	if !call.Action().IsValid() {
+		return newCallError(
+			call.MessageId(),
+			ocpp21j.ErrorCodeNotImplemented,
+			"Requested Action is not known by receiver",
+		)
+	}
+
+	return newCallError(
+		call.MessageId(),
+		ocpp21j.ErrorCodeNotSupported,
+		"Requested Action is recognized but not supported by the receiver",
+	)
+}
+
+// refuse answers a CALL whose handler failed. A Payload that breaks a rule
+// gets the ErrorCode that ocpp21j names for its first fault. Any other fault
+// is an InternalError of the CSMS, and refuse returns it.
+func refuse(
+	messageId ocpp21j.MessageId,
+	err error,
+) (ocpp21j.CallError, error) {
+	fault, ok := errors.AsType[*ocpp21j.PayloadError](err)
+	if !ok || errors.Is(err, errResponse) || errors.Is(err, errNoAnswer) {
+		return internalError(messageId, err)
+	}
+
+	return newCallError(messageId, fault.ErrorCode, shorten(fault.Error()))
+}
+
+// maxDescription is the maximum length of an errorDescription, in characters
+// (Part 4, Table 7).
+const maxDescription = 255
+
+// shorten returns the text without what does not fit in an errorDescription.
+func shorten(text string) string {
+	characters := []rune(text)
+
+	return string(characters[:min(maxDescription, len(characters))])
+}
+
+// internalError answers with CALLERROR InternalError and returns err, the
+// fault of the CSMS.
+func internalError(
+	messageId ocpp21j.MessageId,
+	err error,
+) (ocpp21j.CallError, error) {
+	message, buildErr := newCallError(
+		messageId,
+		ocpp21j.ErrorCodeInternalError,
+		"An internal error occurred and the receiver was not able to "+
+			"process the requested Action successfully",
+	)
+
+	return message, errors.Join(err, buildErr)
+}
+
+// newCallError returns the CallError with the given code and description,
+// and no details.
+func newCallError(
+	messageId ocpp21j.MessageId,
+	code ocpp21j.ErrorCode,
+	description string,
+) (ocpp21j.CallError, error) {
+	callError, err := ocpp21j.NewCallError(
+		messageId, code, description, json.RawMessage(emptyDetails),
+	)
+	if err != nil {
+		return callError, fmt.Errorf("dispatch: build CallError: %w", err)
+	}
+
+	return callError, nil
+}
+
+// decide calls ask with the Decider and a context that ends after
+// [DeciderTimeout]. It returns errNoAnswer when no Decider is set or the
+// Decider gives no answer, and the caller sends the fallback.
+//
+//nolint:ireturn // A is the answer type of one Decider method.
+func decide[A any](
+	ctx context.Context,
+	dispatcher *Dispatcher,
+	ask func(ctx context.Context, csms decider.Decider) (A, error),
+) (A, error) {
+	var none A
+
+	if dispatcher.decider == nil {
+		return none, errNoAnswer
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, DeciderTimeout)
+	defer cancel()
+
+	answer, err := ask(ctx, dispatcher.decider)
+	if err != nil {
+		return none, fmt.Errorf("%w: %w", errNoAnswer, err)
+	}
+
+	return answer, nil
+}

@@ -1,34 +1,76 @@
-// Package events holds the events port of the OCPP 2.1 engine.
-//
-// A domain event says what happened to an aggregate, in the words of OCPP
-// 2.1: a Charging Station booted, a transaction started. The domain
-// packages define their own events. This package defines only what every
-// event has and the port that carries events out of the engine. The Events
-// API of the engine is built on this port.
-//
-// Proposal: events leave the engine through the outbox of the store, in the
-// same database transaction as the aggregate they describe, so an event is
-// never lost and never sent for a change that did not happen (ADR 0019 in
-// evcorehq/ocpp).
-//
-// The package imports only the standard library.
 package events
 
-import "context"
+import (
+	"encoding/json"
+	"time"
 
-// Event is a domain event of the OCPP 2.1 engine.
-//
-// Proposal: the name is the event type in the Events API, such as
-// "ChargingStationBooted".
+	"github.com/evcorehq/ocpp21j"
+)
+
+// The names of the events of a connection.
+const (
+	nameConnected    = "Connected"
+	nameDisconnected = "Disconnected"
+)
+
+// Event is a domain event of the OCPP 2.1 engine: a [Connected], a
+// [Disconnected] or a [MessageReceived].
 type Event interface {
-	// EventName returns the name of the event type.
+	// EventName returns the name of the event type. For a message it is the
+	// Action, such as "BootNotification".
 	EventName() string
 }
 
-// Publisher sends events out of the engine.
-//
-// Publish returns an error when it cannot take the events. It never panics.
-type Publisher interface {
-	// Publish sends the events, in order.
-	Publish(ctx context.Context, events ...Event) error
+// Connected tells that the Charging Station opened its WebSocket connection
+// (Part 4, section 3).
+type Connected struct {
+	// Subprotocol is the subprotocol agreed in the handshake (section 3.1.2).
+	Subprotocol string
+}
+
+// EventName returns "Connected".
+func (Connected) EventName() string {
+	return nameConnected
+}
+
+// Disconnected tells that the WebSocket connection of the Charging Station
+// closed.
+type Disconnected struct {
+	// Code is the WebSocket close code (RFC 6455, section 7.4).
+	Code uint16
+	// Reason is the close reason. It is empty when there was none.
+	Reason string
+}
+
+// EventName returns "Disconnected".
+func (Disconnected) EventName() string {
+	return nameDisconnected
+}
+
+// MessageReceived tells that the Charging Station sent a request and that the
+// CSMS answered it.
+type MessageReceived struct {
+	// Action is the Action of the request.
+	Action ocpp21j.Action
+	// Request is the request of the Charging Station, as the JSON of the
+	// spec.
+	Request json.RawMessage
+	// Response is the answer of the CSMS, as the JSON of the spec.
+	Response json.RawMessage
+}
+
+// EventName returns the Action.
+func (m MessageReceived) EventName() string {
+	return m.Action.String()
+}
+
+// Record is an event with its Charging Station and the time the CSMS received
+// the message that caused it. The store keeps each event as a Record.
+type Record struct {
+	// Identity is the identity of the Charging Station.
+	Identity ocpp21j.ChargingStationIdentity
+	// Event is the domain event.
+	Event Event
+	// ReceivedAt is the time the CSMS received the message.
+	ReceivedAt time.Time
 }

@@ -1,18 +1,18 @@
-// Package store holds the store port of OCPP 2.1 on the CSMS side: one
-// repository per aggregate.
+// Package store holds the store port of OCPP 2.1 on the CSMS side.
 //
-// The engine holds no state in memory between two messages. It loads an
-// aggregate from the store, applies a message, and saves it again. The
-// in-memory adapter is in package memstore; the PostgreSQL adapter is in
-// package postgres.
+// The engine holds no state in memory between two messages. The in-memory
+// adapter of the port is in package memstore. The core of the engine
+// implements the port on the tables of its database (ADR 0027 in
+// evcorehq/ocpp).
 //
-// Proposal: one repository per aggregate, with a Charging Station identity
-// as the key. Identities are case-insensitive (Part 4, section 3.1.1), so a
-// store finds "CS001" and "cs001" as the same Charging Station. A save
-// writes the aggregate and its events in one atomic step; the events go to
-// an outbox (ADR 0019 in evcorehq/ocpp). This is the write side of CQRS.
-// The read models of the Data API come with the first message handler in
-// M5. The M0 ADR confirms the port.
+// Proposal: every key is case-insensitive (Part 2, identifierString, and
+// Part 4, section 3.1.1), so a store finds "CS001" and "cs001" as the same
+// Charging Station. A save writes the change and its events in one atomic
+// step; the events go to an outbox (ADR 0019 in evcorehq/ocpp).
+//
+// A Charging Station is small, so the engine loads it, changes it and saves
+// it. A transaction and a device model can hold thousands of messages, so the
+// engine only adds to them.
 package store
 
 import (
@@ -20,19 +20,17 @@ import (
 	"errors"
 
 	"github.com/evcorehq/ocpp21/chargingstation"
-	"github.com/evcorehq/ocpp21/devicemodel"
 	"github.com/evcorehq/ocpp21/events"
-	"github.com/evcorehq/ocpp21/transaction"
 	"github.com/evcorehq/ocpp21j"
+	"github.com/evcorehq/ocpp21messages/transactionevent"
 	types "github.com/evcorehq/ocpp21types"
 )
 
-// ErrNotFound is returned when the store holds no aggregate with the given
-// key.
+// ErrNotFound is returned when the store holds nothing with the given key.
 var ErrNotFound = errors.New("store: not found")
 
-// ChargingStations is the repository of the Charging Station aggregate.
-type ChargingStations interface {
+// Store keeps what the Charging Stations reported.
+type Store interface {
 	// ChargingStation returns the Charging Station with the given identity,
 	// or an error that wraps ErrNotFound.
 	ChargingStation(
@@ -40,53 +38,29 @@ type ChargingStations interface {
 		identity ocpp21j.ChargingStationIdentity,
 	) (chargingstation.ChargingStation, error)
 	// SaveChargingStation saves the Charging Station, replacing the one with
-	// the same identity, and its events, in one atomic step.
+	// the same identity, and the events.
 	SaveChargingStation(
 		ctx context.Context,
 		station chargingstation.ChargingStation,
-		saved ...events.Event,
+		saved ...events.Record,
 	) error
-}
-
-// Transactions is the repository of the Transaction aggregate.
-type Transactions interface {
-	// Transaction returns the transaction transactionId of the Charging
-	// Station station, or an error that wraps ErrNotFound.
-	Transaction(
+	// SaveTransactionEvent adds the event to its transaction, as
+	// transaction.Transaction.Record does, and saves the events. The first
+	// event of a transaction creates it.
+	SaveTransactionEvent(
 		ctx context.Context,
 		station ocpp21j.ChargingStationIdentity,
-		transactionId types.IdentifierString36,
-	) (transaction.Transaction, error)
-	// SaveTransaction saves the transaction, replacing the one with the same
-	// Charging Station and transactionId, and its events, in one atomic step.
-	SaveTransaction(
-		ctx context.Context,
-		current transaction.Transaction,
-		saved ...events.Event,
+		event transactionevent.Request,
+		saved ...events.Record,
 	) error
-}
-
-// DeviceModels is the repository of the device model of each Charging
-// Station.
-type DeviceModels interface {
-	// DeviceModel returns the device model of the Charging Station station,
-	// or an error that wraps ErrNotFound.
-	DeviceModel(
+	// SaveReport adds the reports to the device model of the Charging
+	// Station, as devicemodel.Model.Report does, and saves the events.
+	SaveReport(
 		ctx context.Context,
 		station ocpp21j.ChargingStationIdentity,
-	) (devicemodel.Model, error)
-	// SaveDeviceModel saves the device model, replacing the one of the same
-	// Charging Station, and its events, in one atomic step.
-	SaveDeviceModel(
-		ctx context.Context,
-		model devicemodel.Model,
-		saved ...events.Event,
+		reports []types.ReportDataType,
+		saved ...events.Record,
 	) error
-}
-
-// Store is every repository of the engine.
-type Store interface {
-	ChargingStations
-	Transactions
-	DeviceModels
+	// SaveEvents saves events that change no other state.
+	SaveEvents(ctx context.Context, saved ...events.Record) error
 }

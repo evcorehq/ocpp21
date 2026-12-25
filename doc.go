@@ -33,8 +33,10 @@
 //
 // The domain packages chargingstation, transaction, devicemodel and events
 // hold the model. The packages store, decider and events hold the ports.
-// memstore and postgres are adapters of the store port; the packages under
-// grpc will hold the gRPC servers. The README lists them all.
+// dispatch handles each message of a Charging Station, and session runs the
+// messages of one connection. memstore is an in-memory adapter of the store
+// port. The packages under grpc serve the APIs of the engine and ask the CSMS
+// over gRPC. The README lists them all.
 //
 // # Errors
 //

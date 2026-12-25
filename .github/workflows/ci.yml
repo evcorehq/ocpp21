@@ -67,9 +67,8 @@ jobs:
           cache: false
 
       # Every level once, under -race, each package held to its coverage
-      # floor (docs/testing.md section 8). The integration tests start
-      # PostgreSQL 19 with Testcontainers, on the runner's Docker. The
-      # coverage profile goes to reports/coverage.out.
+      # floor (docs/testing.md section 8). The coverage profile goes
+      # to reports/coverage.out.
       - name: Run every test level with coverage
         run: make test-coverage
 
@@ -348,27 +347,6 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  sqlc:
-    name: sqlc generated code
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
-
-      # Pinned, so a new release cannot change the generated code on a push
-      # that changed nothing. Update it on purpose, then run sqlc generate.
-      - name: Check that the generated code is up to date
-        working-directory: postgres
-        run: go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
-
   required:
     name: Required checks
     if: always()
@@ -382,7 +360,6 @@ jobs:
       - scripts
       - docs
       - apidiff
-      - sqlc
     steps:
       - name: Verify all checks passed
         run: |
