@@ -135,10 +135,23 @@ func setPassword(value string) string {
 }
 
 func networkProfile(profile int) string {
-	return fmt.Sprintf(`{"configurationSlot":1,"connectionData":{`+
-		`"ocppVersion":"OCPP20","ocppTransport":"JSON",`+
-		`"ocppCsmsUrl":"wss://csms.example.com","messageTimeout":30,`+
-		`"securityProfile":%d,"ocppInterface":"Wired0"}}`, profile)
+	return fmt.Sprintf(networkProfileOf(""), profile)
+}
+
+func networkPassword(value string) string {
+	return fmt.Sprintf(
+		networkProfileOf(fmt.Sprintf(`"basicAuthPassword":%q,`, value)),
+		profileTLS,
+	)
+}
+
+// networkProfileOf returns the format of a SetNetworkProfileRequest, with the
+// optional fields in more.
+func networkProfileOf(more string) string {
+	return `{"configurationSlot":1,"connectionData":{` +
+		`"ocppVersion":"OCPP20","ocppTransport":"JSON",` +
+		`"ocppCsmsUrl":"wss://csms.example.com","messageTimeout":30,` +
+		`"securityProfile":%d,` + more + `"ocppInterface":"Wired0"}}`
 }
 
 // Each change is stored before its CALL goes out, so the new credentials work
@@ -173,6 +186,12 @@ func TestSending(t *testing.T) {
 		"profile": {
 			setNetworkProfile, networkProfile(profileTLS),
 			[]string{"profile CS001 change-1 2"},
+		},
+		"profile with a password": {
+			setNetworkProfile, networkPassword(password),
+			[]string{
+				"password CS001 change-1", "profile CS001 change-1 2",
+			},
 		},
 		"another Action": {
 			ocpp21j.ActionReset, `{"type":"OnIdle"}`, nil,
@@ -231,6 +250,9 @@ func TestSending_refuses(t *testing.T) {
 		invalid bool
 	}{
 		"short password": {setVariables, setPassword("short"), true},
+		"short password of a profile": {
+			setNetworkProfile, networkPassword("short"), true,
+		},
 		"unknown profile": {
 			setNetworkProfile, networkProfile(profileUnknown), true,
 		},
@@ -314,7 +336,7 @@ func TestAnswered(t *testing.T) {
 		},
 		"unreadable result": {setVariables, passwordResult("Perhaps"), nil},
 		"profile accepted": {
-			setNetworkProfile, `{"status":"Accepted"}`, []string{isOK},
+			setNetworkProfile, `{"status":"Accepted"}`, nil,
 		},
 		"profile failed": {
 			setNetworkProfile, `{"status":"Failed"}`, []string{isRefused},

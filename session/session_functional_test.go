@@ -149,15 +149,16 @@ func newFixture(t *testing.T, timeout time.Duration) fixture {
 	sent := &sentFrames{frames: nil, err: nil, mu: sync.Mutex{}}
 
 	runner := New(Config{
-		Store:    new(ocppcore.MemoryStore),
-		Sender:   sent,
-		Handle:   answerHeartbeat(handled, nil),
-		Sending:  nil,
-		Check:    nil,
-		Answered: nil,
-		Lock:     nil,
-		Timeout:  timeout,
-		Now:      nil,
+		Store:      new(ocppcore.MemoryStore),
+		Sender:     sent,
+		Handle:     answerHeartbeat(handled, nil),
+		HandleSend: nil,
+		Sending:    nil,
+		Check:      nil,
+		Answered:   nil,
+		Lock:       nil,
+		Timeout:    timeout,
+		Now:        nil,
 	})
 
 	err := runner.Open(context.Background(), conn(firstConn))
@@ -423,10 +424,75 @@ func TestFrame_Send(t *testing.T) {
 	t.Parallel()
 
 	fix := newFixture(t, longWait)
-	fix.frame(t, `[6,"19223201","NotifyPeriodicEventStream",{}]`)
+	fix.frame(t, sendFrame)
 
 	if len(fix.sent.all()) != noFrames {
 		t.Errorf(wantNothing, fix.sent.all())
+	}
+}
+
+// sendFrame is a SEND message (Part 4, section 4.2.4).
+const sendFrame = `[6,"19223201","NotifyPeriodicEventStream",{}]`
+
+// taker returns a SendFunc that counts the messages and returns err.
+func taker(count *int, err error) SendFunc {
+	return func(
+		_ context.Context,
+		_ ocpp21j.ChargingStationIdentity,
+		message ocpp21j.Send,
+		_ time.Time,
+	) error {
+		if message.Action() == ocpp21j.ActionNotifyPeriodicEventStream {
+			*count++
+		}
+
+		return err
+	}
+}
+
+// A SEND is taken once, also when it is delivered again and when the SendFunc
+// fails, and it never gets an answer.
+func TestFrame_SendTakenOnce(t *testing.T) {
+	t.Parallel()
+
+	for _, fault := range []error{nil, errBroken} {
+		taken := new(int)
+
+		fix := newFixture(t, longWait)
+		fix.runner.config.HandleSend = taker(taken, fault)
+
+		err := fix.runner.Frame(context.Background(), conn(firstConn),
+			[]byte(sendFrame), time.Now())
+		if !errors.Is(err, fault) {
+			t.Errorf("Frame: %v, want %v", err, fault)
+		}
+
+		fix.frame(t, sendFrame)
+
+		if *taken != oneFrame {
+			t.Errorf("taken %d times, want once", *taken)
+		}
+
+		if len(fix.sent.all()) != noFrames {
+			t.Errorf(wantNothing, fix.sent.all())
+		}
+	}
+}
+
+// A SEND that the store cannot mark as taken is delivered again.
+func TestFrame_SendNotSaved(t *testing.T) {
+	t.Parallel()
+
+	fix := newFixture(t, longWait)
+	fix.runner.config.HandleSend = taker(new(int), nil)
+	fix.runner.config.Store = &failingSaves{
+		MemoryStore: ocppcore.MemoryStore{}, saves: noFrames,
+	}
+
+	err := fix.runner.Frame(context.Background(), conn(firstConn),
+		[]byte(sendFrame), time.Now())
+	if !errors.Is(err, errBroken) {
+		t.Errorf(wantBroken, err)
 	}
 }
 
@@ -898,12 +964,13 @@ func TestFrame_HandleWithoutReply(t *testing.T) {
 		) (ocpp21j.Message, error) {
 			return nil, errBroken
 		},
-		Sending:  nil,
-		Check:    nil,
-		Answered: nil,
-		Lock:     nil,
-		Timeout:  longWait,
-		Now:      nil,
+		HandleSend: nil,
+		Sending:    nil,
+		Check:      nil,
+		Answered:   nil,
+		Lock:       nil,
+		Timeout:    longWait,
+		Now:        nil,
 	})
 
 	err := runner.Frame(

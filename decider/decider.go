@@ -19,14 +19,24 @@ import (
 	"github.com/evcorehq/ocpp21messages/authorize"
 	"github.com/evcorehq/ocpp21messages/bootnotification"
 	"github.com/evcorehq/ocpp21messages/datatransfer"
+	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp21messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp21messages/notifyevchargingneeds"
+	"github.com/evcorehq/ocpp21messages/notifyevchargingschedule"
+	"github.com/evcorehq/ocpp21messages/notifysettlement"
+	"github.com/evcorehq/ocpp21messages/openperiodiceventstream"
+	"github.com/evcorehq/ocpp21messages/pulldynamicscheduleupdate"
 	"github.com/evcorehq/ocpp21messages/signcertificate"
 	"github.com/evcorehq/ocpp21messages/transactionevent"
+	"github.com/evcorehq/ocpp21messages/vatnumbervalidation"
 )
 
 // Decider is the port through which the CSMS gives its business answers.
 // Each method returns an error when the CSMS gave no answer, for example
 // because the context deadline passed; the engine then sends the spec
 // fallback.
+//
+//nolint:interfacebloat // The spec has 13 messages that need a decision.
 type Decider interface {
 	// Authorize answers an AuthorizeRequest (functional block C).
 	Authorize(
@@ -61,4 +71,60 @@ type Decider interface {
 		station ocpp21j.ChargingStationIdentity,
 		request transactionevent.Request,
 	) (transactionevent.Response, error)
+	// Get15118EVCertificate answers a Get15118EVCertificateRequest
+	// (use cases M01 and M02).
+	Get15118EVCertificate(
+		ctx context.Context,
+		station ocpp21j.ChargingStationIdentity,
+		request get15118evcertificate.Request,
+	) (get15118evcertificate.Response, error)
+	// GetCertificateStatus answers a GetCertificateStatusRequest
+	// (use case M06).
+	GetCertificateStatus(
+		ctx context.Context,
+		station ocpp21j.ChargingStationIdentity,
+		request getcertificatestatus.Request,
+	) (getcertificatestatus.Response, error)
+	// NotifyEVChargingNeeds answers a NotifyEVChargingNeedsRequest
+	// (use cases K15 and K17 to K19).
+	NotifyEVChargingNeeds(
+		ctx context.Context,
+		station ocpp21j.ChargingStationIdentity,
+		request notifyevchargingneeds.Request,
+	) (notifyevchargingneeds.Response, error)
+	// NotifyEVChargingSchedule answers a NotifyEVChargingScheduleRequest
+	// (use cases K15 to K19).
+	NotifyEVChargingSchedule(
+		ctx context.Context,
+		station ocpp21j.ChargingStationIdentity,
+		request notifyevchargingschedule.Request,
+	) (notifyevchargingschedule.Response, error)
+	// NotifySettlement answers a NotifySettlementRequest
+	// (use case C21).
+	NotifySettlement(
+		ctx context.Context,
+		station ocpp21j.ChargingStationIdentity,
+		request notifysettlement.Request,
+	) (notifysettlement.Response, error)
+	// OpenPeriodicEventStream answers an OpenPeriodicEventStreamRequest
+	// (use case N11).
+	OpenPeriodicEventStream(
+		ctx context.Context,
+		station ocpp21j.ChargingStationIdentity,
+		request openperiodiceventstream.Request,
+	) (openperiodiceventstream.Response, error)
+	// PullDynamicScheduleUpdate answers a PullDynamicScheduleUpdateRequest
+	// (use case K28).
+	PullDynamicScheduleUpdate(
+		ctx context.Context,
+		station ocpp21j.ChargingStationIdentity,
+		request pulldynamicscheduleupdate.Request,
+	) (pulldynamicscheduleupdate.Response, error)
+	// VatNumberValidation answers a VatNumberValidationRequest
+	// (use case C18).
+	VatNumberValidation(
+		ctx context.Context,
+		station ocpp21j.ChargingStationIdentity,
+		request vatnumbervalidation.Request,
+	) (vatnumbervalidation.Response, error)
 }

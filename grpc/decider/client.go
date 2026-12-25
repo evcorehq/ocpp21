@@ -12,8 +12,16 @@ import (
 	"github.com/evcorehq/ocpp21messages/authorize"
 	"github.com/evcorehq/ocpp21messages/bootnotification"
 	"github.com/evcorehq/ocpp21messages/datatransfer"
+	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp21messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp21messages/notifyevchargingneeds"
+	"github.com/evcorehq/ocpp21messages/notifyevchargingschedule"
+	"github.com/evcorehq/ocpp21messages/notifysettlement"
+	"github.com/evcorehq/ocpp21messages/openperiodiceventstream"
+	"github.com/evcorehq/ocpp21messages/pulldynamicscheduleupdate"
 	"github.com/evcorehq/ocpp21messages/signcertificate"
 	"github.com/evcorehq/ocpp21messages/transactionevent"
+	"github.com/evcorehq/ocpp21messages/vatnumbervalidation"
 	pb "github.com/evcorehq/ocppapi/ocpp21/decider"
 	"github.com/evcorehq/ocppapi/ocpp21/messages"
 	"google.golang.org/protobuf/proto"
@@ -161,6 +169,236 @@ func (c *Client) TransactionEvent(
 	}
 
 	return fromMessage[transactionevent.Response](answer.GetResponse())
+}
+
+// Get15118EVCertificate implements the Decider port.
+func (c *Client) Get15118EVCertificate(
+	ctx context.Context,
+	station ocpp21j.ChargingStationIdentity,
+	request get15118evcertificate.Request,
+) (get15118evcertificate.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.Get15118EVCertificateRequest),
+	)
+	if err != nil {
+		return get15118evcertificate.Response{}, err
+	}
+
+	answer, err := c.service.Get15118EVCertificate(
+		ctx,
+		&pb.Get15118EVCertificateRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return get15118evcertificate.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[get15118evcertificate.Response](answer.GetResponse())
+}
+
+// GetCertificateStatus implements the Decider port.
+func (c *Client) GetCertificateStatus(
+	ctx context.Context,
+	station ocpp21j.ChargingStationIdentity,
+	request getcertificatestatus.Request,
+) (getcertificatestatus.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.GetCertificateStatusRequest),
+	)
+	if err != nil {
+		return getcertificatestatus.Response{}, err
+	}
+
+	answer, err := c.service.GetCertificateStatus(
+		ctx,
+		&pb.GetCertificateStatusRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return getcertificatestatus.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[getcertificatestatus.Response](answer.GetResponse())
+}
+
+// NotifyEVChargingNeeds implements the Decider port.
+func (c *Client) NotifyEVChargingNeeds(
+	ctx context.Context,
+	station ocpp21j.ChargingStationIdentity,
+	request notifyevchargingneeds.Request,
+) (notifyevchargingneeds.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.NotifyEVChargingNeedsRequest),
+	)
+	if err != nil {
+		return notifyevchargingneeds.Response{}, err
+	}
+
+	answer, err := c.service.NotifyEVChargingNeeds(
+		ctx,
+		&pb.NotifyEVChargingNeedsRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return notifyevchargingneeds.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[notifyevchargingneeds.Response](answer.GetResponse())
+}
+
+// NotifyEVChargingSchedule implements the Decider port.
+func (c *Client) NotifyEVChargingSchedule(
+	ctx context.Context,
+	station ocpp21j.ChargingStationIdentity,
+	request notifyevchargingschedule.Request,
+) (notifyevchargingschedule.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.NotifyEVChargingScheduleRequest),
+	)
+	if err != nil {
+		return notifyevchargingschedule.Response{}, err
+	}
+
+	answer, err := c.service.NotifyEVChargingSchedule(
+		ctx,
+		&pb.NotifyEVChargingScheduleRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return notifyevchargingschedule.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[notifyevchargingschedule.Response](answer.GetResponse())
+}
+
+// NotifySettlement implements the Decider port.
+func (c *Client) NotifySettlement(
+	ctx context.Context,
+	station ocpp21j.ChargingStationIdentity,
+	request notifysettlement.Request,
+) (notifysettlement.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.NotifySettlementRequest),
+	)
+	if err != nil {
+		return notifysettlement.Response{}, err
+	}
+
+	answer, err := c.service.NotifySettlement(
+		ctx,
+		&pb.NotifySettlementRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return notifysettlement.Response{}, fmt.Errorf(wrapCall, request, err)
+	}
+
+	return fromMessage[notifysettlement.Response](answer.GetResponse())
+}
+
+// OpenPeriodicEventStream implements the Decider port.
+func (c *Client) OpenPeriodicEventStream(
+	ctx context.Context,
+	station ocpp21j.ChargingStationIdentity,
+	request openperiodiceventstream.Request,
+) (openperiodiceventstream.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.OpenPeriodicEventStreamRequest),
+	)
+	if err != nil {
+		return openperiodiceventstream.Response{}, err
+	}
+
+	answer, err := c.service.OpenPeriodicEventStream(
+		ctx,
+		&pb.OpenPeriodicEventStreamRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return openperiodiceventstream.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[openperiodiceventstream.Response](answer.GetResponse())
+}
+
+// PullDynamicScheduleUpdate implements the Decider port.
+func (c *Client) PullDynamicScheduleUpdate(
+	ctx context.Context,
+	station ocpp21j.ChargingStationIdentity,
+	request pulldynamicscheduleupdate.Request,
+) (pulldynamicscheduleupdate.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.PullDynamicScheduleUpdateRequest),
+	)
+	if err != nil {
+		return pulldynamicscheduleupdate.Response{}, err
+	}
+
+	answer, err := c.service.PullDynamicScheduleUpdate(
+		ctx,
+		&pb.PullDynamicScheduleUpdateRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return pulldynamicscheduleupdate.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[pulldynamicscheduleupdate.Response](answer.GetResponse())
+}
+
+// VatNumberValidation implements the Decider port.
+func (c *Client) VatNumberValidation(
+	ctx context.Context,
+	station ocpp21j.ChargingStationIdentity,
+	request vatnumbervalidation.Request,
+) (vatnumbervalidation.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.VatNumberValidationRequest),
+	)
+	if err != nil {
+		return vatnumbervalidation.Response{}, err
+	}
+
+	answer, err := c.service.VatNumberValidation(
+		ctx,
+		&pb.VatNumberValidationRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return vatnumbervalidation.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[vatnumbervalidation.Response](answer.GetResponse())
 }
 
 // fromMessage returns the response of the spec in the answer of the CSMS, or

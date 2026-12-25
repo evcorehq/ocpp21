@@ -30,6 +30,7 @@ const none = 0
 const (
 	wrapSession = "session: %w"
 	wrapLoad    = "session: load: %w"
+	wrapSeen    = "session: seen: %w"
 	wrapAction  = "session: %s: %w"
 	wrapEncode  = "session: encode: %w"
 	wrapSend    = "session: send: %w"
@@ -143,6 +144,9 @@ type Config struct {
 	Sender Sender
 	// Handle answers the CALLs of the Charging Stations.
 	Handle HandleFunc
+	// HandleSend takes the SEND messages of the Charging Stations. Nil means
+	// that the Runner drops them.
+	HandleSend SendFunc
 	// Sending sees each CALL of the CSMS before it is sent. Nil means that
 	// nothing needs to.
 	Sending SendingFunc
@@ -273,9 +277,9 @@ func (r *Runner) Closed(ctx context.Context, conn Connection) error {
 // error that wraps [ErrResultRefused] for a CALLRESULTERROR.
 //
 // Frame returns nil for a frame with an unknown MessageTypeId, which Part 4,
-// section 4.1.3 says to ignore. It drops a SEND without an answer: "The
-// receiver SHALL NOT respond to a SEND message with a CALLRESULT or CALLERROR
-// message" (Part 4, section 4.2.4).
+// section 4.1.3 says to ignore. A SEND goes to the SendFunc, once, and gets no
+// answer: "The receiver SHALL NOT respond to a SEND message with a CALLRESULT
+// or CALLERROR message" (Part 4, section 4.2.4).
 func (r *Runner) Frame(
 	ctx context.Context,
 	conn Connection,
@@ -297,7 +301,10 @@ func (r *Runner) Frame(
 
 	switch msg := msg.(type) {
 	case ocpp21j.Send:
-		return nil
+		release := r.hold(conn.Identity.Value())
+		defer release()
+
+		return r.take(ctx, conn, msg, receivedAt)
 	case ocpp21j.CallResultError:
 		return fmt.Errorf(
 			"session: messageId %q: %w: %s %q",
@@ -605,16 +612,11 @@ func (r *Runner) receive(
 	call ocpp21j.Call,
 	receivedAt time.Time,
 ) error {
-	messageKey := ocppcore.MessageKey{
-		Identity:     key(conn.Identity.Value()),
-		ConnectionId: conn.ConnectionId,
-		Sender:       ocppcore.StationToCSMS,
-		MessageId:    call.MessageId().String(),
-	}
+	messageKey := receivedKey(conn, call)
 
 	seen, err := r.config.Store.Seen(ctx, messageKey)
 	if err != nil {
-		return fmt.Errorf("session: seen: %w", err)
+		return fmt.Errorf(wrapSeen, err)
 	}
 
 	current, err := r.session(ctx, conn)
@@ -657,6 +659,19 @@ func (r *Runner) receive(
 	}
 
 	return errors.Join(r.saveAndFlush(ctx, current, messageKey), handleErr)
+}
+
+// receivedKey names a message that the Charging Station sent on conn.
+func receivedKey(
+	conn Connection,
+	message ocpp21j.Message,
+) ocppcore.MessageKey {
+	return ocppcore.MessageKey{
+		Identity:     key(conn.Identity.Value()),
+		ConnectionId: conn.ConnectionId,
+		Sender:       ocppcore.StationToCSMS,
+		MessageId:    message.MessageId().String(),
+	}
 }
 
 // resolve ends the CALL of the CSMS that a CALLRESULT or

@@ -15,9 +15,19 @@ with the section names of Conventional Changelog. The project follows
   their old methods are gone.
 - `events.MessageReceived` replaces the events port `Publisher`.
 - The package `postgres` is gone.
+- `decider.Decider` has eight new methods.
 
 ### Features
 
+- Every message that the certification profiles of OCPP 2.1 use: tariffs and
+  payments, periodic event streams, battery swap, smart charging, ISO 15118,
+  bidirectional power transfer and DER control. The Command API has 18 more
+  commands, the Dispatcher answers 17 more messages, and the Decider port has 8
+  more methods. `dispatch` lists the answer of the spec for a CSMS that does not
+  decide.
+- Take the SEND message NotifyPeriodicEventStream (use case N11). The Runner
+  gives it to the new `session.Config.HandleSend` once, for example
+  `dispatch.Dispatcher.HandleSend`, and it gives an event without an answer.
 - Answer every message that a Charging Station sends in the Core and
   Advanced Security profiles (`dispatch`), run the CALLs of a connection
   (`session`), serve the Command, Events and Data APIs and ask the Decider
@@ -35,11 +45,14 @@ with the section names of Conventional Changelog. The project follows
 - Add the package `credentials`: a new password (SetVariables,
   BasicAuthPassword) and a higher security profile (SetNetworkProfile) take
   effect with the answer or the connection of the Charging Station (A01, A05).
+  A password in a network profile (B09.FR.14) takes effect when the station
+  connects with it, so an accepted SetNetworkProfile no longer calls
+  `Store.Accept`.
 - Handle the two OCPP-J message types that OCPP 2.1 adds (`session`). A
   CALLRESULT that breaks the spec gets a CALLRESULTERROR (Part 2, FR.06);
   `dispatch.CheckResponse` finds the fault. A CALLRESULTERROR of the
   Charging Station is reported as `session.ErrResultRefused`. A SEND gets no
-  answer, and is dropped: no event stream is supported yet.
+  answer.
 - Add the package skeleton: the Charging Station and Transaction
   aggregates, the device model, the store, Decider and events ports and the
   in-memory store.

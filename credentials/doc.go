@@ -5,17 +5,19 @@
 // The CSMS sets the password with SetVariables, on the Variable
 // BasicAuthPassword of the Component SecurityCtrlr. It sets a higher security
 // profile with SetNetworkProfile, which the station uses once it connects with
-// the new network profile. The CSMS and the station must then agree on which
+// the new network profile. That network profile can also hold a password of its
+// own (B09.FR.14). The CSMS and the station must then agree on which
 // credentials are right, also when an answer is lost. So a change has two
 // steps:
 //
 //  1. [Sending] stores the change in the [Store], under the message ID of the
 //     CALL, before the CALL goes out.
-//  2. [Answered] reads the answer. Accepted ends the change with
-//     Store.Accept, and a refusal with Store.Discard.
+//  2. [Answered] reads the answer. Accepted ends the change of SetVariables
+//     with Store.Accept, and a refusal ends every change with Store.Discard.
 //
 // Until the second step the change is open: the station may use the old or
-// the new password. RebootRequired and no answer at all leave it open. The
+// the new password. RebootRequired, an accepted network profile, and no answer
+// at all leave it open. The
 // connection of the station then shows which password it has.
 //
 // The package keeps only a hash of a password (A01.FR.08), and never puts a

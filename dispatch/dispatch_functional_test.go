@@ -19,8 +19,16 @@ import (
 	"github.com/evcorehq/ocpp21messages/authorize"
 	"github.com/evcorehq/ocpp21messages/bootnotification"
 	"github.com/evcorehq/ocpp21messages/datatransfer"
+	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp21messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp21messages/notifyevchargingneeds"
+	"github.com/evcorehq/ocpp21messages/notifyevchargingschedule"
+	"github.com/evcorehq/ocpp21messages/notifysettlement"
+	"github.com/evcorehq/ocpp21messages/openperiodiceventstream"
+	"github.com/evcorehq/ocpp21messages/pulldynamicscheduleupdate"
 	"github.com/evcorehq/ocpp21messages/signcertificate"
 	"github.com/evcorehq/ocpp21messages/transactionevent"
+	"github.com/evcorehq/ocpp21messages/vatnumbervalidation"
 )
 
 // The payloads of the tests.
@@ -41,6 +49,7 @@ const (
 	signRequest      = `{"csr":"x"}`
 	transferRequest  = `{"vendorId":"v"}`
 	statusAccepted   = `{"status":"Accepted"}`
+	acceptedWith     = `{"status":"Accepted",`
 	statusRejected   = `{"status":"Rejected"}`
 	securityError    = "SecurityError"
 	oneEvent         = 1
@@ -103,6 +112,78 @@ func (c csms) TransactionEvent(
 	return answer[transactionevent.Response](c, ocpp21j.ActionTransactionEvent)
 }
 
+func (c csms) Get15118EVCertificate(
+	context.Context, ocpp21j.ChargingStationIdentity,
+	get15118evcertificate.Request,
+) (get15118evcertificate.Response, error) {
+	return answer[get15118evcertificate.Response](
+		c, ocpp21j.ActionGet15118EVCertificate,
+	)
+}
+
+func (c csms) GetCertificateStatus(
+	context.Context, ocpp21j.ChargingStationIdentity,
+	getcertificatestatus.Request,
+) (getcertificatestatus.Response, error) {
+	return answer[getcertificatestatus.Response](
+		c, ocpp21j.ActionGetCertificateStatus,
+	)
+}
+
+func (c csms) NotifyEVChargingNeeds(
+	context.Context, ocpp21j.ChargingStationIdentity,
+	notifyevchargingneeds.Request,
+) (notifyevchargingneeds.Response, error) {
+	return answer[notifyevchargingneeds.Response](
+		c, ocpp21j.ActionNotifyEVChargingNeeds,
+	)
+}
+
+func (c csms) NotifyEVChargingSchedule(
+	context.Context, ocpp21j.ChargingStationIdentity,
+	notifyevchargingschedule.Request,
+) (notifyevchargingschedule.Response, error) {
+	return answer[notifyevchargingschedule.Response](
+		c, ocpp21j.ActionNotifyEVChargingSchedule,
+	)
+}
+
+func (c csms) NotifySettlement(
+	context.Context, ocpp21j.ChargingStationIdentity,
+	notifysettlement.Request,
+) (notifysettlement.Response, error) {
+	return answer[notifysettlement.Response](
+		c, ocpp21j.ActionNotifySettlement,
+	)
+}
+
+func (c csms) OpenPeriodicEventStream(
+	context.Context, ocpp21j.ChargingStationIdentity,
+	openperiodiceventstream.Request,
+) (openperiodiceventstream.Response, error) {
+	return answer[openperiodiceventstream.Response](
+		c, ocpp21j.ActionOpenPeriodicEventStream,
+	)
+}
+
+func (c csms) PullDynamicScheduleUpdate(
+	context.Context, ocpp21j.ChargingStationIdentity,
+	pulldynamicscheduleupdate.Request,
+) (pulldynamicscheduleupdate.Response, error) {
+	return answer[pulldynamicscheduleupdate.Response](
+		c, ocpp21j.ActionPullDynamicScheduleUpdate,
+	)
+}
+
+func (c csms) VatNumberValidation(
+	context.Context, ocpp21j.ChargingStationIdentity,
+	vatnumbervalidation.Request,
+) (vatnumbervalidation.Response, error) {
+	return answer[vatnumbervalidation.Response](
+		c, ocpp21j.ActionVatNumberValidation,
+	)
+}
+
 // booted returns the answer of a CSMS to a BootNotificationRequest.
 func booted(status string) string {
 	return `{"currentTime":"2026-12-25T00:00:00Z","interval":300,` +
@@ -117,6 +198,19 @@ func accepting() csms {
 		ocpp21j.ActionDataTransfer:     statusAccepted,
 		ocpp21j.ActionSignCertificate:  statusAccepted,
 		ocpp21j.ActionTransactionEvent: accepted,
+
+		ocpp21j.ActionGet15118EVCertificate: acceptedWith +
+			`"exiResponse":"x"}`,
+		ocpp21j.ActionGetCertificateStatus: acceptedWith +
+			`"ocspResult":"x"}`,
+		ocpp21j.ActionNotifyEVChargingNeeds:    statusAccepted,
+		ocpp21j.ActionNotifyEVChargingSchedule: statusAccepted,
+		ocpp21j.ActionNotifySettlement:         `{"receiptId":"R1"}`,
+		ocpp21j.ActionOpenPeriodicEventStream:  statusAccepted,
+		ocpp21j.ActionPullDynamicScheduleUpdate: acceptedWith +
+			`"scheduleUpdate":{"limit":16}}`,
+		ocpp21j.ActionVatNumberValidation: `{"vatNumber":"V1",` +
+			`"status":"Accepted"}`,
 	}
 }
 
@@ -230,6 +324,19 @@ func TestDispatcher_everyMessage(t *testing.T) {
 		ocpp21j.ActionSecurityEventNotification,
 		ocpp21j.ActionStatusNotification,
 		ocpp21j.ActionTransactionEvent,
+		ocpp21j.ActionBatterySwap,
+		ocpp21j.ActionClearedChargingLimit,
+		ocpp21j.ActionClosePeriodicEventStream,
+		ocpp21j.ActionNotifyChargingLimit,
+		ocpp21j.ActionNotifyDERAlarm,
+		ocpp21j.ActionNotifyDERStartStop,
+		ocpp21j.ActionNotifyEVChargingNeeds,
+		ocpp21j.ActionNotifyEVChargingSchedule,
+		ocpp21j.ActionNotifyPriorityCharging,
+		ocpp21j.ActionNotifySettlement,
+		ocpp21j.ActionOpenPeriodicEventStream,
+		ocpp21j.ActionReportChargingProfiles,
+		ocpp21j.ActionReportDERControl,
 	} {
 		t.Run(action.String(), func(t *testing.T) {
 			t.Parallel()
@@ -344,7 +451,8 @@ func TestDispatcher_faultsOfTheStation(t *testing.T) {
 
 	fix := newFixture(nil)
 	fix.expect(t, "MakeCoffee", empty, "NotImplemented")
-	fix.expect(t, ocpp21j.ActionNotifyEVChargingNeeds, empty, "NotSupported")
+	fix.expect(t, ocpp21j.ActionPublishFirmwareStatusNotification, empty,
+		"NotSupported")
 	fix.expect(t, ocpp21j.ActionHeartbeat, `{"a":1}`, "ProtocolError")
 	fix.expect(t, ocpp21j.ActionStatusNotification, empty,
 		"OccurrenceConstraintViolation")
@@ -442,6 +550,10 @@ func (b brokenStore) ChargingStation(
 func (brokenStore) SaveChargingStation(
 	context.Context, chargingstation.ChargingStation, ...events.Record,
 ) error {
+	return errBroken
+}
+
+func (brokenStore) SaveEvents(context.Context, ...events.Record) error {
 	return errBroken
 }
 
