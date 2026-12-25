@@ -48,14 +48,15 @@ func (Disconnected) EventName() string {
 }
 
 // MessageReceived tells that the Charging Station sent a request and that the
-// CSMS answered it.
+// CSMS answered it, or that it sent a SEND message.
 type MessageReceived struct {
 	// Action is the Action of the request.
 	Action ocpp21j.Action
 	// Request is the request of the Charging Station, as the JSON of the
 	// spec.
 	Request json.RawMessage
-	// Response is the answer of the CSMS, as the JSON of the spec.
+	// Response is the answer of the CSMS, as the JSON of the spec. It is nil
+	// for a SEND message, which has no answer (Part 4, section 4.2.4).
 	Response json.RawMessage
 }
 

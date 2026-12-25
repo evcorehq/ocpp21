@@ -15,8 +15,16 @@ import (
 	"github.com/evcorehq/ocpp21messages/authorize"
 	"github.com/evcorehq/ocpp21messages/bootnotification"
 	"github.com/evcorehq/ocpp21messages/datatransfer"
+	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp21messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp21messages/notifyevchargingneeds"
+	"github.com/evcorehq/ocpp21messages/notifyevchargingschedule"
+	"github.com/evcorehq/ocpp21messages/notifysettlement"
+	"github.com/evcorehq/ocpp21messages/openperiodiceventstream"
+	"github.com/evcorehq/ocpp21messages/pulldynamicscheduleupdate"
 	"github.com/evcorehq/ocpp21messages/signcertificate"
 	"github.com/evcorehq/ocpp21messages/transactionevent"
+	"github.com/evcorehq/ocpp21messages/vatnumbervalidation"
 	pb "github.com/evcorehq/ocppapi/ocpp21/decider"
 	"github.com/evcorehq/ocppapi/ocpp21/messages"
 	"google.golang.org/grpc"
@@ -28,11 +36,19 @@ const (
 	stationId = "CS001"
 	ofRequest = "Request"
 
-	actionAuthorize        = "Authorize"
-	actionBoot             = "BootNotification"
-	actionDataTransfer     = "DataTransfer"
-	actionSignCertificate  = "SignCertificate"
-	actionTransactionEvent = "TransactionEvent"
+	actionAuthorize                 = "Authorize"
+	actionBoot                      = "BootNotification"
+	actionDataTransfer              = "DataTransfer"
+	actionSignCertificate           = "SignCertificate"
+	actionTransactionEvent          = "TransactionEvent"
+	actionGet15118EVCertificate     = "Get15118EVCertificate"
+	actionGetCertificateStatus      = "GetCertificateStatus"
+	actionNotifyEVChargingNeeds     = "NotifyEVChargingNeeds"
+	actionNotifyEVChargingSchedule  = "NotifyEVChargingSchedule"
+	actionNotifySettlement          = "NotifySettlement"
+	actionOpenPeriodicEventStream   = "OpenPeriodicEventStream"
+	actionPullDynamicScheduleUpdate = "PullDynamicScheduleUpdate"
+	actionVatNumberValidation       = "VatNumberValidation"
 )
 
 var errDown = errors.New("the CSMS is down")
@@ -157,6 +173,118 @@ func (c csms) TransactionEvent(
 	return &pb.TransactionEventResponse{Response: answer}, err
 }
 
+func (c csms) Get15118EVCertificate(
+	_ context.Context, request *pb.Get15118EVCertificateRequest,
+	_ ...grpc.CallOption,
+) (*pb.Get15118EVCertificateResponse, error) {
+	check(c, actionGet15118EVCertificate, request)
+
+	answer, err := response(
+		c, actionGet15118EVCertificate,
+		new(messages.Get15118EVCertificateResponse),
+	)
+
+	return &pb.Get15118EVCertificateResponse{Response: answer}, err
+}
+
+func (c csms) GetCertificateStatus(
+	_ context.Context, request *pb.GetCertificateStatusRequest,
+	_ ...grpc.CallOption,
+) (*pb.GetCertificateStatusResponse, error) {
+	check(c, actionGetCertificateStatus, request)
+
+	answer, err := response(
+		c, actionGetCertificateStatus,
+		new(messages.GetCertificateStatusResponse),
+	)
+
+	return &pb.GetCertificateStatusResponse{Response: answer}, err
+}
+
+func (c csms) NotifyEVChargingNeeds(
+	_ context.Context, request *pb.NotifyEVChargingNeedsRequest,
+	_ ...grpc.CallOption,
+) (*pb.NotifyEVChargingNeedsResponse, error) {
+	check(c, actionNotifyEVChargingNeeds, request)
+
+	answer, err := response(
+		c, actionNotifyEVChargingNeeds,
+		new(messages.NotifyEVChargingNeedsResponse),
+	)
+
+	return &pb.NotifyEVChargingNeedsResponse{Response: answer}, err
+}
+
+func (c csms) NotifyEVChargingSchedule(
+	_ context.Context, request *pb.NotifyEVChargingScheduleRequest,
+	_ ...grpc.CallOption,
+) (*pb.NotifyEVChargingScheduleResponse, error) {
+	check(c, actionNotifyEVChargingSchedule, request)
+
+	answer, err := response(
+		c, actionNotifyEVChargingSchedule,
+		new(messages.NotifyEVChargingScheduleResponse),
+	)
+
+	return &pb.NotifyEVChargingScheduleResponse{Response: answer}, err
+}
+
+func (c csms) NotifySettlement(
+	_ context.Context, request *pb.NotifySettlementRequest,
+	_ ...grpc.CallOption,
+) (*pb.NotifySettlementResponse, error) {
+	check(c, actionNotifySettlement, request)
+
+	answer, err := response(
+		c, actionNotifySettlement,
+		new(messages.NotifySettlementResponse),
+	)
+
+	return &pb.NotifySettlementResponse{Response: answer}, err
+}
+
+func (c csms) OpenPeriodicEventStream(
+	_ context.Context, request *pb.OpenPeriodicEventStreamRequest,
+	_ ...grpc.CallOption,
+) (*pb.OpenPeriodicEventStreamResponse, error) {
+	check(c, actionOpenPeriodicEventStream, request)
+
+	answer, err := response(
+		c, actionOpenPeriodicEventStream,
+		new(messages.OpenPeriodicEventStreamResponse),
+	)
+
+	return &pb.OpenPeriodicEventStreamResponse{Response: answer}, err
+}
+
+func (c csms) PullDynamicScheduleUpdate(
+	_ context.Context, request *pb.PullDynamicScheduleUpdateRequest,
+	_ ...grpc.CallOption,
+) (*pb.PullDynamicScheduleUpdateResponse, error) {
+	check(c, actionPullDynamicScheduleUpdate, request)
+
+	answer, err := response(
+		c, actionPullDynamicScheduleUpdate,
+		new(messages.PullDynamicScheduleUpdateResponse),
+	)
+
+	return &pb.PullDynamicScheduleUpdateResponse{Response: answer}, err
+}
+
+func (c csms) VatNumberValidation(
+	_ context.Context, request *pb.VatNumberValidationRequest,
+	_ ...grpc.CallOption,
+) (*pb.VatNumberValidationResponse, error) {
+	check(c, actionVatNumberValidation, request)
+
+	answer, err := response(
+		c, actionVatNumberValidation,
+		new(messages.VatNumberValidationResponse),
+	)
+
+	return &pb.VatNumberValidationResponse{Response: answer}, err
+}
+
 // call is one method of the Client.
 type call func(
 	*testing.T, *decider.Client, json.RawMessage,
@@ -202,6 +330,31 @@ func calls() map[string]call {
 		actionTransactionEvent: method[
 			transactionevent.Request, transactionevent.Response,
 		]((*decider.Client).TransactionEvent),
+		actionGet15118EVCertificate: method[
+			get15118evcertificate.Request, get15118evcertificate.Response,
+		]((*decider.Client).Get15118EVCertificate),
+		actionGetCertificateStatus: method[
+			getcertificatestatus.Request, getcertificatestatus.Response,
+		]((*decider.Client).GetCertificateStatus),
+		actionNotifyEVChargingNeeds: method[
+			notifyevchargingneeds.Request, notifyevchargingneeds.Response,
+		]((*decider.Client).NotifyEVChargingNeeds),
+		actionNotifyEVChargingSchedule: method[
+			notifyevchargingschedule.Request, notifyevchargingschedule.Response,
+		]((*decider.Client).NotifyEVChargingSchedule),
+		actionNotifySettlement: method[
+			notifysettlement.Request, notifysettlement.Response,
+		]((*decider.Client).NotifySettlement),
+		actionOpenPeriodicEventStream: method[
+			openperiodiceventstream.Request, openperiodiceventstream.Response,
+		]((*decider.Client).OpenPeriodicEventStream),
+		actionPullDynamicScheduleUpdate: method[
+			pulldynamicscheduleupdate.Request,
+			pulldynamicscheduleupdate.Response,
+		]((*decider.Client).PullDynamicScheduleUpdate),
+		actionVatNumberValidation: method[
+			vatnumbervalidation.Request, vatnumbervalidation.Response,
+		]((*decider.Client).VatNumberValidation),
 	}
 }
 

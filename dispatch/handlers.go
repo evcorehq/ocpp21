@@ -10,16 +10,25 @@ import (
 	"github.com/evcorehq/ocpp21/chargingstation"
 	"github.com/evcorehq/ocpp21/events"
 	"github.com/evcorehq/ocpp21j"
+	"github.com/evcorehq/ocpp21messages/batteryswap"
 	"github.com/evcorehq/ocpp21messages/bootnotification"
+	"github.com/evcorehq/ocpp21messages/clearedcharginglimit"
+	"github.com/evcorehq/ocpp21messages/closeperiodiceventstream"
 	"github.com/evcorehq/ocpp21messages/datatransfer"
 	"github.com/evcorehq/ocpp21messages/firmwarestatusnotification"
 	"github.com/evcorehq/ocpp21messages/logstatusnotification"
 	"github.com/evcorehq/ocpp21messages/metervalues"
+	"github.com/evcorehq/ocpp21messages/notifycharginglimit"
 	"github.com/evcorehq/ocpp21messages/notifycustomerinformation"
+	"github.com/evcorehq/ocpp21messages/notifyderalarm"
+	"github.com/evcorehq/ocpp21messages/notifyderstartstop"
 	"github.com/evcorehq/ocpp21messages/notifydisplaymessages"
 	"github.com/evcorehq/ocpp21messages/notifyevent"
 	"github.com/evcorehq/ocpp21messages/notifymonitoringreport"
+	"github.com/evcorehq/ocpp21messages/notifyprioritycharging"
 	"github.com/evcorehq/ocpp21messages/notifyreport"
+	"github.com/evcorehq/ocpp21messages/reportchargingprofiles"
+	"github.com/evcorehq/ocpp21messages/reportdercontrol"
 	"github.com/evcorehq/ocpp21messages/reservationstatusupdate"
 	"github.com/evcorehq/ocpp21messages/securityeventnotification"
 	"github.com/evcorehq/ocpp21messages/statusnotification"
@@ -97,6 +106,8 @@ func handlers() map[ocpp21j.Action]handler {
 	}
 
 	maps.Copy(all, reports())
+	maps.Copy(all, energyReports())
+	maps.Copy(all, decisions())
 
 	return all
 }
@@ -137,6 +148,49 @@ func reports() map[ocpp21j.Action]handler {
 			securityeventnotification.Request,
 			securityeventnotification.Response,
 		](ocpp21j.ActionSecurityEventNotification),
+	}
+}
+
+// energyReports returns the same as reports, for the messages about charging
+// limits, event streams, batteries and distributed energy resources.
+func energyReports() map[ocpp21j.Action]handler {
+	return map[ocpp21j.Action]handler{
+		ocpp21j.ActionBatterySwap: report[
+			batteryswap.Request,
+			batteryswap.Response,
+		](ocpp21j.ActionBatterySwap),
+		ocpp21j.ActionClearedChargingLimit: report[
+			clearedcharginglimit.Request,
+			clearedcharginglimit.Response,
+		](ocpp21j.ActionClearedChargingLimit),
+		ocpp21j.ActionClosePeriodicEventStream: report[
+			closeperiodiceventstream.Request,
+			closeperiodiceventstream.Response,
+		](ocpp21j.ActionClosePeriodicEventStream),
+		ocpp21j.ActionNotifyChargingLimit: report[
+			notifycharginglimit.Request,
+			notifycharginglimit.Response,
+		](ocpp21j.ActionNotifyChargingLimit),
+		ocpp21j.ActionNotifyDERAlarm: report[
+			notifyderalarm.Request,
+			notifyderalarm.Response,
+		](ocpp21j.ActionNotifyDERAlarm),
+		ocpp21j.ActionNotifyDERStartStop: report[
+			notifyderstartstop.Request,
+			notifyderstartstop.Response,
+		](ocpp21j.ActionNotifyDERStartStop),
+		ocpp21j.ActionNotifyPriorityCharging: report[
+			notifyprioritycharging.Request,
+			notifyprioritycharging.Response,
+		](ocpp21j.ActionNotifyPriorityCharging),
+		ocpp21j.ActionReportChargingProfiles: report[
+			reportchargingprofiles.Request,
+			reportchargingprofiles.Response,
+		](ocpp21j.ActionReportChargingProfiles),
+		ocpp21j.ActionReportDERControl: report[
+			reportdercontrol.Request,
+			reportdercontrol.Response,
+		](ocpp21j.ActionReportDERControl),
 	}
 }
 

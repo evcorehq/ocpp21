@@ -21,10 +21,20 @@
 //   - SignCertificate: status Rejected (A02.FR.12).
 //   - TransactionEvent without an idToken: an empty TransactionEventResponse,
 //     because every field of it is optional.
+//   - GetCertificateStatus: status Failed (M06.FR.04).
+//   - NotifyEVChargingNeeds: status Rejected (K15.FR.04), and NoChargingProfile
+//     for ISO 15118-20 (K18.FR.04 and K19.FR.04).
+//   - NotifySettlement: an empty NotifySettlementResponse, because every field
+//     of it is optional.
+//   - OpenPeriodicEventStream: status Rejected (N11.FR.05).
+//   - PullDynamicScheduleUpdate: status Rejected.
 //   - Every other message: CALLERROR InternalError. The Charging Station sends
 //     a TransactionEvent again (E13).
 //
-// Proposal: the messages of the functional blocks that the engine does not
-// have yet, Smart Charging (K) and ISO 15118 certificate management (M), get
-// CALLERROR NotSupported.
+// [Dispatcher.HandleSend] takes a SEND message, which has no answer: the data
+// of a periodic event stream (use case N11).
+//
+// The one message that a Charging Station sends and that gets CALLERROR
+// NotSupported is PublishFirmwareStatusNotification, because no certification
+// profile uses it.
 package dispatch

@@ -15,8 +15,9 @@
 // OCPP 2.1 adds two message types. A CALLRESULT of the Charging Station that
 // breaks the spec gets a CALLRESULTERROR (Part 2, Generic Requirements,
 // FR.06); the Check of the [Config], for example dispatch.CheckResponse, finds
-// the fault in its Payload. A SEND gets no answer (Part 4, section 4.2.4), and
-// the Runner drops it.
+// the fault in its Payload. A SEND goes to a [SendFunc], for
+// example dispatch.Dispatcher.HandleSend, and gets no answer (Part 4, section
+// 4.2.4).
 //
 // The Runner keeps the session in an [ocppcore.SessionStore], not in
 // memory, so any instance of the program can serve any Charging Station. The

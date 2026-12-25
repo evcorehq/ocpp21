@@ -7,7 +7,7 @@
 
 The Events API tells the CSMS what each Charging Station reported (ADR 0014
 in evcorehq/ocpp). `ocpp16` has one Go type per domain event, and converts
-each one by hand. OCPP 2.1 has 14 messages that give an event, and their
+each one by hand. OCPP 2.1 has 28 messages that give an event, and their
 payloads are much larger: a TransactionEventRequest alone has over 40 fields.
 One Go type and one conversion for each would copy the spec a third time,
 after `ocpp21messages` and the proto files of `ocppapi`. A field that one
@@ -23,9 +23,11 @@ Action, and the request and the response as the JSON of the spec.
 
 - `Connected` and `Disconnected` are the only other events, because no
   message reports them.
-- Heartbeat, Authorize and SignCertificate give no event. The first says
-  nothing new, and the CSMS itself answered the other two through the
-  Decider port.
+- Heartbeat gives no event, because it says nothing new. Authorize,
+  Get15118EVCertificate, GetCertificateStatus, PullDynamicScheduleUpdate,
+  SignCertificate and VatNumberValidation give none either: they only ask the
+  CSMS something, and the CSMS answered them through the Decider port.
+- A SEND message, NotifyPeriodicEventStream, gives an event without a response.
 - The gRPC adapters convert between the JSON of the spec and the proto
   messages by the name of each field, in `grpc/internal/pbconv`. The options
   `spec_value` and `encoding` of the proto files say where the two differ.

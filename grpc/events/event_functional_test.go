@@ -82,6 +82,15 @@ func TestNewEvent_everyRequest(t *testing.T) {
 		ocpp21j.ActionReservationStatusUpdate,
 		ocpp21j.ActionSecurityEventNotification,
 		ocpp21j.ActionStatusNotification,
+		ocpp21j.ActionBatterySwap,
+		ocpp21j.ActionClearedChargingLimit,
+		ocpp21j.ActionClosePeriodicEventStream,
+		ocpp21j.ActionNotifyChargingLimit,
+		ocpp21j.ActionNotifyDERAlarm,
+		ocpp21j.ActionNotifyDERStartStop,
+		ocpp21j.ActionNotifyPriorityCharging,
+		ocpp21j.ActionReportChargingProfiles,
+		ocpp21j.ActionReportDERControl,
 	} {
 		t.Run(action.String(), func(t *testing.T) {
 			t.Parallel()
@@ -112,6 +121,10 @@ func TestNewEvent_withResponse(t *testing.T) {
 		ocpp21j.ActionBootNotification,
 		ocpp21j.ActionDataTransfer,
 		ocpp21j.ActionTransactionEvent,
+		ocpp21j.ActionNotifyEVChargingNeeds,
+		ocpp21j.ActionNotifyEVChargingSchedule,
+		ocpp21j.ActionNotifySettlement,
+		ocpp21j.ActionOpenPeriodicEventStream,
 	} {
 		t.Run(action.String(), func(t *testing.T) {
 			t.Parallel()
@@ -136,6 +149,21 @@ func TestNewEvent_withResponse(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A SEND message has no answer, and its name has no suffix.
+func TestNewEvent_send(t *testing.T) {
+	t.Parallel()
+
+	sample := testutil.Payload(t, root, "NotifyPeriodicEventStream")
+
+	event, err := newEvent(t, domain.MessageReceived{
+		Action:  ocpp21j.ActionNotifyPeriodicEventStream,
+		Request: sample.Full, Response: nil,
+	})
+	testutil.NoError(t, err)
+
+	checkMessage(t, bodyOf(t, event).Interface(), sample.Full)
 }
 
 func TestNewEvent_connection(t *testing.T) {

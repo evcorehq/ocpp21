@@ -40,7 +40,8 @@ var ErrInvalidValue = errors.New("credentials: invalid value")
 type Store interface {
 	// ProposeBasicAuthPassword opens a change of the password. Until it
 	// ends, the station can connect with the old password and with the new
-	// one.
+	// one. The password of a network profile stays open until the station
+	// connects with it (B09.FR.18).
 	ProposeBasicAuthPassword(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
@@ -50,16 +51,16 @@ type Store interface {
 	// ProposeSecurityProfile opens a change of the security profile. The
 	// profile can be the one that the station has, or a lower one: a network
 	// profile for another configuration slot. Then there is nothing to
-	// change (A05.FR.07).
+	// change (A05.FR.07). The change stays open until the station connects
+	// with the new profile (A05.FR.06).
 	ProposeSecurityProfile(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
 		messageId string,
 		profile ocppsecurity.Profile,
 	) error
-	// Accept ends a change that the station accepted. The old password is no
-	// longer right (A01.FR.03). A change of the profile stays open until the
-	// station connects with the new profile (A05.FR.06).
+	// Accept ends a change of the password that the station accepted. The old
+	// password is no longer right (A01.FR.03).
 	Accept(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
@@ -118,9 +119,19 @@ func proposePassword(
 		return nil
 	}
 
-	hash, err := ocppsecurity.HashBasicAuthPassword(
-		data[index].AttributeValue().Value(),
+	return proposeHash(
+		ctx, store, identity, call, data[index].AttributeValue().Value(),
 	)
+}
+
+func proposeHash(
+	ctx context.Context,
+	store Store,
+	identity ocpp21j.ChargingStationIdentity,
+	call ocpp21j.Call,
+	password string,
+) error {
+	hash, err := ocppsecurity.HashBasicAuthPassword(password)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidValue, err)
 	}
@@ -157,6 +168,14 @@ func proposeProfile(
 		)
 	}
 
+	password := data.BasicAuthPassword()
+	if password != nil {
+		err = proposeHash(ctx, store, identity, call, password.Value())
+		if err != nil {
+			return err
+		}
+	}
+
 	err = store.ProposeSecurityProfile(
 		ctx, identity, call.MessageId().String(), profile,
 	)
@@ -170,10 +189,12 @@ func proposeProfile(
 // Answered returns the session.AnsweredFunc that ends each change in store
 // with the answer of the Charging Station:
 //
-//   - Accepted: Store.Accept.
+//   - SetVariables with Accepted: Store.Accept.
 //   - Another status, or a CALLERROR: Store.Discard.
-//   - RebootRequired, or a response that breaks the spec: the change stays
-//     open.
+//   - SetNetworkProfile with Accepted, RebootRequired, or a response that
+//     breaks the spec: the change stays open. The station uses a network
+//     profile only once it connects with it, so the old credentials stay
+//     right until then.
 func Answered(store Store) session.AnsweredFunc {
 	return func(
 		ctx context.Context,
@@ -265,14 +286,12 @@ func endOfProfile(store Store, result ocpp21j.CallResult) endFunc {
 		result.Payload(),
 	)
 
-	switch {
-	case err != nil:
+	if err != nil ||
+		response.Status() == types.SetNetworkProfileStatusEnumTypeAccepted {
 		return nil
-	case response.Status() == types.SetNetworkProfileStatusEnumTypeAccepted:
-		return store.Accept
-	default:
-		return store.Discard
 	}
+
+	return store.Discard
 }
 
 // isPassword reports whether the value is the password that the station uses.

@@ -80,7 +80,7 @@ Each package has a runnable example on pkg.go.dev.
 | `decider` | The Decider port: the business answers of the CSMS |
 | `events` | The domain events ([ADR 0001](docs/adr/0001-one-event-per-message.md)) |
 | `memstore` | The in-memory adapter of the store port, for tests and embedders |
-| `grpc/command` | The CommandService: the 34 messages that a CSMS sends in Core and Advanced Security |
+| `grpc/command` | The CommandService: the 52 messages that a CSMS sends in the certification profiles |
 | `grpc/events` | The EventsService: a stream of the domain events |
 | `grpc/data` | The DataService: Charging Stations, transactions and Variables |
 | `grpc/decider` | The client of the DeciderService of the CSMS |
