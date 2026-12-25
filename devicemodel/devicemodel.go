@@ -5,107 +5,82 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/evcorehq/ocpp21j"
 	types "github.com/evcorehq/ocpp21types"
 )
 
-// Model is the device model of one Charging Station. Build one with [New].
+// separator is between the parts of a Key. An identifierString cannot hold it
+// (Part 2, section 2.1.4).
+const separator = "/"
+
+// Key names one Variable of one Component of a Charging Station. Two reports
+// about the same Variable have the same Key. Keys sort by Component, then by
+// Variable. A store can keep a Key as text.
+type Key string
+
+// KeyOf returns the Key of the Variable that report is about: the name, the
+// instance and the EVSE of the Component, and the name and the instance of the
+// Variable, in lower case.
+func KeyOf(report types.ReportDataType) Key {
+	component, variable := report.Component(), report.Variable()
+	evseId, connectorId := "", ""
+
+	if evse := component.Evse(); evse != nil {
+		evseId = evse.Id().String()
+
+		if connector := evse.ConnectorId(); connector != nil {
+			connectorId = connector.String()
+		}
+	}
+
+	return Key(strings.ToLower(strings.Join([]string{
+		component.Name().Value(), optional(component.Instance()),
+		evseId, connectorId,
+		variable.Name().Value(), optional(variable.Instance()),
+	}, separator)))
+}
+
+// Model is the device model of one Charging Station. The zero value is an
+// empty model.
 //
 // A Model is a value: [Model.Report] returns a new Model and leaves the one
 // it is called on unchanged.
 type Model struct {
-	station   ocpp21j.ChargingStationIdentity
-	variables map[key][]types.VariableAttributeType
+	variables map[Key]types.ReportDataType
 }
 
-// key identifies one Variable of one Component, in lower case.
-//
-// evseId 0 means "no EVSE" and connectorId 0 means "no connector". That
-// cannot clash with a real EVSE or connector: EVSEType.id is greater than
-// 0, and a connectorId counts from 1 within its EVSE.
-type key struct {
-	component         string
-	componentInstance string
-	evseId            int32
-	connectorId       int32
-	variable          string
-	variableInstance  string
-}
-
-// New returns the empty device model of the Charging Station station.
-func New(station ocpp21j.ChargingStationIdentity) Model {
-	return Model{
-		station:   station,
-		variables: map[key][]types.VariableAttributeType{},
-	}
-}
-
-// ChargingStation returns the identity of the Charging Station that the
-// model describes.
-func (m Model) ChargingStation() ocpp21j.ChargingStationIdentity {
-	return m.station
-}
-
-// Len returns the number of Variables in the model.
-func (m Model) Len() int {
-	return len(m.variables)
-}
-
-// Report returns the model with the attributes of one Variable of one
-// Component, as a NotifyReportRequest reports them. They replace the
-// attributes recorded before for the same Component and Variable.
-func (m Model) Report(
-	component types.ComponentType,
-	variable types.VariableType,
-	attributes ...types.VariableAttributeType,
-) Model {
+// Report returns the model with the reports. Each one replaces the report
+// kept for the same Variable of the same Component.
+func (m Model) Report(reports ...types.ReportDataType) Model {
 	variables := maps.Clone(m.variables)
 	if variables == nil {
-		variables = map[key][]types.VariableAttributeType{}
+		variables = make(map[Key]types.ReportDataType)
 	}
 
-	variables[newKey(component, variable)] = slices.Clone(attributes)
-	m.variables = variables
+	for _, report := range reports {
+		variables[KeyOf(report)] = report
+	}
 
-	return m
+	return Model{variables: variables}
 }
 
-// Attributes returns the attributes recorded for one Variable of one
-// Component, and whether the model holds that Variable.
-func (m Model) Attributes(
-	component types.ComponentType,
-	variable types.VariableType,
-) ([]types.VariableAttributeType, bool) {
-	attributes, found := m.variables[newKey(component, variable)]
+// Variables returns the reports in the order of their Keys: those after the
+// given Key, and no more than limit. An empty Key starts with the first one.
+func (m Model) Variables(after Key, limit int) []types.ReportDataType {
+	var found []types.ReportDataType
 
-	return slices.Clone(attributes), found
-}
-
-func newKey(component types.ComponentType, variable types.VariableType) key {
-	var evseId, connectorId int32
-
-	if evse := component.Evse(); evse != nil {
-		evseId = evse.Id().Value()
-
-		if connector := evse.ConnectorId(); connector != nil {
-			connectorId = connector.Value()
+	for _, key := range slices.Sorted(maps.Keys(m.variables)) {
+		if key > after && len(found) < limit {
+			found = append(found, m.variables[key])
 		}
 	}
 
-	return key{
-		component:         strings.ToLower(component.Name().Value()),
-		componentInstance: lowerInstance(component.Instance()),
-		evseId:            evseId,
-		connectorId:       connectorId,
-		variable:          strings.ToLower(variable.Name().Value()),
-		variableInstance:  lowerInstance(variable.Instance()),
-	}
+	return found
 }
 
-func lowerInstance(instance *types.IdentifierString50) string {
+func optional(instance *types.IdentifierString50) string {
 	if instance == nil {
 		return ""
 	}
 
-	return strings.ToLower(instance.Value())
+	return instance.Value()
 }

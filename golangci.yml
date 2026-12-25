@@ -69,6 +69,13 @@ linters:
       ignore-package-globs:
         - github.com/evcorehq/ocpp16types
         - github.com/evcorehq/ocpp16messages/*
+        - github.com/evcorehq/ocpp21j
+        # The internal conversions already name the field in their errors.
+        - github.com/evcorehq/ocpp21/grpc/internal/*
+        # A gRPC status error is the answer of the API: its code must
+        # reach the client as it is.
+        - google.golang.org/grpc/status
+        - google.golang.org/grpc/internal/status
         - github.com/evcorehq/ocpp201types
         - github.com/evcorehq/ocpp201messages/*
         - github.com/evcorehq/ocpp21types
@@ -83,9 +90,14 @@ linters:
             - $gostd
             - github.com/evcorehq/ocpp21
             - github.com/evcorehq/ocppcore
+            - github.com/evcorehq/ocppsecurity
             - github.com/evcorehq/ocpp21types
             - github.com/evcorehq/ocpp21messages
             - github.com/evcorehq/ocpp21j
+            # The gRPC adapters under grpc/.
+            - github.com/evcorehq/ocppapi
+            - google.golang.org/grpc
+            - google.golang.org/protobuf
         # The domain packages import only the standard library, the OCPP
         # primitive libraries of this version and each other (plan,
         # "Technical stack": full DDD). They know no SQL, gRPC, queue,
@@ -96,6 +108,7 @@ linters:
             - "**/transaction/*.go"
             - "**/devicemodel/*.go"
             - "**/events/*.go"
+            - "!**/grpc/**"
           allow:
             - $gostd
             - github.com/evcorehq/ocpp21/chargingstation
@@ -137,6 +150,17 @@ linters:
       - path: example.*_test\.go
         linters:
           - funlen
+      # The CommandService has one method for each message of the spec, and
+      # each one only names its types.
+      - path: ^grpc/command/
+        linters:
+          - dupl
+      # A table with one line for each response. gofmt joins and aligns the
+      # lines, so some are longer than 80 characters.
+      - path: ^dispatch/responses\.go
+        text: line-length-limit
+        linters:
+          - revive
 
 output:
   formats:

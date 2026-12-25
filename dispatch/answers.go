@@ -1,0 +1,187 @@
+package dispatch
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/evcorehq/ocpp21/decider"
+	"github.com/evcorehq/ocpp21j"
+	"github.com/evcorehq/ocpp21messages/authorize"
+	"github.com/evcorehq/ocpp21messages/bootnotification"
+	"github.com/evcorehq/ocpp21messages/datatransfer"
+	"github.com/evcorehq/ocpp21messages/heartbeat"
+	"github.com/evcorehq/ocpp21messages/signcertificate"
+	"github.com/evcorehq/ocpp21messages/transactionevent"
+	types "github.com/evcorehq/ocpp21types"
+)
+
+// answerAuthorize answers with the answer of the Decider (functional block
+// C). The engine stores no IdToken, so there is no fallback.
+func answerAuthorize(
+	ctx context.Context,
+	dispatcher *Dispatcher,
+	identity ocpp21j.ChargingStationIdentity,
+	request authorize.Request,
+) (authorize.Response, error) {
+	return decide(ctx, dispatcher, func(
+		ctx context.Context, csms decider.Decider,
+	) (authorize.Response, error) {
+		return csms.Authorize(ctx, identity, request)
+	})
+}
+
+// answerBoot answers with the status and the interval of the Decider (use
+// cases B01 to B03), or status Pending with [BootRetryInterval], and with the
+// clock of the engine.
+func answerBoot(
+	ctx context.Context,
+	dispatcher *Dispatcher,
+	identity ocpp21j.ChargingStationIdentity,
+	request bootnotification.Request,
+) (bootnotification.Response, error) {
+	now, err := dispatcher.currentTime()
+	if err != nil {
+		return bootnotification.Response{}, err
+	}
+
+	answer, err := decide(ctx, dispatcher, func(
+		ctx context.Context, csms decider.Decider,
+	) (bootnotification.Response, error) {
+		return csms.BootNotification(ctx, identity, request)
+	})
+	if err != nil {
+		return pending(now)
+	}
+
+	return bootnotification.NewResponse(bootnotification.ResponseFields{
+		CurrentTime: now,
+		Interval:    answer.Interval(),
+		Status:      answer.Status(),
+		StatusInfo:  answer.StatusInfo(),
+		CustomData:  answer.CustomData(),
+	})
+}
+
+// pending returns the answer to a BootNotificationRequest without a Decider.
+func pending(now types.DateTime) (bootnotification.Response, error) {
+	interval, err := types.NewInteger(BootRetryInterval)
+	if err != nil {
+		// Unreachable: the interval is an integer of the spec.
+		return bootnotification.Response{}, fmt.Errorf("interval: %w", err)
+	}
+
+	return bootnotification.NewResponse(bootnotification.ResponseFields{
+		CurrentTime: now,
+		Interval:    interval,
+		Status:      types.RegistrationStatusEnumTypePending,
+		StatusInfo:  nil,
+		CustomData:  nil,
+	})
+}
+
+// answerDataTransfer answers with the answer of the Decider, which answers
+// UnknownVendorId itself for a vendorId it has no handler for (use case P02).
+// Without a Decider the CSMS implements no vendorId, so the answer is
+// UnknownVendorId (P02.FR.06).
+func answerDataTransfer(
+	ctx context.Context,
+	dispatcher *Dispatcher,
+	identity ocpp21j.ChargingStationIdentity,
+	request datatransfer.Request,
+) (datatransfer.Response, error) {
+	if dispatcher.decider == nil {
+		return datatransfer.NewResponse(datatransfer.ResponseFields{
+			Status:     types.DataTransferStatusEnumTypeUnknownVendorId,
+			StatusInfo: nil,
+			Data:       nil,
+			CustomData: nil,
+		})
+	}
+
+	return decide(ctx, dispatcher, func(
+		ctx context.Context, csms decider.Decider,
+	) (datatransfer.Response, error) {
+		return csms.DataTransfer(ctx, identity, request)
+	})
+}
+
+// answerHeartbeat answers with the current time of the CSMS (use case G02).
+func answerHeartbeat(
+	_ context.Context,
+	dispatcher *Dispatcher,
+	_ ocpp21j.ChargingStationIdentity,
+	_ heartbeat.Request,
+) (heartbeat.Response, error) {
+	now, err := dispatcher.currentTime()
+	if err != nil {
+		return heartbeat.Response{}, err
+	}
+
+	return heartbeat.NewResponse(heartbeat.ResponseFields{
+		CurrentTime: now, CustomData: nil,
+	}), nil
+}
+
+// answerSignCertificate answers with the answer of the Decider, or status
+// Rejected: the CSMS cannot process the request (A02.FR.12, A03.FR.12).
+func answerSignCertificate(
+	ctx context.Context,
+	dispatcher *Dispatcher,
+	identity ocpp21j.ChargingStationIdentity,
+	request signcertificate.Request,
+) (signcertificate.Response, error) {
+	answer, err := decide(ctx, dispatcher, func(
+		ctx context.Context, csms decider.Decider,
+	) (signcertificate.Response, error) {
+		return csms.SignCertificate(ctx, identity, request)
+	})
+	if err != nil {
+		return signcertificate.NewResponse(signcertificate.ResponseFields{
+			Status:     types.GenericStatusEnumTypeRejected,
+			StatusInfo: nil,
+			CustomData: nil,
+		})
+	}
+
+	return answer, nil
+}
+
+// answerTransactionEvent answers with the answer of the Decider (functional
+// block E). Without one, a request that has an idToken needs an answer of the
+// CSMS (E01.FR.12), so the Charging Station gets a CALLERROR and sends it
+// again (E13). Any other request gets an empty response.
+func answerTransactionEvent(
+	ctx context.Context,
+	dispatcher *Dispatcher,
+	identity ocpp21j.ChargingStationIdentity,
+	request transactionevent.Request,
+) (transactionevent.Response, error) {
+	answer, err := decide(ctx, dispatcher, func(
+		ctx context.Context, csms decider.Decider,
+	) (transactionevent.Response, error) {
+		return csms.TransactionEvent(ctx, identity, request)
+	})
+	if request.IdToken() == nil {
+		return answer, nil
+	}
+
+	if err == nil && answer.IdTokenInfo() == nil {
+		err = errNoIdTokenInfo
+	}
+
+	return answer, err
+}
+
+// currentTime returns the current time of the CSMS as a dateTime. The clock of
+// a Charging Station needs no more than milliseconds.
+func (d *Dispatcher) currentTime() (types.DateTime, error) {
+	now, err := types.NewDateTime(
+		d.now().UTC().Truncate(time.Millisecond).Format(time.RFC3339Nano),
+	)
+	if err != nil {
+		return types.DateTime{}, fmt.Errorf("current time: %w", err)
+	}
+
+	return now, nil
+}

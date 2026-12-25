@@ -1,16 +1,14 @@
 package transaction
 
 import (
-	"errors"
-	"fmt"
+	"cmp"
+	"maps"
+	"slices"
 
 	"github.com/evcorehq/ocpp21j"
+	"github.com/evcorehq/ocpp21messages/transactionevent"
 	types "github.com/evcorehq/ocpp21types"
 )
-
-// ErrInvalidEventType is returned by [Transaction.Apply] when the event type
-// is not a value of TransactionEventEnumType.
-var ErrInvalidEventType = errors.New("transaction: invalid event type")
 
 // Transaction is the Transaction aggregate: one transaction of one Charging
 // Station, as the CSMS knows it. It is a value: each change returns a new
@@ -18,8 +16,9 @@ var ErrInvalidEventType = errors.New("transaction: invalid event type")
 type Transaction struct {
 	station       ocpp21j.ChargingStationIdentity
 	transactionId types.IdentifierString36
-	seqNo         types.Integer
-	ended         bool
+	started       *transactionevent.Request
+	ended         *transactionevent.Request
+	updated       map[int32]transactionevent.Request
 }
 
 // New returns the transaction transactionId of the Charging Station station,
@@ -31,8 +30,9 @@ func New(
 	return Transaction{
 		station:       station,
 		transactionId: transactionId,
-		seqNo:         types.Integer{},
-		ended:         false,
+		started:       nil,
+		ended:         nil,
+		updated:       nil,
 	}
 }
 
@@ -48,36 +48,58 @@ func (t Transaction) TransactionId() types.IdentifierString36 {
 	return t.transactionId
 }
 
-// SeqNo returns the highest seqNo of the events applied so far. It is 0
-// before the first event.
-func (t Transaction) SeqNo() types.Integer {
-	return t.seqNo
+// Record returns the transaction after one TransactionEventRequest. An event
+// that comes again replaces the one with the same eventType and seqNo. The
+// caller gives only events of this transaction.
+func (t Transaction) Record(event transactionevent.Request) Transaction {
+	switch event.EventType() {
+	case types.TransactionEventEnumTypeStarted:
+		t.started = &event
+	case types.TransactionEventEnumTypeEnded:
+		t.ended = &event
+	case types.TransactionEventEnumTypeUpdated:
+		fallthrough
+	default:
+		updated := maps.Clone(t.updated)
+		if updated == nil {
+			updated = make(map[int32]transactionevent.Request)
+		}
+
+		updated[event.SeqNo().Value()] = event
+		t.updated = updated
+	}
+
+	return t
 }
 
-// Ended reports whether an event of type Ended has been applied.
-func (t Transaction) Ended() bool {
-	return t.ended
+// Started returns the event with eventType Started, and false when the CSMS
+// has not received it.
+func (t Transaction) Started() (transactionevent.Request, bool) {
+	return optional(t.started)
 }
 
-// Apply returns the transaction after one TransactionEventRequest: its
-// eventType and its seqNo. Events may arrive out of order after the Charging
-// Station was offline, so SeqNo keeps the highest value. On an error, Apply
-// returns t unchanged.
-func (t Transaction) Apply(
-	eventType types.TransactionEventEnumType,
-	seqNo types.Integer,
-) (Transaction, error) {
-	if !eventType.IsValid() {
-		return t, fmt.Errorf("%w: %q", ErrInvalidEventType, string(eventType))
+// Ended returns the event with eventType Ended, and false while the
+// transaction runs.
+func (t Transaction) Ended() (transactionevent.Request, bool) {
+	return optional(t.ended)
+}
+
+// Updated returns the events with eventType Updated, ordered by seqNo.
+func (t Transaction) Updated() []transactionevent.Request {
+	return slices.SortedFunc(
+		maps.Values(t.updated),
+		func(a, b transactionevent.Request) int {
+			return cmp.Compare(a.SeqNo().Value(), b.SeqNo().Value())
+		},
+	)
+}
+
+func optional(
+	event *transactionevent.Request,
+) (transactionevent.Request, bool) {
+	if event == nil {
+		return transactionevent.Request{}, false
 	}
 
-	if seqNo.Value() > t.seqNo.Value() {
-		t.seqNo = seqNo
-	}
-
-	if eventType == types.TransactionEventEnumTypeEnded {
-		t.ended = true
-	}
-
-	return t, nil
+	return *event, true
 }

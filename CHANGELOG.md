@@ -8,13 +8,41 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### BREAKING CHANGES
+
+- `store.Store` replaces the port of each aggregate. `chargingstation`,
+  `transaction` and `devicemodel` take and give the messages of the spec, so
+  their old methods are gone.
+- `events.MessageReceived` replaces the events port `Publisher`.
+- The package `postgres` is gone.
+
 ### Features
 
+- Answer every message that a Charging Station sends in the Core and
+  Advanced Security profiles (`dispatch`), run the CALLs of a connection
+  (`session`), serve the Command, Events and Data APIs and ask the Decider
+  over gRPC (`grpc/...`). A message gives one domain event with the JSON of
+  the spec ([ADR 0001](docs/adr/0001-one-event-per-message.md)). The store
+  port adds to a transaction and to a device model instead of replacing
+  them. The package `postgres` is gone: the tables belong to
+  `evcorehq/ocpp`.
+- Send no CALL to a Charging Station whose last BootNotificationResponse was
+  Rejected (B03.FR.03), and no RequestStartTransaction or
+  RequestStopTransaction in status Pending (B02.FR.05).
+  `ChargingStation.MayReceive` decides it, `Dispatcher.Sending` returns
+  `dispatch.ErrNotAccepted`, and the Command API answers FailedPrecondition
+  (`command.ErrNotAccepted`).
+- Add the package `credentials`: a new password (SetVariables,
+  BasicAuthPassword) and a higher security profile (SetNetworkProfile) take
+  effect with the answer or the connection of the Charging Station (A01, A05).
+- Handle the two OCPP-J message types that OCPP 2.1 adds (`session`). A
+  CALLRESULT that breaks the spec gets a CALLRESULTERROR (Part 2, FR.06);
+  `dispatch.CheckResponse` finds the fault. A CALLRESULTERROR of the
+  Charging Station is reported as `session.ErrResultRefused`. A SEND gets no
+  answer, and is dropped: no event stream is supported yet.
 - Add the package skeleton: the Charging Station and Transaction
-  aggregates, the device model, the store, Decider and events ports (a save
-  takes the domain events for the outbox), the in-memory store, the
-  PostgreSQL adapter (`Schema`, `Migrations`, first migration, sqlc
-  queries) and empty gRPC packages.
+  aggregates, the device model, the store, Decider and events ports and the
+  in-memory store.
 
 ### Build System
 

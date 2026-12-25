@@ -1,8 +1,15 @@
-// Package decider will hold the gRPC client of the OCPP 2.1 Decider API:
-// an adapter of the Decider port that asks the Decider service of the CSMS
-// (decision D7).
+// Package decider is the Decider client of OCPP 2.1. [Client] implements the
+// Decider port, package [github.com/evcorehq/ocpp21/decider], by calling the
+// DeciderService of the CSMS over gRPC, defined in
+// [github.com/evcorehq/ocppapi/ocpp21/decider] (ADR 0016 in evcorehq/ocpp).
 //
-// The package is empty in M0. The proto lives in evcorehq/ocppapi; the
-// client comes in M5. An embedder that does not use gRPC never imports this
-// package.
+// The client converts each request to its proto, and each proto answer back to
+// the values of ocpp21messages, checked against the spec. It returns an error
+// when the CSMS gives no answer: the call fails, ctx ends, or the answer breaks
+// a rule of the spec ([ErrInvalidAnswer]). The caller then sends the spec
+// fallback (ADR 0017 in evcorehq/ocpp). The client itself never invents an
+// answer, sets no deadline and retries nothing: the caller gives ctx a deadline
+// below the Charging Station's own timeout.
+//
+// An embedder that does not use gRPC does not import this package.
 package decider
