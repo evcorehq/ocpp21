@@ -92,7 +92,9 @@ func New(config Config) *Dispatcher {
 // The message is always set. When the answer is a CallError because the CSMS
 // failed, such as a fault of the store, the error tells the caller why, so
 // that it can log it. A CallError for a fault of the Charging Station, such as
-// a Payload that breaks a rule, comes with a nil error.
+// a Payload that breaks a rule, comes with a nil error. The store then has an
+// [events.CallRefused] with the payload, unless the CSMS has only not accepted
+// the Charging Station yet.
 //
 //nolint:ireturn // The answer is a CallResult or a CallError.
 func (d *Dispatcher) HandleCall(
@@ -111,13 +113,13 @@ func (d *Dispatcher) HandleCall(
 
 	handle, known := handlers()[call.Action()]
 	if !known {
-		return refuseAction(call)
+		return d.refuseAction(ctx, identity, call)
 	}
 
 	payload, err := handle(ctx, d, station, call.Payload())
 	if err != nil {
-		return refuse(
-			call.MessageId(), fmt.Errorf(wrapAction, call.Action(), err),
+		return d.refuse(
+			ctx, identity, call, fmt.Errorf(wrapAction, call.Action(), err),
 		)
 	}
 
@@ -177,18 +179,20 @@ func refuseStation(
 }
 
 // refuseAction answers a CALL whose Action has no handler (Part 4, Table 9).
-func refuseAction(call ocpp21j.Call) (ocpp21j.CallError, error) {
+func (d *Dispatcher) refuseAction(
+	ctx context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	call ocpp21j.Call,
+) (ocpp21j.CallError, error) {
 	if !call.Action().IsValid() {
-		return newCallError(
-			call.MessageId(),
-			ocpp21j.ErrorCodeNotImplemented,
+		return d.reject(
+			ctx, identity, call, ocpp21j.ErrorCodeNotImplemented,
 			"Requested Action is not known by receiver",
 		)
 	}
 
-	return newCallError(
-		call.MessageId(),
-		ocpp21j.ErrorCodeNotSupported,
+	return d.reject(
+		ctx, identity, call, ocpp21j.ErrorCodeNotSupported,
 		"Requested Action is recognized but not supported by the receiver",
 	)
 }
@@ -196,16 +200,51 @@ func refuseAction(call ocpp21j.Call) (ocpp21j.CallError, error) {
 // refuse answers a CALL whose handler failed. A Payload that breaks a rule
 // gets the ErrorCode that ocpp21j names for its first fault. Any other fault
 // is an InternalError of the CSMS, and refuse returns it.
-func refuse(
-	messageId ocpp21j.MessageId,
+func (d *Dispatcher) refuse(
+	ctx context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	call ocpp21j.Call,
 	err error,
 ) (ocpp21j.CallError, error) {
 	fault, ok := errors.AsType[*ocpp21j.PayloadError](err)
 	if !ok || errors.Is(err, errResponse) || errors.Is(err, errNoAnswer) {
-		return internalError(messageId, err)
+		return internalError(call.MessageId(), err)
 	}
 
-	return newCallError(messageId, fault.ErrorCode, shorten(fault.Error()))
+	return d.reject(
+		ctx, identity, call, fault.ErrorCode, shorten(fault.Error()),
+	)
+}
+
+// reject answers a CALL with the given code and description, and saves the
+// [events.CallRefused]. When the event cannot be saved, the answer is an
+// InternalError, as for each fault of the store: a report that is lost is
+// never acknowledged.
+func (d *Dispatcher) reject(
+	ctx context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	call ocpp21j.Call,
+	code ocpp21j.ErrorCode,
+	description string,
+) (ocpp21j.CallError, error) {
+	err := d.store.SaveEvents(ctx, events.Record{
+		Identity: identity,
+		Event: events.CallRefused{
+			Action:           call.Action(),
+			MessageId:        call.MessageId(),
+			ErrorCode:        code,
+			ErrorDescription: description,
+			Payload:          call.Payload(),
+		},
+		ReceivedAt: d.now(),
+	})
+	if err != nil {
+		return internalError(
+			call.MessageId(), fmt.Errorf("dispatch: save refusal: %w", err),
+		)
+	}
+
+	return newCallError(call.MessageId(), code, description)
 }
 
 // maxDescription is the maximum length of an errorDescription, in characters

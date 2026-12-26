@@ -14,6 +14,11 @@
 // that the CSMS may not send before it accepted the station (B02.FR.05,
 // B03.FR.03).
 //
+// A CALL whose payload breaks a rule, or whose Action has no handler, gets a
+// CALLERROR and leaves an [events.CallRefused] with its payload. The Charging
+// Station can discard the message, and the CSMS can still find what it
+// reported.
+//
 // When the Decider gives no answer, the Dispatcher sends the fallback of ADR
 // 0017 in evcorehq/ocpp:
 //

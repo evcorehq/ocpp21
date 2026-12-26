@@ -13,8 +13,11 @@ const (
 	nameDisconnected = "Disconnected"
 )
 
+// nameCallRefused is the name of the event of a refused CALL.
+const nameCallRefused = "CallRefused"
+
 // Event is a domain event of the OCPP 2.1 engine: a [Connected], a
-// [Disconnected] or a [MessageReceived].
+// [Disconnected], a [MessageReceived] or a [CallRefused].
 type Event interface {
 	// EventName returns the name of the event type. For a message it is the
 	// Action, such as "BootNotification".
@@ -63,6 +66,34 @@ type MessageReceived struct {
 // EventName returns the Action.
 func (m MessageReceived) EventName() string {
 	return m.Action.String()
+}
+
+// CallRefused tells that the CSMS answered a CALL with a CALLERROR, because its
+// payload breaks a rule or because the CSMS does not handle its Action (Part 4,
+// section 4.2.3). The CSMS applied nothing of the CALL.
+//
+// The Charging Station discards a TransactionEventRequest after its last
+// attempt (E13.FR.04). The event keeps the payload, so what the message
+// reported is not lost.
+type CallRefused struct {
+	// Action is the Action of the CALL. It can be one that OCPP 2.1 does not
+	// have.
+	Action ocpp21j.Action
+	// MessageId is the message ID of the CALL.
+	MessageId ocpp21j.MessageId
+	// ErrorCode is the errorCode of the CALLERROR (Part 4, Table 9).
+	ErrorCode ocpp21j.ErrorCode
+	// ErrorDescription is the errorDescription of the CALLERROR. For a payload
+	// that breaks a rule, it names the field and the rule.
+	ErrorDescription string
+	// Payload is the payload of the CALL, as the Charging Station sent it. It
+	// can break the spec: check each value before you use it.
+	Payload json.RawMessage
+}
+
+// EventName returns "CallRefused".
+func (CallRefused) EventName() string {
+	return nameCallRefused
 }
 
 // Record is an event with its Charging Station and the time the CSMS received

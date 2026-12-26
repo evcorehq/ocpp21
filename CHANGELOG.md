@@ -19,6 +19,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Features
 
+- `events.CallRefused`: the event of a CALL that got a CALLERROR because its
+  payload breaks a rule or its Action has no handler. It keeps the payload, so
+  the CSMS can find what a discarded TransactionEventRequest reported. The
+  Dispatcher saves it, and the Events API sends it as `CallRefused`.
 - Every message that the certification profiles of OCPP 2.1 use: tariffs and
   payments, periodic event streams, battery swap, smart charging, ISO 15118,
   bidirectional power transfer and DER control. The Command API has 18 more
