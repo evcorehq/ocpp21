@@ -179,6 +179,30 @@ func TestNewEvent_connection(t *testing.T) {
 	}
 }
 
+func TestNewEvent_callRefused(t *testing.T) {
+	t.Parallel()
+
+	const payload = `{"a": 1}`
+
+	messageId, err := ocpp21j.NewMessageId("m1")
+	testutil.NoError(t, err)
+
+	event, err := newEvent(t, domain.CallRefused{
+		Action: ocpp21j.ActionHeartbeat, MessageId: messageId,
+		ErrorCode:        ocpp21j.ErrorCodeProtocolError,
+		ErrorDescription: "a: not allowed", Payload: json.RawMessage(payload),
+	})
+	testutil.NoError(t, err)
+
+	want := &pb.CallRefused{
+		Action: "Heartbeat", MessageId: "m1", ErrorCode: "ProtocolError",
+		ErrorDescription: "a: not allowed", Payload: payload,
+	}
+	if got := event.GetCallRefused(); !proto.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
 type otherEvent struct{}
 
 func (otherEvent) EventName() string { return "Other" }

@@ -42,6 +42,14 @@ func NewEvent(record domain.Record) (*pb.Event, error) {
 		event.Body = &pb.Event_Disconnected{Disconnected: &pb.Disconnected{
 			Code: uint32(fact.Code), Reason: fact.Reason,
 		}}
+	case domain.CallRefused:
+		event.Body = &pb.Event_CallRefused{CallRefused: &pb.CallRefused{
+			Action:           fact.Action.String(),
+			MessageId:        fact.MessageId.String(),
+			ErrorCode:        fact.ErrorCode.String(),
+			ErrorDescription: fact.ErrorDescription,
+			Payload:          string(fact.Payload),
+		}}
 	case domain.MessageReceived:
 		return event, setMessage(event, fact)
 	default:

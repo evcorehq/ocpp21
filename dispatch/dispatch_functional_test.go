@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,6 +55,8 @@ const (
 	statusRejected   = `{"status":"Rejected"}`
 	securityError    = "SecurityError"
 	oneEvent         = 1
+	// unknownAction is an Action that OCPP 2.1 does not have.
+	unknownAction = "MakeCoffee"
 	// now is 2026-12-25T10:00:01Z in milliseconds.
 	now       = 1798192801000
 	empty     = `{}`
@@ -240,10 +244,9 @@ func newCall(
 ) ocpp21j.Call {
 	t.Helper()
 
-	messageId, err := ocpp21j.NewMessageId("m1")
-	testutil.NoError(t, err)
-
-	call, err := ocpp21j.NewCall(messageId, action, json.RawMessage(payload))
+	call, err := ocpp21j.NewCall(
+		messageId(t), action, json.RawMessage(payload),
+	)
 	testutil.NoError(t, err)
 
 	return call
@@ -450,12 +453,87 @@ func TestDispatcher_faultsOfTheStation(t *testing.T) {
 	t.Parallel()
 
 	fix := newFixture(nil)
-	fix.expect(t, "MakeCoffee", empty, "NotImplemented")
+	fix.expect(t, unknownAction, empty, "NotImplemented")
 	fix.expect(t, ocpp21j.ActionPublishFirmwareStatusNotification, empty,
 		"NotSupported")
 	fix.expect(t, ocpp21j.ActionHeartbeat, `{"a":1}`, "ProtocolError")
 	fix.expect(t, ocpp21j.ActionStatusNotification, empty,
 		"OccurrenceConstraintViolation")
+}
+
+// messageId returns the message ID of the CALLs that a fixture handles.
+func messageId(t *testing.T) ocpp21j.MessageId {
+	t.Helper()
+
+	id, err := ocpp21j.NewMessageId("m1")
+	testutil.NoError(t, err)
+
+	return id
+}
+
+// checkRefused compares the one saved event with want. The ErrorDescription of
+// want is a part of that of the event.
+func checkRefused(
+	t *testing.T, saved []events.Record, want events.CallRefused,
+) {
+	t.Helper()
+
+	if len(saved) != oneEvent {
+		t.Fatalf("saved %v, want one event", saved)
+	}
+
+	record := saved[0] //nolint:revive // the first event
+
+	got, ok := record.Event.(events.CallRefused)
+	if !ok || record.Identity.Value() != stationId ||
+		!strings.Contains(got.ErrorDescription, want.ErrorDescription) {
+		t.Errorf("saved %+v, want %+v", record, want)
+	}
+
+	want.ErrorDescription = got.ErrorDescription
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("saved %+v, want %+v", got, want)
+	}
+}
+
+// A refused CALL leaves an event with the payload as the Charging Station sent
+// it, so a message that the station discards is not lost (E13.FR.04).
+func TestDispatcher_callRefused(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		action  ocpp21j.Action
+		payload string
+		code    ocpp21j.ErrorCode
+		// fault is a part of the errorDescription.
+		fault string
+	}{
+		"payload breaks a rule": {
+			ocpp21j.ActionHeartbeat, `{"vendorNote": 1}`,
+			ocpp21j.ErrorCodeProtocolError, "vendorNote",
+		},
+		"unknown Action": {
+			unknownAction, `{"cups":2}`,
+			ocpp21j.ErrorCodeNotImplemented, "not known",
+		},
+		"Action without handler": {
+			ocpp21j.ActionPublishFirmwareStatusNotification, `{"requestId":1}`,
+			ocpp21j.ErrorCodeNotSupported, "not supported",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			fix := newFixture(nil)
+			fix.expect(t, test.action, test.payload, test.code.String())
+
+			checkRefused(t, fix.store.Events(), events.CallRefused{
+				Action: test.action, MessageId: messageId(t),
+				ErrorCode: test.code, ErrorDescription: test.fault,
+				Payload: json.RawMessage(test.payload),
+			})
+		})
+	}
 }
 
 // B02.FR.09: in status Pending the station may send only a
@@ -577,6 +655,7 @@ func TestDispatcher_storeFails(t *testing.T) {
 			fix.expectFault(
 				t, ocpp21j.ActionStatusNotification, statusRequest,
 			)
+			fix.expectFault(t, unknownAction, empty)
 		})
 	}
 }

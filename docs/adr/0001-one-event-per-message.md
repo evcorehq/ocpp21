@@ -21,8 +21,11 @@ only defines the messages.
 A message gives one domain event, `events.MessageReceived`. It holds the
 Action, and the request and the response as the JSON of the spec.
 
-- `Connected` and `Disconnected` are the only other events, because no
-  message reports them.
+- `Connected` and `Disconnected` tell of the connection, because no message
+  reports it.
+- `CallRefused` keeps a message that got a CALLERROR because its payload breaks
+  a rule or its Action has no handler. The station can discard that message, so
+  the event holds the payload as it came.
 - Heartbeat gives no event, because it says nothing new. Authorize,
   Get15118EVCertificate, GetCertificateStatus, PullDynamicScheduleUpdate,
   SignCertificate and VatNumberValidation give none either: they only ask the
