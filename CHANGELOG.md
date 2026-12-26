@@ -91,6 +91,9 @@ with the section names of Conventional Changelog. The project follows
   PostgreSQL 19 with Testcontainers, through `testdb` of
   `github.com/evcorehq/testkit`.
   ([#7](https://github.com/evcorehq/ocpp21/pull/7))
+- `scripts/annotate-go-diagnostics.sh` also works with bash 3.2, the version of
+  macOS. Its tests failed there, so `scripts/release.sh` stopped before the tag.
+  ([#13](https://github.com/evcorehq/ocpp21/pull/13))
 
 ### Documentation
 
