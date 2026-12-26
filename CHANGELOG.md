@@ -61,6 +61,12 @@ with the section names of Conventional Changelog. The project follows
   aggregates, the device model, the store, Decider and events ports and the
   in-memory store.
 
+### Bug Fixes
+
+- The Command API refuses a SetDERControlRequest with `isDefault` false for
+  `EnterService` or `Gradients`, with InvalidArgument. These exist only as
+  default controls, so a CSMS must not send it (R04.FR.14).
+
 ### Build System
 
 - Add bats tests of the release scripts (`scripts/*.bats`, from the shared
