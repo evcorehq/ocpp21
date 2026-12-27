@@ -28,12 +28,16 @@ const (
 // noEvents is the count of saved events of a message that gives none.
 const noEvents = 0
 
+// noContract is the reply to Get15118EVCertificate without an answer of the
+// CSMS.
+const noContract = `{"status":"Failed","exiResponse":""}`
+
 // decisions returns the messages whose answer comes from the CSMS as it is,
 // and the reply when the CSMS gives none: the answer of the spec, or empty for
 // CALLERROR InternalError.
 func decisions() map[ocpp21j.Action]string {
 	return map[ocpp21j.Action]string{
-		ocpp21j.ActionGet15118EVCertificate:     "",
+		ocpp21j.ActionGet15118EVCertificate:     noContract,
 		ocpp21j.ActionGetCertificateStatus:      `{"status":"Failed"}`,
 		ocpp21j.ActionNotifyEVChargingSchedule:  "",
 		ocpp21j.ActionNotifySettlement:          empty,

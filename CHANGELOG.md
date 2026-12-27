@@ -8,6 +8,12 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- Without an answer of the CSMS, Get15118EVCertificate gets status Failed with
+  an empty exiResponse, as ADR 0017 in evcorehq/ocpp says. It got CALLERROR
+  InternalError.
+
 ## [v0.1.0] - 2026-12-26
 
 The first release. The API can change in any version before v1.0.0.

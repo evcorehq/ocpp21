@@ -5,6 +5,7 @@ import (
 
 	"github.com/evcorehq/ocpp21/decider"
 	"github.com/evcorehq/ocpp21j"
+	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
 	"github.com/evcorehq/ocpp21messages/getcertificatestatus"
 	"github.com/evcorehq/ocpp21messages/notifyevchargingneeds"
 	"github.com/evcorehq/ocpp21messages/notifysettlement"
@@ -33,7 +34,7 @@ func decisions() map[ocpp21j.Action]handler {
 	return map[ocpp21j.Action]handler{
 		ocpp21j.ActionGet15118EVCertificate: question(
 			ocpp21j.ActionGet15118EVCertificate,
-			ask(decider.Decider.Get15118EVCertificate),
+			askOr(decider.Decider.Get15118EVCertificate, noContract),
 		),
 		ocpp21j.ActionGetCertificateStatus: question(
 			ocpp21j.ActionGetCertificateStatus,
@@ -125,6 +126,25 @@ func askOr[Q ocpp21j.RequestPayload, R ocpp21j.ResponsePayload](
 
 		return response, nil
 	}
+}
+
+// noContract answers that the CSMS has no contract certificate for the EV:
+// status Failed, with an empty exiResponse, because the CSMS has no
+// CertificateInstallationRes to send (ADR 0017 in evcorehq/ocpp).
+func noContract(
+	get15118evcertificate.Request,
+) (get15118evcertificate.Response, error) {
+	var nothing types.String17000
+
+	return get15118evcertificate.NewResponse(
+		get15118evcertificate.ResponseFields{
+			Status:             types.Iso15118EVCertificateStatusEnumTypeFailed,
+			ExiResponse:        nothing,
+			RemainingContracts: nil,
+			StatusInfo:         nil,
+			CustomData:         nil,
+		},
+	)
 }
 
 // noCertificateStatus answers that the CSMS could not get the OCSP status
