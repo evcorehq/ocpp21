@@ -12,7 +12,6 @@ import (
 
 	"github.com/evcorehq/ocpp21/credentials"
 	"github.com/evcorehq/ocpp21j"
-	"github.com/evcorehq/ocppcore"
 	"github.com/evcorehq/ocppsecurity"
 )
 
@@ -357,7 +356,7 @@ func TestAnswered(t *testing.T) {
 			))(t)
 
 			err := credentials.Answered(&log)(
-				t.Context(), identity(t), pending(test.action), answer,
+				t.Context(), identity(t), test.action, messageID, answer,
 			)
 			if err != nil || !slices.Equal(log.lines, test.want) {
 				t.Errorf("did %q, %v; want %q", log.lines, err, test.want)
@@ -382,19 +381,11 @@ func TestAnswered_callError(t *testing.T) {
 		log.failure = failure
 
 		err := credentials.Answered(&log)(
-			t.Context(), identity(t), pending(setVariables), answer,
+			t.Context(), identity(t), setVariables, messageID, answer,
 		)
 		if !errors.Is(err, failure) ||
 			!slices.Equal(log.lines, []string{isRefused}) {
 			t.Errorf("did %q, %v; want %v", log.lines, err, failure)
 		}
 	}
-}
-
-func pending(action ocpp21j.Action) ocppcore.PendingCall {
-	var call ocppcore.PendingCall
-
-	call.MessageId, call.Action = messageID, action.String()
-
-	return call
 }

@@ -7,7 +7,6 @@ require (
 	github.com/evcorehq/ocpp21messages v1.1.0
 	github.com/evcorehq/ocpp21types v1.1.0
 	github.com/evcorehq/ocppapi v0.2.0
-	github.com/evcorehq/ocppcore v0.1.0
 	github.com/evcorehq/ocppsecurity v0.1.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12

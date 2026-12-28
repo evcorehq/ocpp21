@@ -18,13 +18,11 @@
 //
 // # Building blocks
 //
-// The module builds on three primitive libraries and one shared piece:
+// The module builds on three primitive libraries:
 //
 //   - github.com/evcorehq/ocpp21types: the datatypes and enumerations.
 //   - github.com/evcorehq/ocpp21messages: the messages.
 //   - github.com/evcorehq/ocpp21j: OCPP-J 2.1, the JSON encoding (Part 4).
-//   - github.com/evcorehq/ocppcore: the OCPP-J session mechanics, such as
-//     the pending CALL of each direction and its timeout.
 //
 // The module holds no copy of a spec rule: each rule lives in the library of
 // the spec part that states it.
@@ -33,10 +31,9 @@
 //
 // The domain packages chargingstation, transaction, devicemodel and events
 // hold the model. The packages store, decider and events hold the ports.
-// dispatch handles each message of a Charging Station, and session runs the
-// messages of one connection. memstore is an in-memory adapter of the store
-// port. The packages under grpc serve the APIs of the engine and ask the CSMS
-// over gRPC. The README lists them all.
+// dispatch handles each message of a Charging Station. memstore is an
+// in-memory adapter of the store port. The packages under grpc serve the APIs
+// of the engine and ask the CSMS over gRPC. The README lists them all.
 //
 // # Errors
 //
