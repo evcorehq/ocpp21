@@ -14,7 +14,7 @@ CALLERROR InternalError where the spec defines none (ADR 0017 in evcorehq/ocpp).
 
 The port has one method per message that needs a business answer, named after
 the message, with the message types of ocpp21messages. The gRPC client of the
-Decider API is in package grpc/decider.
+Decider API is in package grpc21/decider of evcorehq/ocpp.
 
 ## Example
 

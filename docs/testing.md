@@ -227,9 +227,6 @@ CI runs the same commands. Run `make check` before pushing.
   - `dispatch`: every message that a Charging Station sends, the fallback of
     each one, and what a station may send before it is accepted.
   - `memstore`: the in-memory store.
-  - `grpc/command`, `grpc/events`, `grpc/data`, `grpc/decider` and
-    `grpc/internal/pbconv`: every field of every message through the APIs,
-    from the samples in `testdata/payloads`.
 - No floor: `internal/testutil`. Packages without statements to cover
   (`decider`, `store`) have no tests: they hold interfaces.
 - Obligations registry: empty. The tables, and the invariants that a

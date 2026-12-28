@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/evcorehq/ocpp21j"
+	"github.com/evcorehq/ocpp21messages/setdercontrol"
 	"github.com/evcorehq/ocpp21messages/triggermessage"
 	types "github.com/evcorehq/ocpp21types"
 )
@@ -16,10 +17,18 @@ var ErrNotAccepted = errors.New(
 	"dispatch: the CSMS has not accepted the Charging Station",
 )
 
+// ErrInvalidCall reports a CALL that breaks a rule that the spec gives to the
+// CSMS, beyond the fields of the message.
+var ErrInvalidCall = errors.New("dispatch: invalid CALL")
+
 // Sending refuses a CALL of the CSMS that the registration status of the
 // Charging Station does not allow, with [ErrNotAccepted]: every CALL in status
 // Rejected (B03.FR.03), and RequestStartTransaction and RequestStopTransaction
 // in status Pending (B02.FR.05).
+//
+// It refuses a SetDERControlRequest for EnterService or Gradients that is not
+// a default control, with [ErrInvalidCall]: these exist only as default
+// controls (R04.FR.14).
 //
 // It also notes the message that a CALL asks the Charging Station for, with
 // TriggerMessage, GetBaseReport or GetReport. The station may send that message
@@ -32,6 +41,11 @@ func (d *Dispatcher) Sending(
 	identity ocpp21j.ChargingStationIdentity,
 	call ocpp21j.Call,
 ) error {
+	err := checkDERControl(call)
+	if err != nil {
+		return err
+	}
+
 	station, err := d.station(ctx, identity)
 	if err != nil {
 		return err
@@ -49,6 +63,33 @@ func (d *Dispatcher) Sending(
 	err = d.store.SaveChargingStation(ctx, station.Trigger(action))
 	if err != nil {
 		return fmt.Errorf("dispatch: save: %w", err)
+	}
+
+	return nil
+}
+
+// checkDERControl returns [ErrInvalidCall] for a SetDERControlRequest with
+// isDefault false and a controlType that exists only as a default control
+// (R04.FR.14).
+func checkDERControl(call ocpp21j.Call) error {
+	if call.Action() != ocpp21j.ActionSetDERControl {
+		return nil
+	}
+
+	request, err := ocpp21j.DecodeRequest[setdercontrol.Request](
+		call.Payload(),
+	)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidCall, err)
+	}
+
+	defaultOnly := request.ControlType() ==
+		types.DERControlEnumTypeEnterService ||
+		request.ControlType() == types.DERControlEnumTypeGradients
+
+	if defaultOnly && !request.IsDefault() {
+		return fmt.Errorf("%w: isDefault: must be true for EnterService and "+
+			"Gradients (R04.FR.14)", ErrInvalidCall)
 	}
 
 	return nil

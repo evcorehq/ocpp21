@@ -22,8 +22,7 @@ BootNotification, Authorize and TransactionEvent. It sends the messages that
 a CSMS initiates, such as RequestStartTransaction and SetVariables. It keeps
 the protocol state that each Charging Station reports: its EVSEs and
 connectors, its transactions and its device model. An in-memory store comes
-with the module. The gRPC servers are sub-packages, so an embedder that does
-not use them does not import them. The tables of the engine are in
+with the module. The tables of the engine, and its gRPC APIs, are in
 [`ocpp`](https://github.com/evcorehq/ocpp).
 
 | It does | It never does |
@@ -80,10 +79,6 @@ Each package has a runnable example on pkg.go.dev.
 | `decider` | The Decider port: the business answers of the CSMS |
 | `events` | The domain events ([ADR 0001](docs/adr/0001-one-event-per-message.md)) |
 | `memstore` | The in-memory adapter of the store port, for tests and embedders |
-| `grpc/command` | The CommandService: the 52 messages that a CSMS sends in the certification profiles |
-| `grpc/events` | The EventsService: a stream of the domain events |
-| `grpc/data` | The DataService: Charging Stations, transactions and Variables |
-| `grpc/decider` | The client of the DeciderService of the CSMS |
 
 The domain packages (`chargingstation`, `transaction`, `devicemodel`,
 `events`) import only the standard library and the OCPP 2.1 primitive
@@ -100,9 +95,6 @@ modules:
 | [`ocpp21messages`](https://github.com/evcorehq/ocpp21messages) | The OCPP 2.1 messages |
 | [`ocpp21j`](https://github.com/evcorehq/ocpp21j) | OCPP-J 2.1: the frames, the JSON of each message and its checks |
 | [`ocppsecurity`](https://github.com/evcorehq/ocppsecurity) | The security profiles and the hash of a password |
-| [`ocppapi`](https://github.com/evcorehq/ocppapi) | The proto files of the APIs, used only under `grpc` |
-| [`google.golang.org/grpc`](https://pkg.go.dev/google.golang.org/grpc) | gRPC, used only under `grpc` |
-| [`google.golang.org/protobuf`](https://pkg.go.dev/google.golang.org/protobuf) | The proto messages, used only under `grpc` |
 
 ## Tests
 
