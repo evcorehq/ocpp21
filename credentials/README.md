@@ -1,0 +1,69 @@
+# credentials
+
+```go
+import "github.com/evcorehq/ocpp21/credentials"
+```
+
+Package credentials follows the changes of the password and of the security
+profile of a Charging Station that the CSMS makes over OCPP (Part 2, use cases
+A01 and A05).
+
+The CSMS sets the password with SetVariables, on the Variable BasicAuthPassword
+of the Component SecurityCtrlr. It sets a higher security profile with
+SetNetworkProfile, which the station uses once it connects with the new network
+profile. That network profile can also hold a password of its own (B09.FR.14).
+The CSMS and the station must then agree on which credentials are right, also
+when an answer is lost. So a change has two steps:
+
+1. [Sending] stores the change in the [Store], under the message ID of the CALL,
+   before the CALL goes out.
+2. [Answered] reads the answer. Accepted ends the change of SetVariables with
+   Store.Accept, and a refusal ends every change with Store.Discard.
+
+Until the second step the change is open: the station may use the old or the new
+password. RebootRequired, an accepted network profile, and no answer at all
+leave it open. The connection of the station then shows which password it has.
+
+The package keeps only a hash of a password (A01.FR.08), and never puts a
+password in an error (A01.FR.09).
+
+## Example
+
+Follow the changes of credentials that the CALLs of the CSMS make.
+
+```go
+var (
+    config session.Config    // the store, the sender and the handler
+    store  credentials.Store // the database of the core
+)
+
+config.Sending = credentials.Sending(store)
+config.Answered = credentials.Answered(store)
+
+fmt.Println(config.Sending != nil, config.Answered != nil)
+```
+
+Output:
+
+```text
+true true
+```
+
+## Reference
+
+| Name | What it is |
+| --- | --- |
+| [`Answered`](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#Answered) | Answered returns the session.AnsweredFunc that ends each change in store with the answer of the Charging Station: |
+| [`Sending`](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#Sending) | Sending returns the session.SendingFunc that opens each change in store before its CALL goes out. |
+| [`Store`](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#Store) | Store keeps the password hash and the security profile of each Charging Station, with the changes that are still open. |
+| [`ErrInvalidValue`](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#ErrInvalidValue) | ErrInvalidValue reports a password or a security profile that the spec does not allow. |
+
+The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials).
+This package is part of [`ocpp21`](../README.md).
+
+_This file comes from the Go source: change the package comment or the example,
+then run `pkgreadme`._
+
+[Answered]: https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#Answered
+[Sending]: https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#Sending
+[Store]: https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#Store
