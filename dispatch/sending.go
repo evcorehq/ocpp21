@@ -34,8 +34,8 @@ var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 // TriggerMessage, GetBaseReport or GetReport. The station may send that message
 // while its registration status is Pending (B02.FR.02).
 //
-// It is a session21.SendingFunc of github.com/evcorehq/ocpp. Call it before the
-// CALL is sent, while no CALL of the same Charging Station is handled.
+// Call it before the CALL is sent, while no CALL of the same Charging Station
+// is handled.
 func (d *Dispatcher) Sending(
 	ctx context.Context,
 	identity ocpp21j.ChargingStationIdentity,
