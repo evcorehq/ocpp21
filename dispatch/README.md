@@ -25,7 +25,8 @@ Any other CALL whose payload breaks a rule, or whose Action has no handler, gets
 a CALLERROR and leaves an [events.CallRefused] with its payload. The Charging
 Station can discard the message, and the CSMS can still find what it reported.
 
-When the Decider gives no answer, the Dispatcher sends the fallback of ADR 0017
+When the Decider gives no answer, the Dispatcher sends the fallback of [ADR
+0017](https://github.com/evcorehq/ocpp/blob/main/docs/adr/0017-decider-fallback-per-message.md)
 in evcorehq/ocpp:
 
 - BootNotification: status Pending, with [BootRetryInterval].
@@ -54,73 +55,93 @@ profile uses it.
 
 ## Example
 
-The Charging Station reports a connector, and the store keeps the report.
+The business decides who may charge, and the Dispatcher does the rest.
 
 ```go
-ctx := context.Background()
-memory := memstore.New()
-dispatcher := dispatch.New(dispatch.Config{
-    Store: memory, Decider: nil, Now: nil,
-})
+package main
 
-identity, err := ocpp21j.NewChargingStationIdentity("CS001")
-if err != nil {
-    fmt.Println(err)
+import (
+    "context"
+    "encoding/json"
+    "fmt"
 
-    return
-}
-
-messageId, err := ocpp21j.NewMessageId("19223201")
-if err != nil {
-    fmt.Println(err)
-
-    return
-}
-
-call, err := ocpp21j.NewCall(
-    messageId, ocpp21j.ActionStatusNotification,
-    json.RawMessage(`{"timestamp":"2026-12-25T10:00:00Z",
-        "connectorStatus":"Available","evseId":1,"connectorId":1}`),
+    "github.com/evcorehq/ocpp21/decider"
+    "github.com/evcorehq/ocpp21/dispatch"
+    "github.com/evcorehq/ocpp21/memstore"
+    "github.com/evcorehq/ocpp21j"
+    "github.com/evcorehq/ocpp21messages/authorize"
 )
-if err != nil {
-    fmt.Println(err)
 
-    return
+// smallBusiness accepts one IdToken. A real CSMS implements every method of the
+// Decider.
+type smallBusiness struct {
+    decider.Decider
 }
 
-answer, err := dispatcher.HandleCall(ctx, identity, call)
-if err != nil {
-    fmt.Println(err)
+func (smallBusiness) Authorize(
+    _ context.Context,
+    _ ocpp21j.ChargingStationIdentity,
+    request authorize.Request,
+) (authorize.Response, error) {
+    answer := `{"idTokenInfo":{"status":"Unknown"}}`
+    if request.IdToken().IdToken().Value() == "AA00BB11" {
+        answer = `{"idTokenInfo":{"status":"Accepted"}}`
+    }
 
-    return
+    response, err := ocpp21j.DecodeResponse[authorize.Response](
+        json.RawMessage(answer),
+    )
+    if err != nil {
+        return authorize.Response{}, fmt.Errorf("authorize: %w", err)
+    }
+
+    return response, nil
 }
 
-frame, err := answer.MarshalJSON()
-if err != nil {
-    fmt.Println(err)
+// The business decides who may charge, and the Dispatcher does the rest.
+func main() {
+    dispatcher := dispatch.New(dispatch.Config{
+        Store: memstore.New(), Decider: smallBusiness{Decider: nil},
+    })
 
-    return
-}
+    identity, err := ocpp21j.NewChargingStationIdentity("CS001")
+    if err != nil {
+        fmt.Println(err)
 
-station, err := memory.ChargingStation(ctx, identity)
-if err != nil {
-    fmt.Println(err)
+        return
+    }
 
-    return
-}
+    message, err := ocpp21j.Parse([]byte(
+        `[2,"19223201","Authorize",` +
+            `{"idToken":{"idToken":"AA00BB11","type":"ISO14443"}}]`,
+    ))
+    if err != nil {
+        fmt.Println(err)
 
-fmt.Println(string(frame))
+        return
+    }
 
-for _, report := range station.Statuses() {
-    fmt.Println(report.Request.EvseId(), report.Request.ConnectorStatus())
+    call, ok := message.(ocpp21j.Call)
+    if !ok {
+        return
+    }
+
+    answer, err := dispatcher.HandleCall(context.Background(), identity, call)
+    if err != nil {
+        fmt.Println(err)
+
+        return
+    }
+
+    frame, err := answer.MarshalJSON()
+    fmt.Println(string(frame), err)
 }
 ```
 
 Output:
 
 ```text
-[3,"19223201",{}]
-1 Available
+[3,"19223201",{"idTokenInfo":{"status":"Accepted"}}] <nil>
 ```
 
 ## Config
