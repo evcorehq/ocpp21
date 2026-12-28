@@ -27,6 +27,7 @@ import (
     "context"
     "encoding/json"
     "fmt"
+    "strings"
 
     "github.com/evcorehq/ocpp21/decider"
     "github.com/evcorehq/ocpp21/dispatch"
@@ -36,7 +37,8 @@ import (
     types "github.com/evcorehq/ocpp21types"
 )
 
-// allowList accepts the IdTokens of one list. A real Decider implements every
+// allowList accepts the IdTokens of one list, which has them in upper case: an
+// IdToken is not case-sensitive. A real Decider implements every
 // method. This one embeds the interface, because the example calls only
 // Authorize.
 type allowList struct {
@@ -53,7 +55,7 @@ func (list allowList) Authorize(
     request authorize.Request,
 ) (authorize.Response, error) {
     status := types.AuthorizationStatusEnumTypeUnknown
-    if list.idTokens[request.IdToken().IdToken().String()] {
+    if list.idTokens[strings.ToUpper(request.IdToken().IdToken().String())] {
         status = types.AuthorizationStatusEnumTypeAccepted
     }
 
@@ -100,7 +102,7 @@ func main() {
 
     for _, frame := range []string{
         `[2,"1","Authorize",` +
-            `{"idToken":{"idToken":"04A1B2C3","type":"ISO14443"}}]`,
+            `{"idToken":{"idToken":"04a1b2c3","type":"ISO14443"}}]`,
         `[2,"2","Authorize",` +
             `{"idToken":{"idToken":"FFFFFFFF","type":"ISO14443"}}]`,
     } {
@@ -154,4 +156,4 @@ The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocp
 This package is part of [`ocpp21`](../README.md).
 
 _This file comes from the Go source: change the package comment or the example,
-then run `pkgreadme`._
+then run `make readmes`._

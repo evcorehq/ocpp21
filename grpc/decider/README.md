@@ -27,7 +27,9 @@ Decider port.
 ```go
 conn, err := grpc.NewClient(
     "csms.example:50051",
-    grpc.WithTransportCredentials(insecure.NewCredentials()),
+    grpc.WithTransportCredentials(
+        credentials.NewClientTLSFromCert(nil, ""), // the host's authorities
+    ),
 )
 if err != nil {
     fmt.Println(err)
@@ -62,7 +64,7 @@ The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocp
 This package is part of [`ocpp21`](../../README.md).
 
 _This file comes from the Go source: change the package comment or the example,
-then run `pkgreadme`._
+then run `make readmes`._
 
 [Client]: https://pkg.go.dev/github.com/evcorehq/ocpp21/grpc/decider#Client
 [ErrInvalidAnswer]: https://pkg.go.dev/github.com/evcorehq/ocpp21/grpc/decider#ErrInvalidAnswer

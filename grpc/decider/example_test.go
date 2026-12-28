@@ -9,7 +9,7 @@ import (
 	"github.com/evcorehq/ocpp21/grpc/decider"
 	pb "github.com/evcorehq/ocppapi/ocpp21/decider"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 )
 
 // The engine connects to the DeciderService of the CSMS and uses the Client
@@ -17,7 +17,9 @@ import (
 func ExampleNewClient() {
 	conn, err := grpc.NewClient(
 		"csms.example:50051",
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithTransportCredentials(
+			credentials.NewClientTLSFromCert(nil, ""), // the host's authorities
+		),
 	)
 	if err != nil {
 		fmt.Println(err)
