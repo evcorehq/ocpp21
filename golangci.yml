@@ -89,7 +89,6 @@ linters:
           allow:
             - $gostd
             - github.com/evcorehq/ocpp21
-            - github.com/evcorehq/ocppcore
             - github.com/evcorehq/ocppsecurity
             - github.com/evcorehq/ocpp21types
             - github.com/evcorehq/ocpp21messages

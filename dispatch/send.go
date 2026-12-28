@@ -24,7 +24,8 @@ var ErrSendRefused = errors.New("dispatch: refused SEND message")
 // or wraps [ErrSendRefused], an [*ocpp21j.PayloadError] or the fault of the
 // store.
 //
-// It is a session.SendFunc, with a clock that returns the time of the message.
+// It is a session21.SendFunc of github.com/evcorehq/ocpp, with a clock that
+// returns the time of the message.
 func (d *Dispatcher) HandleSend(
 	ctx context.Context,
 	identity ocpp21j.ChargingStationIdentity,

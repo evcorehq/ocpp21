@@ -7,12 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/evcorehq/ocpp21/session"
 	"github.com/evcorehq/ocpp21j"
 	"github.com/evcorehq/ocpp21messages/setnetworkprofile"
 	"github.com/evcorehq/ocpp21messages/setvariables"
 	types "github.com/evcorehq/ocpp21types"
-	"github.com/evcorehq/ocppcore"
 	"github.com/evcorehq/ocppsecurity"
 )
 
@@ -75,11 +73,16 @@ type Store interface {
 	) error
 }
 
-// Sending returns the session.SendingFunc that opens each change in store
-// before its CALL goes out. It returns [ErrInvalidValue], so that the CALL is
-// not sent, for a password that is not a passwordString of 16 to 64 characters
-// (A00.FR.205), and for a security profile that is not 0 to 3.
-func Sending(store Store) session.SendingFunc {
+// Sending returns the function that opens each change in store. Call it with
+// each CALL of the CSMS, before the CALL goes out. It returns
+// [ErrInvalidValue], so that the CALL is not sent, for a password that is not
+// a passwordString of 16 to 64 characters (A00.FR.205), and for a security
+// profile that is not 0 to 3.
+func Sending(store Store) func(
+	ctx context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	call ocpp21j.Call,
+) error {
 	return func(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
@@ -186,8 +189,9 @@ func proposeProfile(
 	return nil
 }
 
-// Answered returns the session.AnsweredFunc that ends each change in store
-// with the answer of the Charging Station:
+// Answered returns the function that ends each change in store with the answer
+// of the Charging Station. Call it with the Action and the message ID of the
+// CALL that answer ends:
 //
 //   - SetVariables with Accepted: Store.Accept.
 //   - Another status, or a CALLERROR: Store.Discard.
@@ -195,19 +199,26 @@ func proposeProfile(
 //     breaks the spec: the change stays open. The station uses a network
 //     profile only once it connects with it, so the old credentials stay
 //     right until then.
-func Answered(store Store) session.AnsweredFunc {
+func Answered(store Store) func(
+	ctx context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	action ocpp21j.Action,
+	messageId string,
+	answer ocpp21j.Message,
+) error {
 	return func(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
-		call ocppcore.PendingCall,
+		action ocpp21j.Action,
+		messageId string,
 		answer ocpp21j.Message,
 	) error {
-		end := endOf(store, ocpp21j.Action(call.Action), answer)
+		end := endOf(store, action, answer)
 		if end == nil {
 			return nil
 		}
 
-		err := end(ctx, identity, call.MessageId)
+		err := end(ctx, identity, messageId)
 		if err != nil {
 			return fmt.Errorf("credentials: end the change: %w", err)
 		}

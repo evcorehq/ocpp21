@@ -224,7 +224,6 @@ CI runs the same commands. Run `make check` before pushing.
 - Unit tests: `chargingstation`, `transaction`, `devicemodel` and `events`
   (pure domain code), and the examples.
 - Functional tests:
-  - `session`: a Charging Station and a CSMS over an in-memory connection.
   - `dispatch`: every message that a Charging Station sends, the fallback of
     each one, and what a station may send before it is accepted.
   - `memstore`: the in-memory store.
