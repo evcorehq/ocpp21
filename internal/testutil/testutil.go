@@ -1,4 +1,8 @@
 // Package testutil holds what the functional tests of several packages use.
+//
+// [Payload] reads the sample payloads of testdata/payloads: one with every
+// field of the spec and one with only the required fields. The tests compare
+// what the module writes with these samples.
 package testutil
 
 import (

@@ -1,0 +1,154 @@
+# dispatch
+
+```go
+import "github.com/evcorehq/ocpp21/dispatch"
+```
+
+Package dispatch answers the CALLs of OCPP 2.1 Charging Stations on the CSMS
+side.
+
+[Dispatcher.HandleCall] takes a CALL and returns the CALLRESULT or the CALLERROR
+that answers it. It checks the request against the spec, asks the Decider of the
+CSMS for a business answer where the message needs one, saves what the Charging
+Station reported together with its event, and only then answers. So an answered
+message is never lost.
+
+A Charging Station whose last BootNotificationResponse was not Accepted gets
+CALLERROR SecurityError for the messages that it may not send yet (B01.FR.10,
+B02.FR.09, B03.FR.07). [Dispatcher.Sending] notes the messages that the CSMS
+asks for, which the station may send in status Pending. It refuses the CALLs
+that the CSMS may not send before it accepted the station (B02.FR.05,
+B03.FR.03).
+
+A CALL whose payload breaks a rule, or whose Action has no handler, gets a
+CALLERROR and leaves an [events.CallRefused] with its payload. The Charging
+Station can discard the message, and the CSMS can still find what it reported.
+
+When the Decider gives no answer, the Dispatcher sends the fallback of ADR 0017
+in evcorehq/ocpp:
+
+- BootNotification: status Pending, with [BootRetryInterval].
+- SignCertificate: status Rejected (A02.FR.12).
+- TransactionEvent without an idToken: an empty TransactionEventResponse,
+  because every field of it is optional.
+- Get15118EVCertificate: status Failed, with an empty exiResponse.
+- GetCertificateStatus: status Failed (M06.FR.04).
+- NotifyEVChargingNeeds: status Rejected (K15.FR.04), and NoChargingProfile for
+  ISO 15118-20 (K18.FR.04 and K19.FR.04).
+- NotifySettlement: an empty NotifySettlementResponse, because every field of it
+  is optional.
+- OpenPeriodicEventStream: status Rejected (N11.FR.05).
+- PullDynamicScheduleUpdate: status Rejected.
+- Every other message: CALLERROR InternalError. The Charging Station sends a
+  TransactionEvent again (E13).
+
+[Dispatcher.HandleSend] takes a SEND message, which has no answer: the data of a
+periodic event stream (use case N11).
+
+The one message that a Charging Station sends and that gets CALLERROR
+NotSupported is PublishFirmwareStatusNotification, because no certification
+profile uses it.
+
+## Example
+
+The Charging Station reports a connector, and the store keeps the report.
+
+```go
+ctx := context.Background()
+memory := memstore.New()
+dispatcher := dispatch.New(dispatch.Config{
+    Store: memory, Decider: nil, Now: nil,
+})
+
+identity, err := ocpp21j.NewChargingStationIdentity("CS001")
+if err != nil {
+    fmt.Println(err)
+
+    return
+}
+
+messageId, err := ocpp21j.NewMessageId("19223201")
+if err != nil {
+    fmt.Println(err)
+
+    return
+}
+
+call, err := ocpp21j.NewCall(
+    messageId, ocpp21j.ActionStatusNotification,
+    json.RawMessage(`{"timestamp":"2026-12-25T10:00:00Z",
+        "connectorStatus":"Available","evseId":1,"connectorId":1}`),
+)
+if err != nil {
+    fmt.Println(err)
+
+    return
+}
+
+answer, err := dispatcher.HandleCall(ctx, identity, call)
+if err != nil {
+    fmt.Println(err)
+
+    return
+}
+
+frame, err := answer.MarshalJSON()
+if err != nil {
+    fmt.Println(err)
+
+    return
+}
+
+station, err := memory.ChargingStation(ctx, identity)
+if err != nil {
+    fmt.Println(err)
+
+    return
+}
+
+fmt.Println(string(frame))
+
+for _, report := range station.Statuses() {
+    fmt.Println(report.Request.EvseId(), report.Request.ConnectorStatus())
+}
+```
+
+Output:
+
+```text
+[3,"19223201",{}]
+1 Available
+```
+
+## Config
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `Store` | `store.Store` | Store keeps what the Charging Stations report, and the events. |
+| `Decider` | `decider.Decider` | Decider gives the business answers of the CSMS. When it is nil, every business answer is the fallback of the spec. |
+| `Now` | `func() time.Time` | Now returns the current time of the CSMS. When it is nil, the Dispatcher uses time.Now. |
+
+## Reference
+
+| Name | What it is |
+| --- | --- |
+| [`CheckResponse`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#CheckResponse) | CheckResponse returns the faults of payload, the Payload of the CALLRESULT that answers a CALL of the CSMS with the given Action, or nil. |
+| [`Config`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#Config) | Config holds what a Dispatcher needs. |
+| [`Dispatcher`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#Dispatcher) | Dispatcher answers the CALLs of Charging Stations. |
+| [`New`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#New) | New returns a Dispatcher with the given Config. |
+| [`BootRetryInterval`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#BootRetryInterval) | BootRetryInterval is the interval, in seconds, of the BootNotificationResponse with status Pending that the Dispatcher sends when the Decider gives no answer: the time before the Charging Station sends the next BootNotificationRequest (B02.FR.08). |
+| [`DeciderTimeout`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#DeciderTimeout) | DeciderTimeout is how long the Dispatcher waits for an answer of the Decider before it sends the fallback. |
+| [`ErrNotAccepted`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#ErrNotAccepted) | ErrNotAccepted reports a CALL that the CSMS may not send, because it has not accepted the Charging Station (B02.FR.05 and B03.FR.03). |
+| [`ErrSendRefused`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#ErrSendRefused) | ErrSendRefused reports a SEND message that the Dispatcher did not take: the CSMS has not accepted the Charging Station, or the Action is not one that a Charging Station sends with a SEND message. |
+
+The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch).
+This package is part of [`ocpp21`](../README.md).
+
+_This file comes from the Go source: change the package comment or the example,
+then run `pkgreadme`._
+
+[BootRetryInterval]: https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#BootRetryInterval
+[Dispatcher.HandleCall]: https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#Dispatcher.HandleCall
+[Dispatcher.HandleSend]: https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#Dispatcher.HandleSend
+[Dispatcher.Sending]: https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#Dispatcher.Sending
+[events.CallRefused]: https://pkg.go.dev/github.com/evcorehq/ocpp21/events#CallRefused
