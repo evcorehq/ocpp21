@@ -8,7 +8,7 @@ Package memstore is an in-memory adapter of the store port.
 
 Use it in tests, and in projects that embed the engine and keep no state between
 two runs. It is safe for concurrent use. It also reads its state for the Data
-API (package grpc/data).
+API (package grpc21/data of evcorehq/ocpp).
 
 ## Example
 

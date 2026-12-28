@@ -61,7 +61,7 @@ import (
 // CheckResponse returns the faults of payload, the Payload of the CALLRESULT
 // that answers a CALL of the CSMS with the given Action, or nil. It is a
 // Check of a session21.Config of github.com/evcorehq/ocpp. It returns nil for an
-// Action that the Command API does not send.
+// Action that the CSMS does not send.
 func CheckResponse(action ocpp21j.Action, payload json.RawMessage) error {
 	check, ok := responseChecks()[action]
 	if !ok {
@@ -71,8 +71,8 @@ func CheckResponse(action ocpp21j.Action, payload json.RawMessage) error {
 	return check(payload)
 }
 
-// responseChecks returns the check of the response to each Action of the
-// Command API.
+// responseChecks returns the check of the response to each Action that
+// the CSMS sends.
 func responseChecks() map[ocpp21j.Action]func(json.RawMessage) error {
 	return map[ocpp21j.Action]func(json.RawMessage) error{
 		ocpp21j.ActionAFRRSignal:                  check[afrrsignal.Response],
