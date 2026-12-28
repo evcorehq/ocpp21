@@ -29,7 +29,7 @@ It holds nothing else:
   [`ocpp21messages`](https://github.com/evcorehq/ocpp21messages).
 - The JSON encoding (OCPP-J 2.1, Part 4) belongs to
   [`ocpp21j`](https://github.com/evcorehq/ocpp21j).
-- The session mechanics of OCPP-J (the pending CALL of each direction, its
+- The rules of OCPP-J for a CALL (the pending CALL of each direction, its
   timeout, the order of messages, SEND and CALLRESULTERROR) belong to
   [`ocppcore`](https://github.com/evcorehq/ocppcore).
 - WebSocket connections belong to

@@ -8,6 +8,15 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### ⚠ BREAKING CHANGES
+
+- The package `session` is gone. Use `github.com/evcorehq/ocpp/session21`. A
+  version engine holds only what the spec defines for its version (ADR 0042 in
+  evcorehq/ocpp).
+- `credentials.Sending` returns a plain function type.
+- The function that `credentials.Answered` returns takes the Action and the
+  message ID of the CALL, in place of an `ocppcore.PendingCall`.
+
 ## [v0.1.2] - 2026-12-28
 
 ### Documentation
