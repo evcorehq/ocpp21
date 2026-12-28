@@ -13,6 +13,11 @@ with the section names of Conventional Changelog. The project follows
 - The package `session` is gone. Use `github.com/evcorehq/ocpp/session21`. A
   version engine holds only what the spec defines for its version (ADR 0042 in
   evcorehq/ocpp).
+- The packages under `grpc` are gone. Use `github.com/evcorehq/ocpp/grpc21`. The
+  module no longer needs `ocppapi`, gRPC or protobuf.
+- `Dispatcher.Sending` refuses a scheduled SetDERControlRequest for EnterService
+  or Gradients, with `dispatch.ErrInvalidCall` (R04.FR.14). The Command API
+  checked this rule before.
 - `credentials.Sending` returns a plain function type.
 - The function that `credentials.Answered` returns takes the Action and the
   message ID of the CALL, in place of an `ocppcore.PendingCall`.

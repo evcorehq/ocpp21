@@ -592,6 +592,60 @@ func TestDispatcher_rejected(t *testing.T) {
 		securityError)
 }
 
+// EnterService and Gradients exist only as default controls (R04.FR.14), so the
+// Dispatcher refuses them as scheduled controls.
+func TestDispatcher_Sending_defaultControls(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		payload string
+		want    error
+	}{
+		"default EnterService": {
+			`{"isDefault":true,"controlId":"C1","controlType":"EnterService"}`,
+			nil,
+		},
+		"scheduled EnterService": {
+			`{"isDefault":false,"controlId":"C1","controlType":"EnterService"}`,
+			dispatch.ErrInvalidCall,
+		},
+		"scheduled Gradients": {
+			`{"isDefault":false,"controlId":"C1","controlType":"Gradients"}`,
+			dispatch.ErrInvalidCall,
+		},
+		"scheduled FreqDroop": {
+			`{"isDefault":false,"controlId":"C1","controlType":"FreqDroop"}`,
+			nil,
+		},
+		"no controlId": {
+			`{"isDefault":true,"controlType":"EnterService"}`,
+			dispatch.ErrInvalidCall,
+		},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			fix := newFixture(csms{
+				ocpp21j.ActionBootNotification: booted("Accepted"),
+			})
+
+			_, err := fix.handle(
+				t, ocpp21j.ActionBootNotification, bootRequest,
+			)
+			testutil.NoError(t, err)
+
+			err = fix.dispatcher.Sending(t.Context(),
+				testutil.Identity(t, stationId),
+				newCall(t, ocpp21j.ActionSetDERControl, test.payload))
+			if !errors.Is(err, test.want) {
+				t.Errorf("got %v, want %v", err, test.want)
+			}
+		})
+	}
+}
+
 func (f fixture) sending(
 	t *testing.T,
 	action ocpp21j.Action,

@@ -32,7 +32,7 @@ Action, and the request and the response as the JSON of the spec.
   CSMS something, and the CSMS answered them through the Decider port.
 - A SEND message, NotifyPeriodicEventStream, gives an event without a response.
 - The gRPC adapters convert between the JSON of the spec and the proto
-  messages by the name of each field, in `grpc/internal/pbconv`. The options
+  messages by the name of each field, in `grpc21` of evcorehq/ocpp. The options
   `spec_value` and `encoding` of the proto files say where the two differ.
 - `ocpp21j` validates every payload, in both directions.
 

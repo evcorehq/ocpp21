@@ -10,5 +10,5 @@
 // Proposal: events leave the engine through the outbox of the store, in the
 // same database transaction as the change they describe, so an event is never
 // lost and never sent for a change that did not happen (ADR 0019 in
-// evcorehq/ocpp). The Events API (package grpc/events) reads them from there.
+// evcorehq/ocpp). The Events API of evcorehq/ocpp reads them there.
 package events

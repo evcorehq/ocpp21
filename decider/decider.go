@@ -9,7 +9,7 @@
 //
 // The port has one method per message that needs a business answer, named
 // after the message, with the message types of ocpp21messages. The gRPC
-// client of the Decider API is in package grpc/decider.
+// client of the Decider API is in package grpc21/decider of evcorehq/ocpp.
 package decider
 
 import (

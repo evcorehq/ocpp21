@@ -12,7 +12,7 @@ import (
 	"github.com/evcorehq/ocpp21j"
 )
 
-// commands returns every message that the Command API sends.
+// commands returns every message that the CSMS sends.
 func commands() []ocpp21j.Action {
 	return []ocpp21j.Action{
 		ocpp21j.ActionGetInstalledCertificateIds,
