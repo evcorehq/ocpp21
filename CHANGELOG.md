@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.1.2] - 2026-12-28
+
 ### Documentation
 
 - Each package has a README with its overview, its examples if it has any, and an
