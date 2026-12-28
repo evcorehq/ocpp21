@@ -30,7 +30,7 @@ not use them does not import them. The tables of the engine are in
 | --- | --- |
 | The CSMS side of each OCPP 2.1 message, with its spec requirement ids | Decide a business answer, such as whether an IdToken may charge: the CSMS answers through the Decider port |
 | Keep the protocol state each Charging Station reports, behind a store port | Store IdTokens, users, tariffs or billing data: they belong to the CSMS |
-| Keep the device model (Components and Variables) as a package | Open a WebSocket or hold a connection: [`ocppj-ws`](https://github.com/evcorehq/ocppj-ws) and the gateway do |
+| Keep the device model (Components and Variables) as a package | Open a WebSocket or hold a connection: [`ocppws`](https://github.com/evcorehq/ocppws) and the gateway do |
 | Emit domain events through the events port | Track a pending CALL or apply a timeout: [`ocppcore`](https://github.com/evcorehq/ocppcore) does |
 | Use the spec's words for every name | Check a rule of a datatype, a message or OCPP-J: [`ocpp21types`](https://github.com/evcorehq/ocpp21types), [`ocpp21messages`](https://github.com/evcorehq/ocpp21messages) and [`ocpp21j`](https://github.com/evcorehq/ocpp21j) do |
 | Stay its own bounded context | Know OCPP 1.6 or OCPP 2.0.1: [`ocpp16`](https://github.com/evcorehq/ocpp16), [`ocpp201`](https://github.com/evcorehq/ocpp201) do |
