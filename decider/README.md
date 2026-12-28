@@ -10,7 +10,9 @@ The engine never invents a business answer. When a message needs one, such as
 whether a Charging Station may register or whether an IdToken may charge, the
 engine asks the Decider of the CSMS. When the Decider does not answer in time,
 package dispatch sends the answer the spec defines for that message, and
-CALLERROR InternalError where the spec defines none (ADR 0017 in evcorehq/ocpp).
+CALLERROR InternalError where the spec defines none ([ADR
+0017](https://github.com/evcorehq/ocpp/blob/main/docs/adr/0017-decider-fallback-per-message.md)
+in evcorehq/ocpp).
 
 The port has one method per message that needs a business answer, named after
 the message, with the message types of ocpp21messages. The gRPC client of the

@@ -8,12 +8,16 @@ Package store holds the store port of OCPP 2.1 on the CSMS side.
 
 The engine holds no state in memory between two messages. The in-memory adapter
 of the port is in package memstore. The core of the engine implements the port
-on the tables of its database (ADR 0027 in evcorehq/ocpp).
+on the tables of its database ([ADR
+0027](https://github.com/evcorehq/ocpp/blob/main/docs/adr/0027-shared-data-model.md)
+in evcorehq/ocpp).
 
 Proposal: every key is case-insensitive (Part 2, identifierString, and Part 4,
 section 3.1.1), so a store finds "CS001" and "cs001" as the same Charging
 Station. A save writes the change and its events in one atomic step; the events
-go to an outbox (ADR 0019 in evcorehq/ocpp).
+go to an outbox ([ADR
+0019](https://github.com/evcorehq/ocpp/blob/main/docs/adr/0019-ddd-and-cqrs.md)
+in evcorehq/ocpp).
 
 A Charging Station is small, so the engine loads it, changes it and saves it. A
 transaction and a device model can hold thousands of messages, so the engine

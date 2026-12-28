@@ -61,7 +61,7 @@ dispatcher := dispatch.New(dispatch.Config{
 ```
 
 The caller runs the connection: it reads the CALLs, writes the answers and keeps
-one CALL in flight. The package `session21` of
+one CALL in flight. The package `session` of
 [`ocpp`](https://github.com/evcorehq/ocpp) does that.
 
 Each package has a runnable example on pkg.go.dev.
@@ -70,15 +70,15 @@ Each package has a runnable example on pkg.go.dev.
 
 | Package | What it holds |
 | --- | --- |
-| `dispatch` | The answer to each message of a Charging Station, and what it may send before it is accepted (B01 to B03) |
-| `credentials` | The changes of the password and of the security profile over OCPP (A01, A05) |
-| `chargingstation` | The Charging Station aggregate: the last boot, the registration status, the connectors and the meter values |
-| `transaction` | The Transaction aggregate: its events, in the order of their seqNo (functional block E) |
-| `devicemodel` | The device model: the Variables that NotifyReport reports (B07, B08) |
-| `store` | The store port |
-| `decider` | The Decider port: the business answers of the CSMS |
-| `events` | The domain events ([ADR 0001](docs/adr/0001-one-event-per-message.md)) |
-| `memstore` | The in-memory adapter of the store port, for tests and embedders |
+| [`dispatch`](dispatch) | The answer to each message of a Charging Station, and what it may send before it is accepted (B01 to B03) |
+| [`credentials`](credentials) | The changes of the password and of the security profile over OCPP (A01, A05) |
+| [`chargingstation`](chargingstation) | The Charging Station aggregate: the last boot, the registration status, the connectors and the meter values |
+| [`transaction`](transaction) | The Transaction aggregate: its events, in the order of their seqNo (functional block E) |
+| [`devicemodel`](devicemodel) | The device model: the Variables that NotifyReport reports (B07, B08) |
+| [`store`](store) | The store port |
+| [`decider`](decider) | The Decider port: the business answers of the CSMS |
+| [`events`](events) | The domain events ([ADR 0001](docs/adr/0001-one-event-per-message.md)) |
+| [`memstore`](memstore) | The in-memory adapter of the store port, for tests and embedders |
 
 The domain packages (`chargingstation`, `transaction`, `devicemodel`,
 `events`) import only the standard library and the OCPP 2.1 primitive

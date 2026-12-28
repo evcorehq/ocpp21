@@ -1,11 +1,11 @@
-// Package dispatch answers the CALLs of OCPP 2.1 Charging Stations on the
-// CSMS side.
+// Package dispatch answers the CALLs of OCPP 2.1 Charging Stations on the CSMS
+// side.
 //
 // [Dispatcher.HandleCall] takes a CALL and returns the CALLRESULT or the
 // CALLERROR that answers it. It checks the request against the spec, asks the
-// Decider of the CSMS for a business answer where the message needs one,
-// saves what the Charging Station reported together with its event, and only
-// then answers. So an answered message is never lost.
+// Decider of the CSMS for a business answer where the message needs one, saves
+// what the Charging Station reported together with its event, and only then
+// answers. So an answered message is never lost.
 //
 // A Charging Station whose last BootNotificationResponse was not Accepted gets
 // CALLERROR SecurityError for the messages that it may not send yet (B01.FR.10,
@@ -20,8 +20,8 @@
 // Charging Station can discard the message, and the CSMS can still find what
 // it reported.
 //
-// When the Decider gives no answer, the Dispatcher sends the fallback of ADR
-// 0017 in evcorehq/ocpp:
+// When the Decider gives no answer, the Dispatcher sends the fallback of [ADR
+// 0017] in evcorehq/ocpp:
 //
 //   - BootNotification: status Pending, with [BootRetryInterval].
 //   - SignCertificate: status Rejected (A02.FR.12).
@@ -46,4 +46,6 @@
 // The one message that a Charging Station sends and that gets CALLERROR
 // NotSupported is PublishFirmwareStatusNotification, because no certification
 // profile uses it.
+//
+// [ADR 0017]: https://github.com/evcorehq/ocpp/blob/main/docs/adr/0017-decider-fallback-per-message.md
 package dispatch
