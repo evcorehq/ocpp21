@@ -25,6 +25,8 @@ dispatch.Dispatcher.HandleSend, and gets no answer (Part 4, section 4.2.4).
 The Runner keeps the session in an [ocppcore.SessionStore], not in memory, so
 any instance of the program can serve any Charging Station. The only state it
 keeps in memory is the list of callers of [Runner.Call] that wait for an answer.
+So the answer to a Call has to reach the Runner that sent it: another one has no
+caller for it, and the Call ends without an answer.
 
 The package knows no message name: it parses the OCPP-J frame, and the
 HandleFunc and the caller of Call deal with the Payload.
@@ -163,7 +165,7 @@ The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocp
 This package is part of [`ocpp21`](../README.md).
 
 _This file comes from the Go source: change the package comment or the example,
-then run `pkgreadme`._
+then run `make readmes`._
 
 [Config]: https://pkg.go.dev/github.com/evcorehq/ocpp21/session#Config
 [HandleFunc]: https://pkg.go.dev/github.com/evcorehq/ocpp21/session#HandleFunc

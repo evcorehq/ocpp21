@@ -15,13 +15,13 @@ message is never lost.
 
 A Charging Station whose last BootNotificationResponse was not Accepted gets
 CALLERROR SecurityError for the messages that it may not send yet (B01.FR.10,
-B02.FR.09, B03.FR.07). [Dispatcher.Sending] notes the messages that the CSMS
-asks for, which the station may send in status Pending. It refuses the CALLs
-that the CSMS may not send before it accepted the station (B02.FR.05,
-B03.FR.03).
+B02.FR.09, B03.FR.07). Such a message leaves no event. [Dispatcher.Sending]
+notes the messages that the CSMS asks for, which the station may send in status
+Pending. It refuses the CALLs that the CSMS may not send before it accepted the
+station (B02.FR.05, B03.FR.03).
 
-A CALL whose payload breaks a rule, or whose Action has no handler, gets a
-CALLERROR and leaves an [events.CallRefused] with its payload. The Charging
+Any other CALL whose payload breaks a rule, or whose Action has no handler, gets
+a CALLERROR and leaves an [events.CallRefused] with its payload. The Charging
 Station can discard the message, and the CSMS can still find what it reported.
 
 When the Decider gives no answer, the Dispatcher sends the fallback of ADR 0017
@@ -39,6 +39,8 @@ in evcorehq/ocpp:
   is optional.
 - OpenPeriodicEventStream: status Rejected (N11.FR.05).
 - PullDynamicScheduleUpdate: status Rejected.
+- DataTransfer when no Decider is set: status UnknownVendorId (P02.FR.06),
+  because the CSMS then implements no vendorId.
 - Every other message: CALLERROR InternalError. The Charging Station sends a
   TransactionEvent again (E13).
 
@@ -145,7 +147,7 @@ The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocp
 This package is part of [`ocpp21`](../README.md).
 
 _This file comes from the Go source: change the package comment or the example,
-then run `pkgreadme`._
+then run `make readmes`._
 
 [BootRetryInterval]: https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#BootRetryInterval
 [Dispatcher.HandleCall]: https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#Dispatcher.HandleCall
