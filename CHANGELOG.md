@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.1.1] - 2026-12-28
+
 ### Bug Fixes
 
 - Without an answer of the CSMS, Get15118EVCertificate gets status Failed with
