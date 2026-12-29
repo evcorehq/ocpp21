@@ -2,10 +2,12 @@ package dispatch
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/evcorehq/ocpp21/decider"
 	"github.com/evcorehq/ocpp21j"
 	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp21messages/getcertificatechainstatus"
 	"github.com/evcorehq/ocpp21messages/getcertificatestatus"
 	"github.com/evcorehq/ocpp21messages/notifyevchargingneeds"
 	"github.com/evcorehq/ocpp21messages/notifysettlement"
@@ -35,6 +37,9 @@ func decisions() map[ocpp21j.Action]handler {
 		ocpp21j.ActionGet15118EVCertificate: question(
 			ocpp21j.ActionGet15118EVCertificate,
 			askOr(decider.Decider.Get15118EVCertificate, noContract),
+		),
+		ocpp21j.ActionGetCertificateChainStatus: question(
+			ocpp21j.ActionGetCertificateChainStatus, answerChainStatus,
 		),
 		ocpp21j.ActionGetCertificateStatus: question(
 			ocpp21j.ActionGetCertificateStatus,
@@ -143,6 +148,64 @@ func noContract(
 			RemainingContracts: nil,
 			StatusInfo:         nil,
 			CustomData:         nil,
+		},
+	)
+}
+
+// answerChainStatus answers with the answer of the Decider, or status Failed
+// for each certificate (use case M07): the CSMS made no request to a URL.
+func answerChainStatus(
+	ctx context.Context,
+	dispatcher *Dispatcher,
+	identity ocpp21j.ChargingStationIdentity,
+	request getcertificatechainstatus.Request,
+) (getcertificatechainstatus.Response, error) {
+	answer, err := ask(decider.Decider.GetCertificateChainStatus)(
+		ctx, dispatcher, identity, request,
+	)
+	if err == nil {
+		return answer, nil
+	}
+
+	now, err := dispatcher.currentTime()
+	if err != nil {
+		return getcertificatechainstatus.Response{}, err
+	}
+
+	return noChainStatus(request, now)
+}
+
+// noChainStatus answers that the CSMS could not get the status of any
+// certificate (M07.FR.02 and M07.FR.05). nextUpdate is now, so that the
+// Charging Station can ask again at once (M07.FR.10).
+func noChainStatus(
+	request getcertificatechainstatus.Request, now types.DateTime,
+) (getcertificatechainstatus.Response, error) {
+	certificates := request.CertificateStatusRequests()
+	failed := make([]types.CertificateStatusType, len(certificates))
+
+	for index, certificate := range certificates {
+		status, err := types.NewCertificateStatusType(
+			types.CertificateStatusTypeFields{
+				Source:              certificate.Source(),
+				Status:              types.CertificateStatusEnumTypeFailed,
+				NextUpdate:          now,
+				CertificateHashData: certificate.CertificateHashData(),
+				CustomData:          nil,
+			},
+		)
+		if err != nil {
+			// Unreachable: the request is valid.
+			return getcertificatechainstatus.Response{},
+				fmt.Errorf("certificateStatus: %w", err)
+		}
+
+		failed[index] = status
+	}
+
+	return getcertificatechainstatus.NewResponse(
+		getcertificatechainstatus.ResponseFields{
+			CertificateStatus: failed, CustomData: nil,
 		},
 	)
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/evcorehq/ocpp21messages/bootnotification"
 	"github.com/evcorehq/ocpp21messages/datatransfer"
 	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp21messages/getcertificatechainstatus"
 	"github.com/evcorehq/ocpp21messages/getcertificatestatus"
 	"github.com/evcorehq/ocpp21messages/notifyevchargingneeds"
 	"github.com/evcorehq/ocpp21messages/notifyevchargingschedule"
@@ -38,7 +39,7 @@ import (
 // because the context deadline passed; the engine then sends the spec
 // fallback.
 //
-//nolint:interfacebloat // The spec has 13 messages that need a decision.
+//nolint:interfacebloat // The spec has 14 messages that need a decision.
 type Decider interface {
 	// Authorize answers an AuthorizeRequest (functional block C).
 	Authorize(
@@ -80,6 +81,13 @@ type Decider interface {
 		station ocpp21j.ChargingStationIdentity,
 		request get15118evcertificate.Request,
 	) (get15118evcertificate.Response, error)
+	// GetCertificateChainStatus answers a GetCertificateChainStatusRequest
+	// (use case M07).
+	GetCertificateChainStatus(
+		ctx context.Context,
+		station ocpp21j.ChargingStationIdentity,
+		request getcertificatechainstatus.Request,
+	) (getcertificatechainstatus.Response, error)
 	// GetCertificateStatus answers a GetCertificateStatusRequest
 	// (use case M06).
 	GetCertificateStatus(
