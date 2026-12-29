@@ -27,6 +27,7 @@ import (
 	"github.com/evcorehq/ocpp21messages/notifymonitoringreport"
 	"github.com/evcorehq/ocpp21messages/notifyprioritycharging"
 	"github.com/evcorehq/ocpp21messages/notifyreport"
+	"github.com/evcorehq/ocpp21messages/publishfirmwarestatusnotification"
 	"github.com/evcorehq/ocpp21messages/reportchargingprofiles"
 	"github.com/evcorehq/ocpp21messages/reportdercontrol"
 	"github.com/evcorehq/ocpp21messages/reservationstatusupdate"
@@ -106,6 +107,7 @@ func handlers() map[ocpp21j.Action]handler {
 	}
 
 	maps.Copy(all, reports())
+	maps.Copy(all, firmwareReports())
 	maps.Copy(all, energyReports())
 	maps.Copy(all, decisions())
 
@@ -116,10 +118,6 @@ func handlers() map[ocpp21j.Action]handler {
 // an event.
 func reports() map[ocpp21j.Action]handler {
 	return map[ocpp21j.Action]handler{
-		ocpp21j.ActionFirmwareStatusNotification: report[
-			firmwarestatusnotification.Request,
-			firmwarestatusnotification.Response,
-		](ocpp21j.ActionFirmwareStatusNotification),
 		ocpp21j.ActionLogStatusNotification: report[
 			logstatusnotification.Request,
 			logstatusnotification.Response,
@@ -148,6 +146,20 @@ func reports() map[ocpp21j.Action]handler {
 			securityeventnotification.Request,
 			securityeventnotification.Response,
 		](ocpp21j.ActionSecurityEventNotification),
+	}
+}
+
+// firmwareReports returns the same as reports, for the messages about firmware.
+func firmwareReports() map[ocpp21j.Action]handler {
+	return map[ocpp21j.Action]handler{
+		ocpp21j.ActionFirmwareStatusNotification: report[
+			firmwarestatusnotification.Request,
+			firmwarestatusnotification.Response,
+		](ocpp21j.ActionFirmwareStatusNotification),
+		ocpp21j.ActionPublishFirmwareStatusNotification: report[
+			publishfirmwarestatusnotification.Request,
+			publishfirmwarestatusnotification.Response,
+		](ocpp21j.ActionPublishFirmwareStatusNotification),
 	}
 }
 

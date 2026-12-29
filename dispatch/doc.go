@@ -43,9 +43,8 @@
 // [Dispatcher.HandleSend] takes a SEND message, which has no answer: the data
 // of a periodic event stream (use case N11).
 //
-// The one message that a Charging Station sends and that gets CALLERROR
-// NotSupported is PublishFirmwareStatusNotification, because no certification
-// profile uses it.
+// The Dispatcher answers every message that the spec lets a Charging Station
+// send. A CALL whose Action only the CSMS sends gets CALLERROR NotSupported.
 //
 // [ADR 0017]: https://github.com/evcorehq/ocpp/blob/main/docs/adr/0017-decider-fallback-per-message.md
 package dispatch

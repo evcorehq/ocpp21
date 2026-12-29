@@ -338,6 +338,7 @@ func TestDispatcher_everyMessage(t *testing.T) {
 		ocpp21j.ActionNotifyPriorityCharging,
 		ocpp21j.ActionNotifySettlement,
 		ocpp21j.ActionOpenPeriodicEventStream,
+		ocpp21j.ActionPublishFirmwareStatusNotification,
 		ocpp21j.ActionReportChargingProfiles,
 		ocpp21j.ActionReportDERControl,
 	} {
@@ -454,8 +455,7 @@ func TestDispatcher_faultsOfTheStation(t *testing.T) {
 
 	fix := newFixture(nil)
 	fix.expect(t, unknownAction, empty, "NotImplemented")
-	fix.expect(t, ocpp21j.ActionPublishFirmwareStatusNotification, empty,
-		"NotSupported")
+	fix.expect(t, ocpp21j.ActionReset, empty, "NotSupported")
 	fix.expect(t, ocpp21j.ActionHeartbeat, `{"a":1}`, "ProtocolError")
 	fix.expect(t, ocpp21j.ActionStatusNotification, empty,
 		"OccurrenceConstraintViolation")
@@ -517,7 +517,7 @@ func TestDispatcher_callRefused(t *testing.T) {
 			ocpp21j.ErrorCodeNotImplemented, "not known",
 		},
 		"Action without handler": {
-			ocpp21j.ActionPublishFirmwareStatusNotification, `{"requestId":1}`,
+			ocpp21j.ActionReset, `{"type":"Immediate"}`,
 			ocpp21j.ErrorCodeNotSupported, "not supported",
 		},
 	} {
