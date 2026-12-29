@@ -42,7 +42,8 @@
 //     Q08.FR.02, Q10.FR.01 and the limits per operation mode of section Q 2.2
 //     (V2X.05, V2X.07 and V2X.09). Only a TxProfile has a transactionId
 //     (Datatypes, section 2.17).
-//   - SetDERControl: R04.FR.12, R04.FR.14 and R04.FR.16.
+//   - SetDERControl: R04.FR.12, R04.FR.14 and R04.FR.16. The spec treats
+//     pctMaxDischargePower as required (errata 2026-09, item 2.28).
 //   - SetVariableMonitoring: N11.FR.09.
 //   - SetVariables: B05.FR.13.
 //   - TriggerMessage: F06.FR.13.
