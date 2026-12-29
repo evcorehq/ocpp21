@@ -31,6 +31,8 @@
 //   - TransactionEvent with an idToken of type NoAuthorization, for example a
 //     start by button: idTokenInfo with status Accepted (C02.FR.02).
 //   - Get15118EVCertificate: status Failed, with an empty exiResponse.
+//   - GetCertificateChainStatus: status Failed for each certificate (M07.FR.02
+//     and M07.FR.05), with the current time as nextUpdate.
 //   - GetCertificateStatus: status Failed (M06.FR.04).
 //   - NotifyEVChargingNeeds: status Rejected (K15.FR.04), and NoChargingProfile
 //     for ISO 15118-20 (K18.FR.04 and K19.FR.04).

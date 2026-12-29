@@ -8,6 +8,17 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### ⚠ BREAKING CHANGES
+
+- `decider.Decider` has the method `GetCertificateChainStatus`.
+
+### Features
+
+- The Dispatcher answers a GetCertificateChainStatusRequest (Part 2, use case
+  M07) with the answer of the Decider, or with status Failed for each
+  certificate. It answered CALLERROR NotSupported before, although the spec asks
+  for an answer (M07.FR.08).
+
 ### Bug Fixes
 
 - A TransactionEventRequest with an idToken of type NoAuthorization, for example

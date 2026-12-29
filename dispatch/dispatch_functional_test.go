@@ -22,6 +22,7 @@ import (
 	"github.com/evcorehq/ocpp21messages/bootnotification"
 	"github.com/evcorehq/ocpp21messages/datatransfer"
 	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp21messages/getcertificatechainstatus"
 	"github.com/evcorehq/ocpp21messages/getcertificatestatus"
 	"github.com/evcorehq/ocpp21messages/notifyevchargingneeds"
 	"github.com/evcorehq/ocpp21messages/notifyevchargingschedule"
@@ -131,6 +132,15 @@ func (c csms) Get15118EVCertificate(
 	)
 }
 
+func (c csms) GetCertificateChainStatus(
+	context.Context, ocpp21j.ChargingStationIdentity,
+	getcertificatechainstatus.Request,
+) (getcertificatechainstatus.Response, error) {
+	return answer[getcertificatechainstatus.Response](
+		c, ocpp21j.ActionGetCertificateChainStatus,
+	)
+}
+
 func (c csms) GetCertificateStatus(
 	context.Context, ocpp21j.ChargingStationIdentity,
 	getcertificatestatus.Request,
@@ -211,6 +221,9 @@ func accepting() csms {
 
 		ocpp21j.ActionGet15118EVCertificate: acceptedWith +
 			`"exiResponse":"x"}`,
+		ocpp21j.ActionGetCertificateChainStatus: chainStatus(
+			"Good", "2026-12-26T00:00:00Z",
+		),
 		ocpp21j.ActionGetCertificateStatus: acceptedWith +
 			`"ocspResult":"x"}`,
 		ocpp21j.ActionNotifyEVChargingNeeds:    statusAccepted,

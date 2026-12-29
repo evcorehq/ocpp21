@@ -27,9 +27,10 @@ Action, and the request and the response as the JSON of the spec.
   a rule or its Action has no handler. The station can discard that message, so
   the event holds the payload as it came.
 - Heartbeat gives no event, because it says nothing new. Authorize,
-  Get15118EVCertificate, GetCertificateStatus, PullDynamicScheduleUpdate,
-  SignCertificate and VatNumberValidation give none either: they only ask the
-  CSMS something, and the CSMS answered them through the Decider port.
+  Get15118EVCertificate, GetCertificateChainStatus, GetCertificateStatus,
+  PullDynamicScheduleUpdate, SignCertificate and VatNumberValidation give none
+  either: they only ask the CSMS something, and the CSMS answered them through
+  the Decider port.
 - A SEND message, NotifyPeriodicEventStream, gives an event without a response.
 - The gRPC adapters convert between the JSON of the spec and the proto
   messages by the name of each field, in `grpc21` of evcorehq/ocpp. The options

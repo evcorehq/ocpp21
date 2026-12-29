@@ -32,12 +32,24 @@ const noEvents = 0
 // CSMS.
 const noContract = `{"status":"Failed","exiResponse":""}`
 
+// chainStatus returns the reply to the smallest
+// GetCertificateChainStatusRequest, which asks for one certificate.
+func chainStatus(status, nextUpdate string) string {
+	return `{"certificateStatus":[{"source":"CRL","status":"` + status +
+		`","nextUpdate":"` + nextUpdate + `","certificateHashData":{` +
+		`"hashAlgorithm":"SHA256","issuerNameHash":"id1",` +
+		`"issuerKeyHash":"s","serialNumber":"id1"}}]}`
+}
+
 // decisions returns the messages whose answer comes from the CSMS as it is,
 // and the reply when the CSMS gives none: the answer of the spec, or empty for
 // CALLERROR InternalError.
 func decisions() map[ocpp21j.Action]string {
 	return map[ocpp21j.Action]string{
-		ocpp21j.ActionGet15118EVCertificate:     noContract,
+		ocpp21j.ActionGet15118EVCertificate: noContract,
+		ocpp21j.ActionGetCertificateChainStatus: chainStatus(
+			"Failed", "2026-12-25T10:00:01Z",
+		),
 		ocpp21j.ActionGetCertificateStatus:      `{"status":"Failed"}`,
 		ocpp21j.ActionNotifyEVChargingSchedule:  "",
 		ocpp21j.ActionNotifySettlement:          empty,
@@ -93,6 +105,7 @@ func TestDispatcher_questionsGiveNoEvent(t *testing.T) {
 
 	for _, action := range []ocpp21j.Action{
 		ocpp21j.ActionGet15118EVCertificate,
+		ocpp21j.ActionGetCertificateChainStatus,
 		ocpp21j.ActionGetCertificateStatus,
 		ocpp21j.ActionPullDynamicScheduleUpdate,
 		ocpp21j.ActionVatNumberValidation,
