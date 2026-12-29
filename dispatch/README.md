@@ -34,6 +34,8 @@ in evcorehq/ocpp:
 - SignCertificate: status Rejected (A02.FR.12).
 - TransactionEvent without an idToken: an empty TransactionEventResponse,
   because every field of it is optional.
+- TransactionEvent with an idToken of type NoAuthorization, for example a start
+  by button: idTokenInfo with status Accepted (C02.FR.02).
 - Get15118EVCertificate: status Failed, with an empty exiResponse.
 - GetCertificateStatus: status Failed (M06.FR.04).
 - NotifyEVChargingNeeds: status Rejected (K15.FR.04), and NoChargingProfile for

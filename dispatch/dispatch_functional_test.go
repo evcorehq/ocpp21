@@ -46,6 +46,10 @@ const (
 		`"timestamp":"2026-12-25T10:00:00Z","triggerReason":"Authorized",` +
 		`"transactionInfo":{"transactionId":"T1"},` +
 		`"idToken":{"idToken":"A1","type":"Central"}}`
+	buttonRequest = `{"eventType":"Started","seqNo":0,` +
+		`"timestamp":"2026-12-25T10:00:00Z","triggerReason":"Authorized",` +
+		`"transactionInfo":{"transactionId":"T1"},` +
+		`"idToken":{"idToken":"","type":"NoAuthorization"}}`
 	authorizeRequest = `{"idToken":{"idToken":"A1","type":"Central"}}`
 	accepted         = `{"idTokenInfo":{"status":"Accepted"}}`
 	signRequest      = `{"csr":"x"}`
@@ -441,6 +445,38 @@ func TestDispatcher_answerWithoutIdTokenInfo(t *testing.T) {
 	newFixture(csms{ocpp21j.ActionTransactionEvent: empty}).expectFault(
 		t, ocpp21j.ActionTransactionEvent, tokenRequest,
 	)
+}
+
+// C02.FR.02: the CSMS accepts a start by button. So the engine does it for a
+// CSMS that gives no answer, or one without the idTokenInfo that E01.FR.12 asks
+// for. The answer of the CSMS wins when there is one.
+func TestDispatcher_noAuthorization(t *testing.T) {
+	t.Parallel()
+
+	const blocked = `{"idTokenInfo":{"status":"Blocked"}}`
+
+	for name, test := range map[string]struct {
+		csms decider.Decider
+		want string
+	}{
+		"no Decider":     {nil, accepted},
+		"no answer":      {csms{}, accepted},
+		"no idTokenInfo": {transactionEvents(empty), accepted},
+		"an answer":      {transactionEvents(blocked), blocked},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			newFixture(test.csms).expect(
+				t, ocpp21j.ActionTransactionEvent, buttonRequest, test.want,
+			)
+		})
+	}
+}
+
+// transactionEvents returns a CSMS that only answers a TransactionEventRequest.
+func transactionEvents(response string) csms {
+	return csms{ocpp21j.ActionTransactionEvent: response}
 }
 
 // An answer that breaks the spec is a fault of the CSMS, not of the station.
