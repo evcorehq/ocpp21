@@ -109,7 +109,7 @@ func setProfileRules() []rule[setchargingprofile.Request] {
 			func(request setchargingprofile.Request) bool {
 				return purpose(request) != purposeTransaction && named(request)
 			},
-			"transactionId: must be set only for TxProfile (Datatypes 2.16)",
+			"transactionId: must be set only for TxProfile (Datatypes 2.17)",
 		},
 		{
 			func(request setchargingprofile.Request) bool {
