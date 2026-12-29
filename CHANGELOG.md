@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.6.0] - 2026-12-29
+
 ### ⚠ BREAKING CHANGES
 
 - `Dispatcher.Sending` returns `ErrInvalidCall` for each CALL that breaks a rule
