@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.3.0] - 2026-12-29
+
 ### Features
 
 - Package `dispatch` answers PublishFirmwareStatusNotification, which a Local
