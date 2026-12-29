@@ -8,6 +8,12 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Features
+
+- Package `dispatch` answers PublishFirmwareStatusNotification, which a Local
+  Controller sends while it publishes firmware (use case L03), and keeps it as an
+  event. Before, it answered with CALLERROR NotSupported.
+
 ### Build System
 
 - `scripts/release.sh` stops when the Full tests workflow did not pass for the
