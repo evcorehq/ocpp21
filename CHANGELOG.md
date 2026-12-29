@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.5.0] - 2026-12-29
+
 ### ⚠ BREAKING CHANGES
 
 - `decider.Decider` has the method `GetCertificateChainStatus`.
