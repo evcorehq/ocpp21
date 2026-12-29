@@ -41,7 +41,8 @@ import (
 var errResponse = errors.New("encode")
 
 // handler answers the CALL of one Action and returns the Payload of the
-// CallResult.
+// CallResult. When the Payload is a fallback, the handler returns it together
+// with the fault of the CSMS. Without a Payload, the CALL gets a CallError.
 type handler func(
 	ctx context.Context,
 	dispatcher *Dispatcher,
@@ -49,7 +50,8 @@ type handler func(
 	payload json.RawMessage,
 ) (json.RawMessage, error)
 
-// answerFunc returns the response to a request of the Charging Station.
+// answerFunc returns the response to a request of the Charging Station. With a
+// [fallbackError], the response is valid and goes to the Charging Station.
 type answerFunc[Q ocpp21j.RequestPayload, R ocpp21j.ResponsePayload] func(
 	ctx context.Context,
 	dispatcher *Dispatcher,
@@ -224,17 +226,27 @@ func handle[Q ocpp21j.RequestPayload, R ocpp21j.ResponsePayload](
 			return nil, err
 		}
 
-		response, err := answer(ctx, dispatcher, station.Identity(), request)
-		if err != nil {
-			return nil, err
+		response, fault := answer(ctx, dispatcher, station.Identity(), request)
+		if !hasResponse(fault) {
+			return nil, fault
 		}
 
 		done := exchange[Q, R]{
 			station: station, request: request, response: response,
 		}
 
-		return finish(ctx, dispatcher, action, done, save)
+		sent, err := finish(ctx, dispatcher, action, done, save)
+
+		return sent, errors.Join(fault, err)
 	}
+}
+
+// hasResponse reports whether an answer has a response, although the CSMS may
+// have failed: then the response is a fallback.
+func hasResponse(fault error) bool {
+	_, isFallback := errors.AsType[fallbackError](fault)
+
+	return fault == nil || isFallback
 }
 
 // finish saves an exchange and its event, and returns the response as the

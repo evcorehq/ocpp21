@@ -1,0 +1,22 @@
+[
+  {
+    "name": "different",
+    "rule": "",
+    "payload": {"setVariableData": [{"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "RetryBackOffWaitMinimum"}}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}, "attributeType": "Target"}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr", "instance": "2"}, "variable": {"name": "HeartbeatInterval"}}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr", "evse": {"id": 1}}, "variable": {"name": "HeartbeatInterval"}}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr", "evse": {"id": 1, "connectorId": 1}}, "variable": {"name": "HeartbeatInterval"}}]}
+  },
+  {
+    "name": "same",
+    "rule": "B05.FR.13",
+    "payload": {"setVariableData": [{"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}}]}
+  },
+  {
+    "name": "same in another case",
+    "rule": "B05.FR.13",
+    "payload": {"setVariableData": [{"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}}, {"attributeValue": "1", "component": {"name": "ocppCommCtrlr"}, "variable": {"name": "heartbeatInterval"}}]}
+  },
+  {
+    "name": "same, with the type that is the default",
+    "rule": "B05.FR.13",
+    "payload": {"setVariableData": [{"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}, "attributeType": "Actual"}]}
+  }
+]

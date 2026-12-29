@@ -1,0 +1,22 @@
+[
+  {
+    "name": "another message",
+    "rule": "",
+    "payload": {"requestedMessage": "Heartbeat"}
+  },
+  {
+    "name": "connector",
+    "rule": "",
+    "payload": {"requestedMessage": "StatusNotification", "evse": {"id": 1, "connectorId": 1}}
+  },
+  {
+    "name": "no EVSE",
+    "rule": "F06.FR.13",
+    "payload": {"requestedMessage": "StatusNotification"}
+  },
+  {
+    "name": "no connector",
+    "rule": "F06.FR.13",
+    "payload": {"requestedMessage": "StatusNotification", "evse": {"id": 1}}
+  }
+]

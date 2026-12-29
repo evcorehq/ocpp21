@@ -1,0 +1,126 @@
+[
+  {
+    "name": "start by button",
+    "rule": "",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-25T10:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      },
+      "idToken": {
+        "idToken": "",
+        "type": "NoAuthorization"
+      }
+    },
+    "answer": {
+      "totalCost": 1.5,
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    },
+    "reply": {
+      "totalCost": 1.5,
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    }
+  },
+  {
+    "name": "start by button without idTokenInfo",
+    "rule": "C02.FR.02",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-25T10:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      },
+      "idToken": {
+        "idToken": "",
+        "type": "NoAuthorization"
+      }
+    },
+    "answer": {
+      "totalCost": 1.5
+    },
+    "reply": {
+      "totalCost": 1.5,
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    }
+  },
+  {
+    "name": "start by button, blocked",
+    "rule": "C02.FR.02",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-25T10:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      },
+      "idToken": {
+        "idToken": "",
+        "type": "NoAuthorization"
+      }
+    },
+    "answer": {
+      "totalCost": 1.5,
+      "idTokenInfo": {
+        "status": "Blocked"
+      }
+    },
+    "reply": {
+      "totalCost": 1.5,
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    }
+  },
+  {
+    "name": "idToken without idTokenInfo",
+    "rule": "E01.FR.12",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-25T10:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      },
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "totalCost": 1.5
+    },
+    "reply": null
+  },
+  {
+    "name": "no idToken",
+    "rule": "",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-25T10:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      }
+    },
+    "answer": {
+      "totalCost": 1.5
+    },
+    "reply": {
+      "totalCost": 1.5
+    }
+  }
+]

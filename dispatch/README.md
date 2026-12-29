@@ -18,44 +18,19 @@ CALLERROR SecurityError for the messages that it may not send yet (B01.FR.10,
 B02.FR.09, B03.FR.07). Such a message leaves no event. [Dispatcher.Sending]
 notes the messages that the CSMS asks for, which the station may send in status
 Pending. It refuses the CALLs that the CSMS may not send before it accepted the
-station (B02.FR.05, B03.FR.03), a scheduled DER control of a type that exists
-only as a default control (R04.FR.14), and a ClearChargingProfileRequest that
-breaks K10.FR.02 or K10.FR.06.
+station (B02.FR.05, B03.FR.03), and the CALLs that break a rule of the next
+section.
 
 Any other CALL whose payload breaks a rule, or whose Action has no handler, gets
 a CALLERROR and leaves an [events.CallRefused] with its payload. The Charging
 Station can discard the message, and the CSMS can still find what it reported.
 
-When the Decider gives no answer, the Dispatcher sends the fallback of [ADR
-0017](https://github.com/evcorehq/ocpp/blob/main/docs/adr/0017-decider-fallback-per-message.md)
-in evcorehq/ocpp:
+The package reference also explains:
 
-- BootNotification: status Pending, with [BootRetryInterval].
-- SignCertificate: status Rejected (A02.FR.12).
-- TransactionEvent without an idToken: an empty TransactionEventResponse,
-  because every field of it is optional.
-- TransactionEvent with an idToken of type NoAuthorization, for example a start
-  by button: idTokenInfo with status Accepted (C02.FR.02).
-- Get15118EVCertificate: status Failed, with an empty exiResponse.
-- GetCertificateChainStatus: status Failed for each certificate (M07.FR.02 and
-  M07.FR.05), with the current time as nextUpdate.
-- GetCertificateStatus: status Failed (M06.FR.04).
-- NotifyEVChargingNeeds: status Rejected (K15.FR.04), and NoChargingProfile for
-  ISO 15118-20 (K18.FR.04 and K19.FR.04).
-- NotifySettlement: an empty NotifySettlementResponse, because every field of it
-  is optional.
-- OpenPeriodicEventStream: status Rejected (N11.FR.05).
-- PullDynamicScheduleUpdate: status Rejected.
-- DataTransfer when no Decider is set: status UnknownVendorId (P02.FR.06),
-  because the CSMS then implements no vendorId.
-- Every other message: CALLERROR InternalError. The Charging Station sends a
-  TransactionEvent again (E13).
-
-[Dispatcher.HandleSend] takes a SEND message, which has no answer: the data of a
-periodic event stream (use case N11).
-
-The Dispatcher answers every message that the spec lets a Charging Station send.
-A CALL whose Action only the CSMS sends gets CALLERROR NotSupported.
+- [Rules for the CALLs of the CSMS](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#hdr-Rules_for_the_CALLs_of_the_CSMS)
+- [Rules for the answers of the Decider](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#hdr-Rules_for_the_answers_of_the_Decider)
+- [No answer of the Decider](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#hdr-No_answer_of_the_Decider)
+- [Other messages](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#hdr-Other_messages)
 
 ## Example
 
@@ -176,8 +151,6 @@ This package is part of [`ocpp21`](../README.md).
 _This file comes from the Go source: change the package comment or the example,
 then run `make readmes`._
 
-[BootRetryInterval]: https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#BootRetryInterval
 [Dispatcher.HandleCall]: https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#Dispatcher.HandleCall
-[Dispatcher.HandleSend]: https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#Dispatcher.HandleSend
 [Dispatcher.Sending]: https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#Dispatcher.Sending
 [events.CallRefused]: https://pkg.go.dev/github.com/evcorehq/ocpp21/events#CallRefused

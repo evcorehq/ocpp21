@@ -1,0 +1,27 @@
+[
+  {
+    "name": "differential",
+    "rule": "",
+    "payload": {"versionNumber": 1, "updateType": "Differential", "localAuthorizationList": [{"idToken": {"idToken": "A", "type": "Central"}}]}
+  },
+  {
+    "name": "full",
+    "rule": "",
+    "payload": {"versionNumber": 1, "updateType": "Full", "localAuthorizationList": [{"idToken": {"idToken": "A", "type": "Central"}, "idTokenInfo": {"status": "Accepted"}}]}
+  },
+  {
+    "name": "full, empty",
+    "rule": "",
+    "payload": {"versionNumber": 1, "updateType": "Full"}
+  },
+  {
+    "name": "version 0",
+    "rule": "D01.FR.18",
+    "payload": {"versionNumber": 0, "updateType": "Full"}
+  },
+  {
+    "name": "full without info",
+    "rule": "Datatypes 2.7",
+    "payload": {"versionNumber": 1, "updateType": "Full", "localAuthorizationList": [{"idToken": {"idToken": "A", "type": "Central"}}]}
+  }
+]

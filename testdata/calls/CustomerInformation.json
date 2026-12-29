@@ -1,0 +1,22 @@
+[
+  {
+    "name": "idToken",
+    "rule": "",
+    "payload": {"requestId": 1, "report": true, "clear": false, "idToken": {"idToken": "A", "type": "Central"}}
+  },
+  {
+    "name": "identifier",
+    "rule": "",
+    "payload": {"requestId": 1, "report": true, "clear": false, "customerIdentifier": "C1"}
+  },
+  {
+    "name": "nobody",
+    "rule": "N09.FR.04",
+    "payload": {"requestId": 1, "report": true, "clear": false}
+  },
+  {
+    "name": "two references",
+    "rule": "N09.FR.09",
+    "payload": {"requestId": 1, "report": true, "clear": false, "idToken": {"idToken": "A", "type": "Central"}, "customerIdentifier": "C1"}
+  }
+]

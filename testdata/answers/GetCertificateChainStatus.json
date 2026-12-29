@@ -1,0 +1,590 @@
+[
+  {
+    "name": "each certificate",
+    "rule": "",
+    "request": {
+      "certificateStatusRequests": [
+        {
+          "source": "OCSP",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    },
+    "answer": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "status": "Revoked",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "status": "Revoked",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "another order",
+    "rule": "",
+    "request": {
+      "certificateStatusRequests": [
+        {
+          "source": "OCSP",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    },
+    "answer": {
+      "certificateStatus": [
+        {
+          "source": "CRL",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        },
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "certificateStatus": [
+        {
+          "source": "CRL",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        },
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a certificate is missing",
+    "rule": "M07.FR.08",
+    "request": {
+      "certificateStatusRequests": [
+        {
+          "source": "OCSP",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    },
+    "answer": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a certificate twice",
+    "rule": "M07.FR.08",
+    "request": {
+      "certificateStatusRequests": [
+        {
+          "source": "OCSP",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    },
+    "answer": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "another certificate",
+    "rule": "M07.FR.08",
+    "request": {
+      "certificateStatusRequests": [
+        {
+          "source": "OCSP",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    },
+    "answer": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "3"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "another source",
+    "rule": "M07.FR.08",
+    "request": {
+      "certificateStatusRequests": [
+        {
+          "source": "OCSP",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    },
+    "answer": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a certificate too many",
+    "rule": "M07.FR.08",
+    "request": {
+      "certificateStatusRequests": [
+        {
+          "source": "OCSP",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "urls": [
+            "http://o"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    },
+    "answer": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        },
+        {
+          "source": "CRL",
+          "status": "Good",
+          "nextUpdate": "2026-12-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "3"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "1"
+          }
+        },
+        {
+          "source": "CRL",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a",
+            "issuerKeyHash": "b",
+            "serialNumber": "2"
+          }
+        }
+      ]
+    }
+  }
+]

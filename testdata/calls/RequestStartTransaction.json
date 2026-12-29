@@ -1,0 +1,22 @@
+[
+  {
+    "name": "no profile",
+    "rule": "",
+    "payload": {"remoteStartId": 1, "idToken": {"idToken": "A", "type": "Central"}}
+  },
+  {
+    "name": "profile",
+    "rule": "",
+    "payload": {"remoteStartId": 1, "idToken": {"idToken": "A", "type": "Central"}, "evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "transactionId",
+    "rule": "F01.FR.11",
+    "payload": {"remoteStartId": 1, "idToken": {"idToken": "A", "type": "Central"}, "evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "transactionId": "T1", "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "relative with start",
+    "rule": "K01.FR.41",
+    "payload": {"remoteStartId": 1, "idToken": {"idToken": "A", "type": "Central"}, "evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  }
+]

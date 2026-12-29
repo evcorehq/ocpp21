@@ -1,0 +1,27 @@
+[
+  {
+    "name": "FTP",
+    "rule": "",
+    "payload": {"logType": "SecurityLog", "requestId": 1, "log": {"remoteLocation": "ftp://logs.example/a#b"}}
+  },
+  {
+    "name": "folder",
+    "rule": "",
+    "payload": {"logType": "SecurityLog", "requestId": 1, "log": {"remoteLocation": "https://logs.example/a/"}}
+  },
+  {
+    "name": "query",
+    "rule": "",
+    "payload": {"logType": "SecurityLog", "requestId": 1, "log": {"remoteLocation": "https://logs.example/a?key=1/2"}}
+  },
+  {
+    "name": "fragment",
+    "rule": "N01.FR.27",
+    "payload": {"logType": "SecurityLog", "requestId": 1, "log": {"remoteLocation": "https://logs.example/a#b"}}
+  },
+  {
+    "name": "query that ends in a slash",
+    "rule": "N01.FR.28",
+    "payload": {"logType": "SecurityLog", "requestId": 1, "log": {"remoteLocation": "HTTPS://logs.example/a?key=1/"}}
+  }
+]

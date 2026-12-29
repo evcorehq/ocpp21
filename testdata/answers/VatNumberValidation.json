@@ -1,0 +1,74 @@
+[
+  {
+    "name": "no evseId",
+    "rule": "",
+    "request": {
+      "vatNumber": "V1"
+    },
+    "answer": {
+      "vatNumber": "V1",
+      "status": "Accepted"
+    },
+    "reply": {
+      "vatNumber": "V1",
+      "status": "Accepted"
+    }
+  },
+  {
+    "name": "evseId",
+    "rule": "",
+    "request": {
+      "vatNumber": "V1",
+      "evseId": 2
+    },
+    "answer": {
+      "vatNumber": "V1",
+      "evseId": 2,
+      "status": "Rejected"
+    },
+    "reply": {
+      "vatNumber": "V1",
+      "evseId": 2,
+      "status": "Rejected"
+    }
+  },
+  {
+    "name": "no evseId in the answer",
+    "rule": "C18.FR.10",
+    "request": {
+      "vatNumber": "V1",
+      "evseId": 2
+    },
+    "answer": {
+      "vatNumber": "V1",
+      "status": "Accepted"
+    },
+    "reply": null
+  },
+  {
+    "name": "another evseId",
+    "rule": "C18.FR.10",
+    "request": {
+      "vatNumber": "V1",
+      "evseId": 2
+    },
+    "answer": {
+      "vatNumber": "V1",
+      "evseId": 3,
+      "status": "Accepted"
+    },
+    "reply": null
+  },
+  {
+    "name": "another vatNumber",
+    "rule": "section 1.91.2",
+    "request": {
+      "vatNumber": "V1"
+    },
+    "answer": {
+      "vatNumber": "V2",
+      "status": "Accepted"
+    },
+    "reply": null
+  }
+]
