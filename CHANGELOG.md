@@ -8,6 +8,13 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- An answer to the station has no decimal with more than six decimal places
+  (OCPP 2.1 Part 2, Generic, section 2.1.4): the constructors of ocpp21messages
+  v1.2.0 refuse it. This covers the answers to Authorize, TransactionEvent and
+  PullDynamicScheduleUpdate.
+
 ## [v0.3.0] - 2026-12-29
 
 ### Features
