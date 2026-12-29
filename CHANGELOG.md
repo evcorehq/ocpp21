@@ -8,6 +8,15 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### ⚠ BREAKING CHANGES
+
+- `Dispatcher.Sending` refuses a ClearChargingProfileRequest that breaks a rule
+  of the CSMS, with `dispatch.ErrInvalidCall`. The request must have either
+  `chargingProfileId`, or `chargingProfileCriteria` with `evseId`,
+  `chargingProfilePurpose` or `stackLevel` (Part 2, K10.FR.02). The purpose
+  must not be ChargingStationExternalConstraints or LocalGeneration
+  (K10.FR.06).
+
 ### Bug Fixes
 
 - An answer to the station has no decimal with more than six decimal places

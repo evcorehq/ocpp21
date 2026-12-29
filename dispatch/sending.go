@@ -30,6 +30,11 @@ var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 // a default control, with [ErrInvalidCall]: these exist only as default
 // controls (R04.FR.14).
 //
+// It refuses a ClearChargingProfileRequest that does not say which profiles to
+// clear (K10.FR.02), or that names the purpose
+// ChargingStationExternalConstraints or LocalGeneration (K10.FR.06), with
+// [ErrInvalidCall].
+//
 // It also notes the message that a CALL asks the Charging Station for, with
 // TriggerMessage, GetBaseReport or GetReport. The station may send that message
 // while its registration status is Pending (B02.FR.02).
@@ -41,7 +46,7 @@ func (d *Dispatcher) Sending(
 	identity ocpp21j.ChargingStationIdentity,
 	call ocpp21j.Call,
 ) error {
-	err := checkDERControl(call)
+	err := errors.Join(checkDERControl(call), checkClearChargingProfile(call))
 	if err != nil {
 		return err
 	}

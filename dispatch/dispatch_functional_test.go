@@ -50,11 +50,13 @@ const (
 	accepted         = `{"idTokenInfo":{"status":"Accepted"}}`
 	signRequest      = `{"csr":"x"}`
 	transferRequest  = `{"vendorId":"v"}`
-	statusAccepted   = `{"status":"Accepted"}`
-	acceptedWith     = `{"status":"Accepted",`
-	statusRejected   = `{"status":"Rejected"}`
-	securityError    = "SecurityError"
-	oneEvent         = 1
+	// bootAccepted is the status that lets a station send every message.
+	bootAccepted   = "Accepted"
+	statusAccepted = `{"status":"Accepted"}`
+	acceptedWith   = `{"status":"Accepted",`
+	statusRejected = `{"status":"Rejected"}`
+	securityError  = "SecurityError"
+	oneEvent       = 1
 	// unknownAction is an Action that OCPP 2.1 does not have.
 	unknownAction = "MakeCoffee"
 	// now is 2026-12-25T10:00:01Z in milliseconds.
@@ -198,7 +200,7 @@ func booted(status string) string {
 func accepting() csms {
 	return csms{
 		ocpp21j.ActionAuthorize:        accepted,
-		ocpp21j.ActionBootNotification: booted("Accepted"),
+		ocpp21j.ActionBootNotification: booted(bootAccepted),
 		ocpp21j.ActionDataTransfer:     statusAccepted,
 		ocpp21j.ActionSignCertificate:  statusAccepted,
 		ocpp21j.ActionTransactionEvent: accepted,
@@ -628,7 +630,7 @@ func TestDispatcher_Sending_defaultControls(t *testing.T) {
 			t.Parallel()
 
 			fix := newFixture(csms{
-				ocpp21j.ActionBootNotification: booted("Accepted"),
+				ocpp21j.ActionBootNotification: booted(bootAccepted),
 			})
 
 			_, err := fix.handle(
@@ -639,6 +641,68 @@ func TestDispatcher_Sending_defaultControls(t *testing.T) {
 			err = fix.dispatcher.Sending(t.Context(),
 				testutil.Identity(t, stationId),
 				newCall(t, ocpp21j.ActionSetDERControl, test.payload))
+			if !errors.Is(err, test.want) {
+				t.Errorf("got %v, want %v", err, test.want)
+			}
+		})
+	}
+}
+
+// The Dispatcher refuses a ClearChargingProfileRequest that breaks the rules of
+// the CSMS (K10.FR.02 and K10.FR.06).
+func TestDispatcher_Sending_clearChargingProfile(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		payload string
+		want    error
+	}{
+		"by id":          {`{"chargingProfileId":1}`, nil},
+		"by EVSE":        {`{"chargingProfileCriteria":{"evseId":1}}`, nil},
+		"by stack level": {`{"chargingProfileCriteria":{"stackLevel":0}}`, nil},
+		"by purpose": {
+			`{"chargingProfileCriteria":` +
+				`{"chargingProfilePurpose":"TxProfile"}}`,
+			nil,
+		},
+		"nothing": {`{}`, dispatch.ErrInvalidCall},
+		"criteria with customData only": {
+			`{"chargingProfileCriteria":{"customData":{"vendorId":"v"}}}`,
+			dispatch.ErrInvalidCall,
+		},
+		"by id and by criteria": {
+			`{"chargingProfileId":1,"chargingProfileCriteria":{"evseId":1}}`,
+			dispatch.ErrInvalidCall,
+		},
+		"wrong type": {`{"chargingProfileId":"1"}`, dispatch.ErrInvalidCall},
+		"an external constraint": {
+			`{"chargingProfileCriteria":{"chargingProfilePurpose":` +
+				`"ChargingStationExternalConstraints"}}`,
+			dispatch.ErrInvalidCall,
+		},
+		"a local profile": {
+			`{"chargingProfileCriteria":{"evseId":1,` +
+				`"chargingProfilePurpose":"LocalGeneration"}}`,
+			dispatch.ErrInvalidCall,
+		},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			fix := newFixture(csms{
+				ocpp21j.ActionBootNotification: booted(bootAccepted),
+			})
+
+			_, err := fix.handle(
+				t, ocpp21j.ActionBootNotification, bootRequest,
+			)
+			testutil.NoError(t, err)
+
+			err = fix.dispatcher.Sending(t.Context(),
+				testutil.Identity(t, stationId),
+				newCall(t, ocpp21j.ActionClearChargingProfile, test.payload))
 			if !errors.Is(err, test.want) {
 				t.Errorf("got %v, want %v", err, test.want)
 			}
