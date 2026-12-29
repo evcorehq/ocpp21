@@ -462,11 +462,19 @@ func TestDispatcher_answerWithoutIdTokenInfo(t *testing.T) {
 
 // C02.FR.02: the CSMS accepts a start by button. So the engine does it for a
 // CSMS that gives no answer, or one without the idTokenInfo that E01.FR.12 asks
-// for. The answer of the CSMS wins when there is one.
+// for. The answer of the CSMS wins when there is one, and its other fields
+// stay.
 func TestDispatcher_noAuthorization(t *testing.T) {
 	t.Parallel()
 
-	const blocked = `{"idTokenInfo":{"status":"Blocked"}}`
+	const (
+		blocked = `{"idTokenInfo":{"status":"Blocked"}}`
+		cost    = `{"totalCost":1.5,"chargingPriority":2,`
+		others  = `"updatedPersonalMessage":{"format":"UTF8","content":"Hi"},` +
+			`"updatedPersonalMessageExtra":` +
+			`[{"format":"UTF8","content":"Hi"}],` +
+			`"transactionLimit":{"maxCost":20}}`
+	)
 
 	for name, test := range map[string]struct {
 		csms decider.Decider
@@ -475,7 +483,11 @@ func TestDispatcher_noAuthorization(t *testing.T) {
 		"no Decider":     {nil, accepted},
 		"no answer":      {csms{}, accepted},
 		"no idTokenInfo": {transactionEvents(empty), accepted},
-		"an answer":      {transactionEvents(blocked), blocked},
+		"other fields": {
+			transactionEvents(cost + others),
+			cost + `"idTokenInfo":{"status":"Accepted"},` + others,
+		},
+		"an answer": {transactionEvents(blocked), blocked},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
