@@ -35,6 +35,9 @@ var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 // ChargingStationExternalConstraints or LocalGeneration (K10.FR.06), with
 // [ErrInvalidCall].
 //
+// It checks the CALL before the registration status, so an invalid CALL to a
+// station in status Rejected returns [ErrInvalidCall].
+//
 // It also notes the message that a CALL asks the Charging Station for, with
 // TriggerMessage, GetBaseReport or GetReport. The station may send that message
 // while its registration status is Pending (B02.FR.02).
