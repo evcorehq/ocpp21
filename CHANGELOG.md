@@ -23,12 +23,13 @@ with the section names of Conventional Changelog. The project follows
 
 - A TransactionEventRequest with an idToken of type NoAuthorization, for example
   a start by button, gets status Accepted when the Decider gives no answer (Part
-  2, C02.FR.02). It got CALLERROR InternalError.
+  2, C02.FR.02). It got CALLERROR InternalError. The other fields of an answer
+  without `idTokenInfo` still go to the Charging Station.
 
 ### Build System
 
-- `make test-coverage` and `make test-bench` fail on macOS too when a test
-  fails.
+- On macOS too, `make test-coverage` fails when a test fails, and
+  `make test-bench` when a benchmark fails.
 
 ## [v0.4.0] - 2026-12-29
 
