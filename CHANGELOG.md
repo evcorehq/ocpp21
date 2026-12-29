@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.4.0] - 2026-12-29
+
 ### ⚠ BREAKING CHANGES
 
 - `Dispatcher.Sending` refuses a ClearChargingProfileRequest that breaks a rule
