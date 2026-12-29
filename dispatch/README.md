@@ -18,8 +18,9 @@ CALLERROR SecurityError for the messages that it may not send yet (B01.FR.10,
 B02.FR.09, B03.FR.07). Such a message leaves no event. [Dispatcher.Sending]
 notes the messages that the CSMS asks for, which the station may send in status
 Pending. It refuses the CALLs that the CSMS may not send before it accepted the
-station (B02.FR.05, B03.FR.03), and a scheduled DER control of a type that
-exists only as a default control (R04.FR.14).
+station (B02.FR.05, B03.FR.03), a scheduled DER control of a type that exists
+only as a default control (R04.FR.14), and a ClearChargingProfileRequest that
+breaks K10.FR.02 or K10.FR.06.
 
 Any other CALL whose payload breaks a rule, or whose Action has no handler, gets
 a CALLERROR and leaves an [events.CallRefused] with its payload. The Charging
