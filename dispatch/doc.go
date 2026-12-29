@@ -39,7 +39,9 @@
 //   - SetChargingProfile: K01.FR.03, 16, 22, 31, 35, 38, 40, 41, 60, 63, 73,
 //     111, 122, 126, 143 and 145, K04.FR.03, K28.FR.01 and K28.FR.04. For
 //     bidirectional charging also Q03.FR.02, Q07.FR.02, Q07.FR.03, Q08.FR.01,
-//     Q08.FR.02, Q10.FR.01 and the limits per operation mode of section Q 2.2.
+//     Q08.FR.02, Q10.FR.01 and the limits per operation mode of section Q 2.2
+//     (V2X.05, V2X.07 and V2X.09). Only a TxProfile has a transactionId
+//     (Datatypes, section 2.17).
 //   - SetDERControl: R04.FR.12, R04.FR.14 and R04.FR.16.
 //   - SetVariableMonitoring: N11.FR.09.
 //   - SetVariables: B05.FR.13.
