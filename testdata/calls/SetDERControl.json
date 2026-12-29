@@ -28,5 +28,15 @@
     "name": "control of another type",
     "rule": "R04.FR.16",
     "payload": {"controlId": "C1", "isDefault": true, "controlType": "FixedPFAbsorb", "fixedPFInject": {"priority": 1, "displacement": 0.9, "excitation": true}}
+  },
+  {
+    "name": "limit of the discharge power",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LimitMaxDischarge", "limitMaxDischarge": {"priority": 1, "pctMaxDischargePower": 50}}
+  },
+  {
+    "name": "limit of the discharge power without its value",
+    "rule": "errata 2026-09, item 2.28",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LimitMaxDischarge", "limitMaxDischarge": {"priority": 1}}
   }
 ]

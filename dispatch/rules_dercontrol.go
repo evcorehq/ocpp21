@@ -30,6 +30,15 @@ func controlRules() []rule[setdercontrol.Request] {
 			hasOtherControl,
 			"must have only the control field of its controlType (R04.FR.16)",
 		},
+		{
+			func(request setdercontrol.Request) bool {
+				limit := request.LimitMaxDischarge()
+
+				return limit != nil && limit.PctMaxDischargePower() == nil
+			},
+			"limitMaxDischarge.pctMaxDischargePower: must be there " +
+				"(errata 2026-09, item 2.28)",
+		},
 	}
 }
 
