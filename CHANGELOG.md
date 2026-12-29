@@ -8,6 +8,12 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- A TransactionEventRequest with an idToken of type NoAuthorization, for example
+  a start by button, gets status Accepted when the Decider gives no answer (Part
+  2, C02.FR.02). It got CALLERROR InternalError.
+
 ## [v0.4.0] - 2026-12-29
 
 ### ⚠ BREAKING CHANGES

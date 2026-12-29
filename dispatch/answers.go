@@ -150,7 +150,9 @@ func answerSignCertificate(
 // answerTransactionEvent answers with the answer of the Decider (functional
 // block E). Without one, a request that has an idToken needs an answer of the
 // CSMS (E01.FR.12), so the Charging Station gets a CALLERROR and sends it
-// again (E13). Any other request gets an empty response.
+// again (E13). An idToken of type NoAuthorization is accepted, because the spec
+// leaves no other answer (C02.FR.02). A request without an idToken gets an
+// empty response.
 func answerTransactionEvent(
 	ctx context.Context,
 	dispatcher *Dispatcher,
@@ -170,7 +172,41 @@ func answerTransactionEvent(
 		err = errNoIdTokenInfo
 	}
 
+	if err != nil && request.IdToken().Type().Value() ==
+		types.IdTokenEnumStringTypeNoAuthorization {
+		return acceptNoAuthorization()
+	}
+
 	return answer, err
+}
+
+// acceptNoAuthorization answers that charging is allowed.
+func acceptNoAuthorization() (transactionevent.Response, error) {
+	info, err := types.NewIdTokenInfoType(types.IdTokenInfoTypeFields{
+		Status:              types.AuthorizationStatusEnumTypeAccepted,
+		CacheExpiryDateTime: nil,
+		ChargingPriority:    nil,
+		Language1:           nil,
+		EvseId:              nil,
+		Language2:           nil,
+		GroupIdToken:        nil,
+		PersonalMessage:     nil,
+		CustomData:          nil,
+	})
+	if err != nil {
+		// Unreachable: Accepted is a status of the spec.
+		return transactionevent.Response{}, fmt.Errorf("idTokenInfo: %w", err)
+	}
+
+	return transactionevent.NewResponse(transactionevent.ResponseFields{
+		TotalCost:                   nil,
+		ChargingPriority:            nil,
+		IdTokenInfo:                 &info,
+		UpdatedPersonalMessage:      nil,
+		UpdatedPersonalMessageExtra: nil,
+		TransactionLimit:            nil,
+		CustomData:                  nil,
+	})
 }
 
 // currentTime returns the current time of the CSMS as a dateTime. The clock of
