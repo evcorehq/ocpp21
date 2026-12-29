@@ -25,6 +25,11 @@ with the section names of Conventional Changelog. The project follows
   a start by button, gets status Accepted when the Decider gives no answer (Part
   2, C02.FR.02). It got CALLERROR InternalError.
 
+### Build System
+
+- `make test-coverage` and `make test-bench` fail on macOS too when a test
+  fails.
+
 ## [v0.4.0] - 2026-12-29
 
 ### ⚠ BREAKING CHANGES
