@@ -1,0 +1,22 @@
+[
+  {
+    "name": "interval",
+    "rule": "",
+    "payload": {"setMonitoringData": [{"value": 1, "type": "Periodic", "severity": 5, "component": {"name": "EVSE"}, "variable": {"name": "Power"}, "periodicEventStream": {"interval": 60}}]}
+  },
+  {
+    "name": "no stream",
+    "rule": "",
+    "payload": {"setMonitoringData": [{"value": 1, "type": "Periodic", "severity": 5, "component": {"name": "EVSE"}, "variable": {"name": "Power"}}]}
+  },
+  {
+    "name": "values",
+    "rule": "",
+    "payload": {"setMonitoringData": [{"value": 1, "type": "Periodic", "severity": 5, "component": {"name": "EVSE"}, "variable": {"name": "Power"}, "periodicEventStream": {"values": 10}}]}
+  },
+  {
+    "name": "neither",
+    "rule": "N11.FR.09",
+    "payload": {"setMonitoringData": [{"value": 1, "type": "Periodic", "severity": 5, "component": {"name": "EVSE"}, "variable": {"name": "Power"}, "periodicEventStream": {"customData": {"vendorId": "v"}}}]}
+  }
+]

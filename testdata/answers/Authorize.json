@@ -1,0 +1,414 @@
+[
+  {
+    "name": "no certificate in the request",
+    "rule": "",
+    "request": {
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Blocked"
+      }
+    },
+    "reply": {
+      "idTokenInfo": {
+        "status": "Blocked"
+      }
+    }
+  },
+  {
+    "name": "valid certificate",
+    "rule": "",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "Accepted",
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    },
+    "reply": {
+      "certificateStatus": "Accepted",
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    }
+  },
+  {
+    "name": "valid certificate, other status",
+    "rule": "",
+    "request": {
+      "iso15118CertificateHashData": [
+        {
+          "hashAlgorithm": "SHA256",
+          "issuerNameHash": "a",
+          "issuerKeyHash": "b",
+          "serialNumber": "c",
+          "responderURL": "http://o"
+        }
+      ],
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "Accepted",
+      "idTokenInfo": {
+        "status": "ConcurrentTx"
+      }
+    },
+    "reply": {
+      "certificateStatus": "Accepted",
+      "idTokenInfo": {
+        "status": "ConcurrentTx"
+      }
+    }
+  },
+  {
+    "name": "cancelled contract",
+    "rule": "",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "ContractCancelled",
+      "idTokenInfo": {
+        "status": "Blocked"
+      }
+    },
+    "reply": {
+      "certificateStatus": "ContractCancelled",
+      "idTokenInfo": {
+        "status": "Blocked"
+      }
+    }
+  },
+  {
+    "name": "expired certificate",
+    "rule": "",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "CertificateExpired",
+      "idTokenInfo": {
+        "status": "Expired"
+      }
+    },
+    "reply": {
+      "certificateStatus": "CertificateExpired",
+      "idTokenInfo": {
+        "status": "Expired"
+      }
+    }
+  },
+  {
+    "name": "revoked certificate",
+    "rule": "",
+    "request": {
+      "iso15118CertificateHashData": [
+        {
+          "hashAlgorithm": "SHA256",
+          "issuerNameHash": "a",
+          "issuerKeyHash": "b",
+          "serialNumber": "c",
+          "responderURL": "http://o"
+        }
+      ],
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "CertificateRevoked",
+      "idTokenInfo": {
+        "status": "Invalid"
+      }
+    },
+    "reply": {
+      "certificateStatus": "CertificateRevoked",
+      "idTokenInfo": {
+        "status": "Invalid"
+      }
+    }
+  },
+  {
+    "name": "invalid certificate",
+    "rule": "",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "CertChainError",
+      "idTokenInfo": {
+        "status": "Invalid"
+      }
+    },
+    "reply": {
+      "certificateStatus": "CertChainError",
+      "idTokenInfo": {
+        "status": "Invalid"
+      }
+    }
+  },
+  {
+    "name": "no certificateStatus",
+    "rule": "C07.FR.13 to C07.FR.17",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "no certificateStatus for the hash data",
+    "rule": "C07.FR.13 to C07.FR.17",
+    "request": {
+      "iso15118CertificateHashData": [
+        {
+          "hashAlgorithm": "SHA256",
+          "issuerNameHash": "a",
+          "issuerKeyHash": "b",
+          "serialNumber": "c",
+          "responderURL": "http://o"
+        }
+      ],
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "unused certificateStatus",
+    "rule": "C07.FR.13 to C07.FR.17",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "SignatureError",
+      "idTokenInfo": {
+        "status": "Invalid"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "cancelled contract with an accepted token",
+    "rule": "C07.FR.13",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "ContractCancelled",
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "valid certificate with an unknown token",
+    "rule": "C07.FR.14",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "Accepted",
+      "idTokenInfo": {
+        "status": "Unknown"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "expired certificate with an accepted token",
+    "rule": "C07.FR.15",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "CertificateExpired",
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "revoked certificate with an expired token",
+    "rule": "C07.FR.16",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "CertificateRevoked",
+      "idTokenInfo": {
+        "status": "Expired"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "invalid certificate with an accepted token",
+    "rule": "C07.FR.17",
+    "request": {
+      "certificate": "x",
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "certificateStatus": "CertChainError",
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "no EVSE allowed",
+    "rule": "",
+    "request": {
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "NotAtThisLocation"
+      }
+    },
+    "reply": {
+      "idTokenInfo": {
+        "status": "NotAtThisLocation"
+      }
+    }
+  },
+  {
+    "name": "no EVSE allowed, with an EVSE",
+    "rule": "C01.FR.22",
+    "request": {
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "NotAtThisLocation",
+        "evseId": [
+          1
+        ]
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "tariff",
+    "rule": "",
+    "request": {
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      },
+      "tariff": {
+        "tariffId": "T1",
+        "currency": "EUR"
+      }
+    },
+    "reply": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      },
+      "tariff": {
+        "tariffId": "T1",
+        "currency": "EUR"
+      }
+    }
+  },
+  {
+    "name": "tariff with validFrom",
+    "rule": "I08.FR.09",
+    "request": {
+      "idToken": {
+        "idToken": "DE8ACC12E46L89",
+        "type": "eMAID"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      },
+      "tariff": {
+        "tariffId": "T1",
+        "currency": "EUR",
+        "validFrom": "2026-12-25T10:00:00Z"
+      }
+    },
+    "reply": null
+  }
+]

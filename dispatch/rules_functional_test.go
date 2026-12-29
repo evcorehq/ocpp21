@@ -1,0 +1,91 @@
+//go:build !unit && !integration
+
+package dispatch_test
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/evcorehq/ocpp21/dispatch"
+	"github.com/evcorehq/ocpp21/internal/testutil"
+	"github.com/evcorehq/ocpp21j"
+)
+
+// triggerStatus asks for the status of one connector (F06.FR.13).
+const triggerStatus = `{"requestedMessage":"StatusNotification",` +
+	`"evse":{"id":1,"connectorId":1}}`
+
+// sampleCall is a CALL of the CSMS in testdata/calls.
+type sampleCall struct {
+	// Name says what the CALL is.
+	Name string `json:"name"`
+	// Rule is the ID of the rule that the CALL breaks. It is empty for a CALL
+	// that the spec allows.
+	Rule string `json:"rule"`
+	// Payload is the request.
+	Payload json.RawMessage `json:"payload"`
+}
+
+// The Dispatcher refuses each CALL of testdata/calls that breaks a rule of the
+// CSMS, and names the rule. It allows the others.
+func TestDispatcher_Sending_rules(t *testing.T) {
+	t.Parallel()
+
+	files, err := filepath.Glob(filepath.Join(root, "testdata/calls/*.json"))
+	testutil.NoError(t, err)
+
+	if files == nil {
+		t.Fatal("testdata/calls has no file")
+	}
+
+	for _, file := range files {
+		action := ocpp21j.Action(
+			strings.TrimSuffix(filepath.Base(file), ".json"),
+		)
+
+		for _, sample := range readCalls(t, file) {
+			t.Run(action.String()+"/"+sample.Name, func(t *testing.T) {
+				t.Parallel()
+				checkRule(t, action, sample)
+			})
+		}
+	}
+}
+
+// readCalls returns the CALLs in the file.
+func readCalls(t *testing.T, file string) []sampleCall {
+	t.Helper()
+
+	text, err := os.ReadFile(file) //nolint:gosec // a file of this module
+	testutil.NoError(t, err)
+
+	var samples []sampleCall
+
+	testutil.NoError(t, json.Unmarshal(text, &samples))
+
+	return samples
+}
+
+// checkRule checks that the Dispatcher refuses the CALL for its rule only.
+func checkRule(t *testing.T, action ocpp21j.Action, sample sampleCall) {
+	t.Helper()
+
+	err := newFixture(nil).dispatcher.Sending(t.Context(),
+		testutil.Identity(t, stationId),
+		newCall(t, action, string(sample.Payload)))
+
+	if sample.Rule == "" {
+		testutil.NoError(t, err)
+
+		return
+	}
+
+	if !errors.Is(err, dispatch.ErrInvalidCall) ||
+		!strings.Contains(err.Error(), "("+sample.Rule) {
+		t.Errorf("got %v, want a refusal for %s", err, sample.Rule)
+	}
+}

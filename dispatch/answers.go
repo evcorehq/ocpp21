@@ -24,11 +24,9 @@ func answerAuthorize(
 	identity ocpp21j.ChargingStationIdentity,
 	request authorize.Request,
 ) (authorize.Response, error) {
-	return decide(ctx, dispatcher, func(
-		ctx context.Context, csms decider.Decider,
-	) (authorize.Response, error) {
-		return csms.Authorize(ctx, identity, request)
-	})
+	return ask(fitting(decider.Decider.Authorize, authorizeRules()...))(
+		ctx, dispatcher, identity, request,
+	)
 }
 
 // answerBoot answers with the status and the interval of the Decider (use
@@ -51,7 +49,7 @@ func answerBoot(
 		return csms.BootNotification(ctx, identity, request)
 	})
 	if err != nil {
-		return pending(now)
+		return fallBack(pending, now, err)
 	}
 
 	return bootnotification.NewResponse(bootnotification.ResponseFields{
@@ -131,20 +129,18 @@ func answerSignCertificate(
 	identity ocpp21j.ChargingStationIdentity,
 	request signcertificate.Request,
 ) (signcertificate.Response, error) {
-	answer, err := decide(ctx, dispatcher, func(
-		ctx context.Context, csms decider.Decider,
-	) (signcertificate.Response, error) {
-		return csms.SignCertificate(ctx, identity, request)
-	})
-	if err != nil {
-		return signcertificate.NewResponse(signcertificate.ResponseFields{
-			Status:     types.GenericStatusEnumTypeRejected,
-			StatusInfo: nil,
-			CustomData: nil,
-		})
-	}
+	return askOr(decider.Decider.SignCertificate, noSignature)(
+		ctx, dispatcher, identity, request,
+	)
+}
 
-	return answer, nil
+// noSignature answers that the CSMS cannot process the request.
+func noSignature(signcertificate.Request) (signcertificate.Response, error) {
+	return signcertificate.NewResponse(signcertificate.ResponseFields{
+		Status:     types.GenericStatusEnumTypeRejected,
+		StatusInfo: nil,
+		CustomData: nil,
+	})
 }
 
 // answerTransactionEvent answers with the answer of the Decider (functional
@@ -159,25 +155,28 @@ func answerTransactionEvent(
 	identity ocpp21j.ChargingStationIdentity,
 	request transactionevent.Request,
 ) (transactionevent.Response, error) {
-	answer, err := decide(ctx, dispatcher, func(
-		ctx context.Context, csms decider.Decider,
-	) (transactionevent.Response, error) {
-		return csms.TransactionEvent(ctx, identity, request)
-	})
-	if request.IdToken() == nil {
+	answer, err := ask(fitting(
+		decider.Decider.TransactionEvent, transactionRules()...,
+	))(ctx, dispatcher, identity, request)
+
+	switch {
+	case err == nil:
 		return answer, nil
+	case request.IdToken() == nil:
+		return fallBack(noAnswerNeeded, request, err)
+	case needsNoAuthorization(request):
+		return fallBack(acceptNoAuthorization, answer, err)
+	default:
+		return answer, err
 	}
+}
 
-	if err == nil && answer.IdTokenInfo() == nil {
-		err = errNoIdTokenInfo
-	}
-
-	if err != nil && request.IdToken().Type().Value() ==
-		types.IdTokenEnumStringTypeNoAuthorization {
-		return acceptNoAuthorization(answer)
-	}
-
-	return answer, err
+// noAnswerNeeded answers a request without an idToken: every field of the
+// response is optional.
+func noAnswerNeeded(
+	transactionevent.Request,
+) (transactionevent.Response, error) {
+	return transactionevent.Response{}, nil
 }
 
 // acceptNoAuthorization answers that charging is allowed. The other fields of

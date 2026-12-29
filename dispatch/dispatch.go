@@ -43,9 +43,8 @@ var (
 	// errNoAnswer is the fault behind CALLERROR InternalError when the
 	// Decider gives no answer and the spec defines no fallback (ADR 0017).
 	errNoAnswer = errors.New("no answer from the Decider")
-	// errNoIdTokenInfo reports an answer of the Decider to a
-	// TransactionEventRequest with an idToken that has no idTokenInfo.
-	errNoIdTokenInfo = errors.New("the answer has no idTokenInfo")
+	// errNoDecider is errNoAnswer when no Decider is set.
+	errNoDecider = fmt.Errorf("%w: none is set", errNoAnswer)
 )
 
 // Config holds what a Dispatcher needs.
@@ -89,10 +88,13 @@ func New(config Config) *Dispatcher {
 // It returns the CallResult or the CallError that answers it, with the message
 // ID of the CALL (Part 4, section 4.1.4).
 //
-// The message is always set. When the answer is a CallError because the CSMS
-// failed, such as a fault of the store, the error tells the caller why, so
-// that it can log it. A CallError for a fault of the Charging Station, such as
-// a Payload that breaks a rule, comes with a nil error. The store then has an
+// The message is always set. When the CSMS failed, the error tells the caller
+// why, so that it can log it. The message is then a CallError, for example
+// after a fault of the store. Or it is the fallback for an answer that the
+// Decider did not give, or that breaks the spec.
+//
+// A CallError for a fault of the Charging Station, such as a Payload that
+// breaks a rule, comes with a nil error. The store then has an
 // [events.CallRefused] with the payload, unless the CSMS has only not accepted
 // the Charging Station yet.
 //
@@ -118,19 +120,21 @@ func (d *Dispatcher) HandleCall(
 
 	payload, err := handle(ctx, d, station, call.Payload())
 	if err != nil {
-		return d.refuse(
-			ctx, identity, call, fmt.Errorf(wrapAction, call.Action(), err),
-		)
+		err = fmt.Errorf(wrapAction, call.Action(), err)
 	}
 
-	result, err := ocpp21j.NewCallResult(call.MessageId(), payload)
-	if err != nil {
+	if payload == nil {
+		return d.refuse(ctx, identity, call, err)
+	}
+
+	result, wrong := ocpp21j.NewCallResult(call.MessageId(), payload)
+	if wrong != nil {
 		return internalError(
-			call.MessageId(), fmt.Errorf(wrapResponse, call.Action(), err),
+			call.MessageId(), fmt.Errorf(wrapResponse, call.Action(), wrong),
 		)
 	}
 
-	return result, nil
+	return result, err
 }
 
 // station returns the Charging Station with the identity, or a new one when
@@ -292,8 +296,9 @@ func newCallError(
 }
 
 // decide calls ask with the Decider and a context that ends after
-// [DeciderTimeout]. It returns errNoAnswer when no Decider is set or the
-// Decider gives no answer, and the caller sends the fallback.
+// [DeciderTimeout]. It returns [errNoDecider] when no Decider is set, and an
+// error that wraps [errNoAnswer] when the Decider gives no answer or a wrong
+// one. The caller then sends the fallback.
 //
 //nolint:ireturn // A is the answer type of one Decider method.
 func decide[A any](
@@ -301,10 +306,10 @@ func decide[A any](
 	dispatcher *Dispatcher,
 	ask func(ctx context.Context, csms decider.Decider) (A, error),
 ) (A, error) {
-	var none A
-
 	if dispatcher.decider == nil {
-		return none, errNoAnswer
+		var none A
+
+		return none, errNoDecider
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, DeciderTimeout)
@@ -312,7 +317,7 @@ func decide[A any](
 
 	answer, err := ask(ctx, dispatcher.decider)
 	if err != nil {
-		return none, fmt.Errorf("%w: %w", errNoAnswer, err)
+		return answer, fmt.Errorf("%w: %w", errNoAnswer, err)
 	}
 
 	return answer, nil

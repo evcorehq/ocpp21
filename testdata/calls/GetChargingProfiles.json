@@ -1,0 +1,27 @@
+[
+  {
+    "name": "by id",
+    "rule": "",
+    "payload": {"requestId": 1, "chargingProfile": {"chargingProfileId": [1]}}
+  },
+  {
+    "name": "by level",
+    "rule": "",
+    "payload": {"requestId": 1, "chargingProfile": {"stackLevel": 0}}
+  },
+  {
+    "name": "by purpose",
+    "rule": "",
+    "payload": {"requestId": 1, "chargingProfile": {"chargingProfilePurpose": "TxProfile"}}
+  },
+  {
+    "name": "by source",
+    "rule": "",
+    "payload": {"requestId": 1, "chargingProfile": {"chargingLimitSource": ["EMS"]}}
+  },
+  {
+    "name": "nothing",
+    "rule": "K09.FR.03",
+    "payload": {"requestId": 1, "evseId": 1, "chargingProfile": {}}
+  }
+]

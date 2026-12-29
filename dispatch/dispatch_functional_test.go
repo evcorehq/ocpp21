@@ -232,8 +232,8 @@ func accepting() csms {
 		ocpp21j.ActionOpenPeriodicEventStream:  statusAccepted,
 		ocpp21j.ActionPullDynamicScheduleUpdate: acceptedWith +
 			`"scheduleUpdate":{"limit":16}}`,
-		ocpp21j.ActionVatNumberValidation: `{"vatNumber":"V1",` +
-			`"status":"Accepted"}`,
+		ocpp21j.ActionVatNumberValidation: `{"vatNumber":"s",` +
+			`"evseId":1,"status":"Accepted"}`,
 	}
 }
 
@@ -306,6 +306,22 @@ func (f fixture) expect(
 
 	got, err := f.handle(t, action, payload)
 	if err != nil || got != want {
+		t.Errorf("%s: got %s, %v; want %s", action, got, err, want)
+	}
+}
+
+// expectFallback fails the test unless the reply is the fallback, next to the
+// fault of a CSMS that gives no answer. Without a Decider there is no fault.
+func (f fixture) expectFallback(
+	t *testing.T,
+	csms decider.Decider,
+	action ocpp21j.Action,
+	payload, want string,
+) {
+	t.Helper()
+
+	got, err := f.handle(t, action, payload)
+	if (err != nil) != (csms != nil) || got != want {
 		t.Errorf("%s: got %s, %v; want %s", action, got, err, want)
 	}
 }
@@ -427,13 +443,15 @@ func TestDispatcher_noAnswerOfTheCsms(t *testing.T) {
 			t.Parallel()
 
 			fix := newFixture(csms)
-			fix.expect(t, ocpp21j.ActionSignCertificate, signRequest,
-				statusRejected)
-			fix.expect(t, ocpp21j.ActionTransactionEvent, eventRequest, empty)
+			fix.expectFallback(t, csms, ocpp21j.ActionSignCertificate,
+				signRequest, statusRejected)
+			fix.expectFallback(t, csms, ocpp21j.ActionTransactionEvent,
+				eventRequest, empty)
 
 			fix.expectFault(t, ocpp21j.ActionAuthorize, authorizeRequest)
 			fix.expectFault(t, ocpp21j.ActionTransactionEvent, tokenRequest)
-			fix.expect(t, ocpp21j.ActionBootNotification, bootRequest,
+			fix.expectFallback(t, csms, ocpp21j.ActionBootNotification,
+				bootRequest,
 				`{"currentTime":"2026-12-25T10:00:01Z","interval":15,`+
 					`"status":"Pending"}`)
 		})
@@ -462,8 +480,7 @@ func TestDispatcher_answerWithoutIdTokenInfo(t *testing.T) {
 
 // C02.FR.02: the CSMS accepts a start by button. So the engine does it for a
 // CSMS that gives no answer, or one without the idTokenInfo that E01.FR.12 asks
-// for. The answer of the CSMS wins when there is one, and its other fields
-// stay.
+// for, or with another status. The other fields of the answer stay.
 func TestDispatcher_noAuthorization(t *testing.T) {
 	t.Parallel()
 
@@ -487,13 +504,14 @@ func TestDispatcher_noAuthorization(t *testing.T) {
 			transactionEvents(cost + others),
 			cost + `"idTokenInfo":{"status":"Accepted"},` + others,
 		},
-		"an answer": {transactionEvents(blocked), blocked},
+		"another status": {transactionEvents(blocked), accepted},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			newFixture(test.csms).expect(
-				t, ocpp21j.ActionTransactionEvent, buttonRequest, test.want,
+			newFixture(test.csms).expectFallback(
+				t, test.csms, ocpp21j.ActionTransactionEvent, buttonRequest,
+				test.want,
 			)
 		})
 	}
@@ -606,6 +624,7 @@ func TestDispatcher_pending(t *testing.T) {
 
 	fix := newFixture(csms{
 		ocpp21j.ActionBootNotification: booted("Pending"),
+		ocpp21j.ActionSignCertificate:  statusRejected,
 	})
 	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
 
@@ -616,7 +635,7 @@ func TestDispatcher_pending(t *testing.T) {
 		securityError)
 
 	fix.sending(t, ocpp21j.ActionTriggerMessage,
-		`{"requestedMessage":"StatusNotification"}`)
+		triggerStatus)
 	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
 
 	report := string(testutil.Payload(t, root, "NotifyReportRequest").Minimal)
@@ -626,8 +645,10 @@ func TestDispatcher_pending(t *testing.T) {
 	fix.sending(t, ocpp21j.ActionReset, `{"type":"Immediate"}`)
 	fix.expect(t, ocpp21j.ActionNotifyReport, report, empty)
 
+	fix.expect(t, ocpp21j.ActionSignCertificate, signRequest,
+		securityError)
 	fix.sending(t, ocpp21j.ActionTriggerMessage,
-		`{"requestedMessage":"SignChargingStationCertificate"}`)
+		`{"requestedMessage":"SignV2G20Certificate"}`)
 	fix.expect(t, ocpp21j.ActionSignCertificate, signRequest,
 		statusRejected)
 }
@@ -646,7 +667,7 @@ func TestDispatcher_rejected(t *testing.T) {
 
 	err = fix.dispatcher.Sending(t.Context(), testutil.Identity(t, stationId),
 		newCall(t, ocpp21j.ActionTriggerMessage,
-			`{"requestedMessage":"StatusNotification"}`))
+			triggerStatus))
 	if !errors.Is(err, dispatch.ErrNotAccepted) {
 		t.Errorf("Sending: %v, want ErrNotAccepted", err)
 	}

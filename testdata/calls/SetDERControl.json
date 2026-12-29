@@ -1,0 +1,32 @@
+[
+  {
+    "name": "default",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FixedPFInject", "fixedPFInject": {"priority": 1, "displacement": 0.9, "excitation": true}}
+  },
+  {
+    "name": "scheduled",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": false, "controlType": "FixedPFInject", "fixedPFInject": {"priority": 1, "displacement": 0.9, "excitation": true, "startTime": "2026-12-26T00:00:00Z", "duration": 60}}
+  },
+  {
+    "name": "default with a duration",
+    "rule": "R04.FR.12",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FixedPFInject", "fixedPFInject": {"priority": 1, "displacement": 0.9, "excitation": true, "duration": 60}}
+  },
+  {
+    "name": "default with a start",
+    "rule": "R04.FR.12",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FixedPFInject", "fixedPFInject": {"priority": 1, "displacement": 0.9, "excitation": true, "startTime": "2026-12-26T00:00:00Z"}}
+  },
+  {
+    "name": "control for a curve",
+    "rule": "R04.FR.16",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "VoltVar", "fixedPFInject": {"priority": 1, "displacement": 0.9, "excitation": true}}
+  },
+  {
+    "name": "control of another type",
+    "rule": "R04.FR.16",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FixedPFAbsorb", "fixedPFInject": {"priority": 1, "displacement": 0.9, "excitation": true}}
+  }
+]

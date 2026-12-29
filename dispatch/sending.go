@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"github.com/evcorehq/ocpp21j"
-	"github.com/evcorehq/ocpp21messages/setdercontrol"
 	"github.com/evcorehq/ocpp21messages/triggermessage"
 	types "github.com/evcorehq/ocpp21types"
 )
@@ -26,14 +25,9 @@ var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 // Rejected (B03.FR.03), and RequestStartTransaction and RequestStopTransaction
 // in status Pending (B02.FR.05).
 //
-// It refuses a SetDERControlRequest for EnterService or Gradients that is not
-// a default control, with [ErrInvalidCall]: these exist only as default
-// controls (R04.FR.14).
-//
-// It refuses a ClearChargingProfileRequest that does not say which profiles to
-// clear (K10.FR.02), or that names the purpose
-// ChargingStationExternalConstraints or LocalGeneration (K10.FR.06), with
-// [ErrInvalidCall].
+// It refuses a CALL that breaks a rule that the spec gives to the CSMS, with
+// [ErrInvalidCall]. The text of the error names the field and the ID of the
+// rule, such as K01.FR.03. The package documentation lists the rules.
 //
 // It checks the CALL before the registration status, so an invalid CALL to a
 // station in status Rejected returns [ErrInvalidCall].
@@ -49,7 +43,7 @@ func (d *Dispatcher) Sending(
 	identity ocpp21j.ChargingStationIdentity,
 	call ocpp21j.Call,
 ) error {
-	err := errors.Join(checkDERControl(call), checkClearChargingProfile(call))
+	err := checkCall(call)
 	if err != nil {
 		return err
 	}
@@ -76,33 +70,6 @@ func (d *Dispatcher) Sending(
 	return nil
 }
 
-// checkDERControl returns [ErrInvalidCall] for a SetDERControlRequest with
-// isDefault false and a controlType that exists only as a default control
-// (R04.FR.14).
-func checkDERControl(call ocpp21j.Call) error {
-	if call.Action() != ocpp21j.ActionSetDERControl {
-		return nil
-	}
-
-	request, err := ocpp21j.DecodeRequest[setdercontrol.Request](
-		call.Payload(),
-	)
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrInvalidCall, err)
-	}
-
-	defaultOnly := request.ControlType() ==
-		types.DERControlEnumTypeEnterService ||
-		request.ControlType() == types.DERControlEnumTypeGradients
-
-	if defaultOnly && !request.IsDefault() {
-		return fmt.Errorf("%w: isDefault: must be true for EnterService and "+
-			"Gradients (R04.FR.14)", ErrInvalidCall)
-	}
-
-	return nil
-}
-
 // askedFor returns the Action of the message that call asks for, and false
 // when it asks for none.
 func askedFor(call ocpp21j.Call) (ocpp21j.Action, bool) {
@@ -121,7 +88,7 @@ func askedFor(call ocpp21j.Call) (ocpp21j.Action, bool) {
 	}
 }
 
-// requested returns the Action of a MessageTriggerEnumType. The three
+// requested returns the Action of a MessageTriggerEnumType. The four
 // certificate triggers ask for a SignCertificateRequest. Every other value is
 // the name of its Action.
 func requested(message types.MessageTriggerEnumType) ocpp21j.Action {
@@ -129,6 +96,7 @@ func requested(message types.MessageTriggerEnumType) ocpp21j.Action {
 	switch message {
 	case types.MessageTriggerEnumTypeSignChargingStationCertificate,
 		types.MessageTriggerEnumTypeSignV2GCertificate,
+		types.MessageTriggerEnumTypeSignV2G20Certificate,
 		types.MessageTriggerEnumTypeSignCombinedCertificate:
 		return ocpp21j.ActionSignCertificate
 	default:

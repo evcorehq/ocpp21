@@ -1,0 +1,227 @@
+[
+  {
+    "name": "absolute",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "ChargingStationMaxProfile", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "curve",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "W", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "LocalFrequency", "v2xFreqWattCurve": [{"frequency": 49, "power": 1}, {"frequency": 51, "power": -1}], "v2xBaseline": 0}]}]}}
+  },
+  {
+    "name": "dynamic",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Dynamic", "dynUpdateInterval": 60, "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "external limits",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "ExternalLimits"}]}]}}
+  },
+  {
+    "name": "external setpoint",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "ExternalSetpoint", "limit": 1}]}]}}
+  },
+  {
+    "name": "for a transaction",
+    "rule": "",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "transactionId": "T1", "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "frequency, dynamic",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Dynamic", "stackLevel": 0, "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralFrequency", "setpoint": 1}]}]}}
+  },
+  {
+    "name": "idle",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "Idle", "evseSleep": true}]}]}}
+  },
+  {
+    "name": "load balancing",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "LocalLoadBalancing", "limit": 1}]}]}}
+  },
+  {
+    "name": "priority",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "PriorityCharging", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "recurring",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "recurrencyKind": "Daily", "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Recurring", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "setpoint",
+    "rule": "",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": -5, "dischargeLimit": -5.5}]}]}}
+  },
+  {
+    "name": "three phases",
+    "rule": "",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "transactionId": "T1", "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16, "limit_L2": 15, "limit_L3": 14}]}]}}
+  },
+  {
+    "name": "transactionId of another purpose",
+    "rule": "Datatypes 2.16",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "transactionId": "T1", "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "no transactionId",
+    "rule": "K01.FR.03",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "priority with setpoint",
+    "rule": "K01.FR.111",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "PriorityCharging", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1}]}]}}
+  },
+  {
+    "name": "sleep while charging",
+    "rule": "K01.FR.126",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16, "evseSleep": true}]}]}}
+  },
+  {
+    "name": "phases without a transaction",
+    "rule": "K01.FR.143",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16, "limit_L2": 15}]}]}}
+  },
+  {
+    "name": "second phase without the first",
+    "rule": "K01.FR.145",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "transactionId": "T1", "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1, "limit_L2": 15}]}]}}
+  },
+  {
+    "name": "TxProfile of the whole station",
+    "rule": "K01.FR.16",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "transactionId": "T1", "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "external constraints",
+    "rule": "K01.FR.22",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "ChargingStationExternalConstraints", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "first period later",
+    "rule": "K01.FR.31",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 10, "limit": 16}]}]}}
+  },
+  {
+    "name": "periods out of order",
+    "rule": "K01.FR.35",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}, {"startPeriod": 60, "limit": 8}, {"startPeriod": 30, "limit": 6}]}]}}
+  },
+  {
+    "name": "relative station limit",
+    "rule": "K01.FR.38",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "ChargingStationMaxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "absolute without start",
+    "rule": "K01.FR.40",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "relative with start",
+    "rule": "K01.FR.41",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "recurring without recurrencyKind",
+    "rule": "K01.FR.60",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Recurring", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "local generation",
+    "rule": "K01.FR.63",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "LocalGeneration", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "priority with duration",
+    "rule": "K01.FR.73",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "PriorityCharging", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "duration": 60, "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "station limit of one EVSE",
+    "rule": "K04.FR.03",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "ChargingStationMaxProfile", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "dynamic with two periods",
+    "rule": "K28.FR.01",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Dynamic", "stackLevel": 0, "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}, {"startPeriod": 30, "limit": 6}]}]}}
+  },
+  {
+    "name": "update of a profile that is not dynamic",
+    "rule": "K28.FR.04",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "dynUpdateInterval": 60, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "charging with a setpoint",
+    "rule": "Q 2.2",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "ChargingOnly", "limit": 1, "setpoint": 1}]}]}}
+  },
+  {
+    "name": "charging without a limit",
+    "rule": "Q 2.2",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "ChargingOnly", "numberPhases": 3}]}]}}
+  },
+  {
+    "name": "external limits with a setpoint",
+    "rule": "Q 2.2",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "ExternalLimits", "setpoint": 1}]}]}}
+  },
+  {
+    "name": "load balancing with a setpoint",
+    "rule": "Q 2.2",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "LocalLoadBalancing", "setpoint": 1}]}]}}
+  },
+  {
+    "name": "no setpoint",
+    "rule": "Q03.FR.02",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "limit": 1}]}]}}
+  },
+  {
+    "name": "frequency, relative",
+    "rule": "Q07.FR.02",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralFrequency", "setpoint": 1}]}]}}
+  },
+  {
+    "name": "frequency with a limit",
+    "rule": "Q07.FR.03",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Dynamic", "stackLevel": 0, "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralFrequency", "setpoint": 1, "limit": 2}]}]}}
+  },
+  {
+    "name": "a limit",
+    "rule": "Q08.FR.01",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "W", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "LocalFrequency", "v2xFreqWattCurve": [{"frequency": 49, "power": 1}, {"frequency": 51, "power": -1}], "v2xBaseline": 0, "limit": 1}]}]}}
+  },
+  {
+    "name": "no baseline",
+    "rule": "Q08.FR.02",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "W", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "LocalFrequency", "v2xFreqWattCurve": [{"frequency": 49, "power": 1}, {"frequency": 51, "power": -1}]}]}]}}
+  },
+  {
+    "name": "idle with a limit",
+    "rule": "Q10.FR.01",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "Idle", "limit": 0}]}]}}
+  },
+  {
+    "name": "setpoint above the limit",
+    "rule": "V2X.05",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 10, "limit": 9.5}]}]}}
+  },
+  {
+    "name": "setpoint below the limit",
+    "rule": "V2X.05",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": -750, "dischargeLimit": -500}]}]}}
+  },
+  {
+    "name": "discharge phases without a transaction",
+    "rule": "V2X.09",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1, "setpoint_L2": 1}]}]}}
+  }
+]

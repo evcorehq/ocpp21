@@ -2,6 +2,7 @@ package dispatch
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/evcorehq/ocpp21/decider"
@@ -69,7 +70,9 @@ func decisions() map[ocpp21j.Action]handler {
 		),
 		ocpp21j.ActionVatNumberValidation: question(
 			ocpp21j.ActionVatNumberValidation,
-			ask(decider.Decider.VatNumberValidation),
+			ask(fitting(
+				decider.Decider.VatNumberValidation, vatRules()...,
+			)),
 		),
 	}
 }
@@ -126,10 +129,43 @@ func askOr[Q ocpp21j.RequestPayload, R ocpp21j.ResponsePayload](
 	) (R, error) {
 		response, err := answer(ctx, dispatcher, identity, request)
 		if err != nil {
-			return fallback(request)
+			return fallBack(fallback, request, err)
 		}
 
 		return response, nil
+	}
+}
+
+// fallbackError is the fault of the CSMS next to a fallback, which the
+// Charging Station gets as its answer.
+type fallbackError struct{ fault error }
+
+// Error returns the text of the fault.
+func (f fallbackError) Error() string {
+	return f.fault.Error()
+}
+
+// Unwrap returns the fault.
+func (f fallbackError) Unwrap() error {
+	return f.fault
+}
+
+// fallBack returns the fallback for an answer that failed with err. It also
+// returns a [fallbackError], unless there is no Decider that could answer.
+//
+//nolint:ireturn // R is the response type of one Action.
+func fallBack[V any, R ocpp21j.ResponsePayload](
+	fallback func(value V) (R, error), value V, err error,
+) (R, error) {
+	response, failed := fallback(value)
+
+	switch {
+	case failed != nil:
+		return response, failed
+	case errors.Is(err, errNoDecider):
+		return response, nil
+	default:
+		return response, fallbackError{fault: err}
 	}
 }
 
@@ -160,19 +196,21 @@ func answerChainStatus(
 	identity ocpp21j.ChargingStationIdentity,
 	request getcertificatechainstatus.Request,
 ) (getcertificatechainstatus.Response, error) {
-	answer, err := ask(decider.Decider.GetCertificateChainStatus)(
-		ctx, dispatcher, identity, request,
-	)
-	if err == nil {
-		return answer, nil
-	}
+	return askOr(
+		fitting(
+			decider.Decider.GetCertificateChainStatus, chainRules()...,
+		),
+		func(
+			request getcertificatechainstatus.Request,
+		) (getcertificatechainstatus.Response, error) {
+			now, err := dispatcher.currentTime()
+			if err != nil {
+				return getcertificatechainstatus.Response{}, err
+			}
 
-	now, err := dispatcher.currentTime()
-	if err != nil {
-		return getcertificatechainstatus.Response{}, err
-	}
-
-	return noChainStatus(request, now)
+			return noChainStatus(request, now)
+		},
+	)(ctx, dispatcher, identity, request)
 }
 
 // noChainStatus answers that the CSMS could not get the status of any
