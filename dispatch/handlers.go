@@ -242,9 +242,11 @@ func handle[Q ocpp21j.RequestPayload, R ocpp21j.ResponsePayload](
 }
 
 // hasResponse reports whether an answer has a response, although the CSMS may
-// have failed: then the response is a fallback.
+// have failed: then the response is a fallback. The fault that the CSMS gave
+// can hold the fallbackError of another CALL, so only the outer error counts.
 func hasResponse(fault error) bool {
-	_, isFallback := errors.AsType[fallbackError](fault)
+	//nolint:errorlint // see above
+	_, isFallback := fault.(fallbackError)
 
 	return fault == nil || isFallback
 }

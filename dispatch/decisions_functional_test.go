@@ -3,6 +3,7 @@
 package dispatch_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/evcorehq/ocpp21/internal/testutil"
 	"github.com/evcorehq/ocpp21/memstore"
 	"github.com/evcorehq/ocpp21j"
+	"github.com/evcorehq/ocpp21messages/authorize"
 )
 
 // The parts of a NotifyEVChargingNeedsRequest around the fields of its
@@ -239,4 +241,39 @@ func TestDispatcher_HandleSendStoreFails(t *testing.T) {
 			t.Errorf("got %v, want the fault of the store", err)
 		}
 	}
+}
+
+// forwarding is a CSMS that accepts everything, but gives the fault of another
+// CALL with its answer to Authorize.
+type forwarding struct {
+	csms
+
+	fault error
+}
+
+func (f forwarding) Authorize(
+	ctx context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	request authorize.Request,
+) (authorize.Response, error) {
+	response, err := f.csms.Authorize(ctx, identity, request)
+
+	return response, errors.Join(err, f.fault)
+}
+
+// The fault next to the fallback of one CALL does not make the answer of
+// another CALL a fallback.
+func TestDispatcher_faultOfAnotherCall(t *testing.T) {
+	t.Parallel()
+
+	_, fault := newFixture(csms{}).handle(
+		t, ocpp21j.ActionSignCertificate, signRequest,
+	)
+	if fault == nil {
+		t.Fatal("no fault")
+	}
+
+	newFixture(forwarding{csms: accepting(), fault: fault}).expectFault(
+		t, ocpp21j.ActionAuthorize, authorizeRequest,
+	)
 }
