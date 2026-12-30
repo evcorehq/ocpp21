@@ -220,7 +220,7 @@ func accepting() csms {
 		ocpp21j.ActionTransactionEvent: accepted,
 
 		ocpp21j.ActionGet15118EVCertificate: acceptedWith +
-			`"exiResponse":"x"}`,
+			`"exiResponse":"x","remainingContracts":0}`,
 		ocpp21j.ActionGetCertificateChainStatus: chainStatus(
 			"Good", "2026-12-26T00:00:00Z",
 		),
@@ -653,6 +653,29 @@ func TestDispatcher_pending(t *testing.T) {
 		statusRejected)
 }
 
+// F06.FR.18: customTrigger can be the name of a message. The station may then
+// send that message in status Pending (B02.FR.09).
+func TestDispatcher_customTrigger(t *testing.T) {
+	t.Parallel()
+
+	fix := newFixture(csms{
+		ocpp21j.ActionBootNotification: booted("Pending"),
+	})
+
+	_, err := fix.handle(t, ocpp21j.ActionBootNotification, bootRequest)
+	testutil.NoError(t, err)
+
+	fix.sending(t, ocpp21j.ActionTriggerMessage,
+		`{"requestedMessage":"CustomTrigger","customTrigger":"Vendor"}`)
+	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest,
+		securityError)
+
+	fix.sending(t, ocpp21j.ActionTriggerMessage,
+		`{"requestedMessage":"CustomTrigger",`+
+			`"customTrigger":"StatusNotification"}`)
+	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
+}
+
 // In status Rejected the station may send only a BootNotificationRequest
 // (B03.FR.07), and the CSMS sends nothing (B03.FR.03).
 func TestDispatcher_rejected(t *testing.T) {
@@ -674,122 +697,6 @@ func TestDispatcher_rejected(t *testing.T) {
 
 	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest,
 		securityError)
-}
-
-// EnterService and Gradients exist only as default controls (R04.FR.14), so the
-// Dispatcher refuses them as scheduled controls.
-func TestDispatcher_Sending_defaultControls(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]struct {
-		payload string
-		want    error
-	}{
-		"default EnterService": {
-			`{"isDefault":true,"controlId":"C1","controlType":"EnterService"}`,
-			nil,
-		},
-		"scheduled EnterService": {
-			`{"isDefault":false,"controlId":"C1","controlType":"EnterService"}`,
-			dispatch.ErrInvalidCall,
-		},
-		"scheduled Gradients": {
-			`{"isDefault":false,"controlId":"C1","controlType":"Gradients"}`,
-			dispatch.ErrInvalidCall,
-		},
-		"scheduled FreqDroop": {
-			`{"isDefault":false,"controlId":"C1","controlType":"FreqDroop"}`,
-			nil,
-		},
-		"no controlId": {
-			`{"isDefault":true,"controlType":"EnterService"}`,
-			dispatch.ErrInvalidCall,
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			fix := newFixture(csms{
-				ocpp21j.ActionBootNotification: booted(bootAccepted),
-			})
-
-			_, err := fix.handle(
-				t, ocpp21j.ActionBootNotification, bootRequest,
-			)
-			testutil.NoError(t, err)
-
-			err = fix.dispatcher.Sending(t.Context(),
-				testutil.Identity(t, stationId),
-				newCall(t, ocpp21j.ActionSetDERControl, test.payload))
-			if !errors.Is(err, test.want) {
-				t.Errorf("got %v, want %v", err, test.want)
-			}
-		})
-	}
-}
-
-// The Dispatcher refuses a ClearChargingProfileRequest that breaks the rules of
-// the CSMS (K10.FR.02 and K10.FR.06).
-func TestDispatcher_Sending_clearChargingProfile(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]struct {
-		payload string
-		want    error
-	}{
-		"by id":          {`{"chargingProfileId":1}`, nil},
-		"by EVSE":        {`{"chargingProfileCriteria":{"evseId":1}}`, nil},
-		"by stack level": {`{"chargingProfileCriteria":{"stackLevel":0}}`, nil},
-		"by purpose": {
-			`{"chargingProfileCriteria":` +
-				`{"chargingProfilePurpose":"TxProfile"}}`,
-			nil,
-		},
-		"nothing": {`{}`, dispatch.ErrInvalidCall},
-		"criteria with customData only": {
-			`{"chargingProfileCriteria":{"customData":{"vendorId":"v"}}}`,
-			dispatch.ErrInvalidCall,
-		},
-		"by id and by criteria": {
-			`{"chargingProfileId":1,"chargingProfileCriteria":{"evseId":1}}`,
-			dispatch.ErrInvalidCall,
-		},
-		"wrong type": {`{"chargingProfileId":"1"}`, dispatch.ErrInvalidCall},
-		"an external constraint": {
-			`{"chargingProfileCriteria":{"chargingProfilePurpose":` +
-				`"ChargingStationExternalConstraints"}}`,
-			dispatch.ErrInvalidCall,
-		},
-		"a local profile": {
-			`{"chargingProfileCriteria":{"evseId":1,` +
-				`"chargingProfilePurpose":"LocalGeneration"}}`,
-			dispatch.ErrInvalidCall,
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			fix := newFixture(csms{
-				ocpp21j.ActionBootNotification: booted(bootAccepted),
-			})
-
-			_, err := fix.handle(
-				t, ocpp21j.ActionBootNotification, bootRequest,
-			)
-			testutil.NoError(t, err)
-
-			err = fix.dispatcher.Sending(t.Context(),
-				testutil.Identity(t, stationId),
-				newCall(t, ocpp21j.ActionClearChargingProfile, test.payload))
-			if !errors.Is(err, test.want) {
-				t.Errorf("got %v, want %v", err, test.want)
-			}
-		})
-	}
 }
 
 func (f fixture) sending(

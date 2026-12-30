@@ -8,7 +8,7 @@
 `ocpp21` is the CSMS side of OCPP 2.1 as an embeddable Go library.
 
 > **Status:** in development, before v1.0.0. The API can change in any
-> commit. Other repositories pin this module by commit until v1.0.0.
+> version, so pin the one that you use.
 > [CHANGELOG.md](CHANGELOG.md) lists each change.
 
 ## Overview

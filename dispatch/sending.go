@@ -82,18 +82,29 @@ func askedFor(call ocpp21j.Call) (ocpp21j.Action, bool) {
 			call.Payload(),
 		)
 
-		return requested(request.RequestedMessage()), err == nil
+		action := requested(request)
+
+		return action, err == nil && action.IsValid()
 	default:
 		return "", false
 	}
 }
 
-// requested returns the Action of a MessageTriggerEnumType. The four
-// certificate triggers ask for a SignCertificateRequest. Every other value is
-// the name of its Action.
-func requested(message types.MessageTriggerEnumType) ocpp21j.Action {
+// requested returns the Action of the message that the request asks for. The
+// four certificate triggers ask for a SignCertificateRequest. A custom trigger
+// can be the name of a message (F06.FR.18). Every other value of
+// requestedMessage is the name of its Action.
+func requested(request triggermessage.Request) ocpp21j.Action {
+	message, custom := request.RequestedMessage(), request.CustomTrigger()
+
 	//nolint:exhaustive // Every other value is an Action.
 	switch message {
+	case types.MessageTriggerEnumTypeCustomTrigger:
+		if custom == nil {
+			return ""
+		}
+
+		return ocpp21j.Action(custom.Value())
 	case types.MessageTriggerEnumTypeSignChargingStationCertificate,
 		types.MessageTriggerEnumTypeSignV2GCertificate,
 		types.MessageTriggerEnumTypeSignV2G20Certificate,

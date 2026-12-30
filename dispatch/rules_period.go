@@ -10,6 +10,7 @@ const (
 	modeIdle           = types.OperationModeEnumTypeIdle
 	modeChargingOnly   = types.OperationModeEnumTypeChargingOnly
 	modeCentral        = types.OperationModeEnumTypeCentralSetpoint
+	modeExternal       = types.OperationModeEnumTypeExternalSetpoint
 	modeExternalLimits = types.OperationModeEnumTypeExternalLimits
 	modeCentralFreq    = types.OperationModeEnumTypeCentralFrequency
 	modeLocalFreq      = types.OperationModeEnumTypeLocalFrequency
@@ -187,13 +188,11 @@ func modeRules() []rule[period] {
 		},
 		{
 			func(value period) bool {
-				mode := value.mode()
-
-				return (mode == modeExternalLimits || mode == modeLocalLoad) &&
-					hasSetpoint(value)
+				return hasOwnSetpoint(value.mode()) && hasSetpoint(value)
 			},
-			"operationMode: ExternalLimits and LocalLoadBalancing must have " +
-				"no setpoint and no setpointReactive (Q 2.2)",
+			"operationMode: ExternalSetpoint, ExternalLimits and " +
+				"LocalLoadBalancing must have no setpoint and no " +
+				"setpointReactive (Q 2.2)",
 		},
 		{
 			func(value period) bool {
@@ -240,7 +239,22 @@ func frequencyRules() []rule[period] {
 			"operationMode: CentralFrequency must have no limit and no " +
 				"dischargeLimit (Q07.FR.03)",
 		},
+		{
+			func(value period) bool {
+				return value.mode() == modeCentralFreq &&
+					value.setpointReactive().any()
+			},
+			"operationMode: CentralFrequency must have no setpointReactive " +
+				"(Q 2.2)",
+		},
 	}
+}
+
+// hasOwnSetpoint reports whether the setpoint of the mode does not come from a
+// charging profile.
+func hasOwnSetpoint(mode types.OperationModeEnumType) bool {
+	return mode == modeExternal || mode == modeExternalLimits ||
+		mode == modeLocalLoad
 }
 
 // hasSetpoint reports whether the period has a setpoint, active or reactive.

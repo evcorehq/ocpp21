@@ -9,6 +9,7 @@ import (
 	"github.com/evcorehq/ocpp21/decider"
 	"github.com/evcorehq/ocpp21j"
 	"github.com/evcorehq/ocpp21messages/authorize"
+	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
 	"github.com/evcorehq/ocpp21messages/getcertificatechainstatus"
 	"github.com/evcorehq/ocpp21messages/transactionevent"
 	"github.com/evcorehq/ocpp21messages/vatnumbervalidation"
@@ -237,6 +238,26 @@ func vatRules() []rule[vatAnswer] {
 			"evseId: must be the one of the request (C18.FR.10)",
 		},
 	}
+}
+
+// contractAnswer is a Get15118EVCertificateRequest with its answer.
+type contractAnswer = answered[
+	get15118evcertificate.Request, get15118evcertificate.Response,
+]
+
+// contractRules are the rules for the answer to a Get15118EVCertificateRequest.
+// Only an EV with ISO 15118-20 asks for a number of contracts.
+func contractRules() []rule[contractAnswer] {
+	return []rule[contractAnswer]{{
+		func(done contractAnswer) bool {
+			return done.request.MaximumContractCertificateChains() != nil &&
+				done.response.RemainingContracts() == nil &&
+				done.response.Status() ==
+					types.Iso15118EVCertificateStatusEnumTypeAccepted
+		},
+		"remainingContracts: must be there for a request with " +
+			"maximumContractCertificateChains (M01.FR.04)",
+	}}
 }
 
 // chainAnswer is a GetCertificateChainStatusRequest with its answer.

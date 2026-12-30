@@ -1,6 +1,8 @@
 package dispatch
 
 import (
+	"slices"
+
 	"github.com/evcorehq/ocpp21messages/setdercontrol"
 	types "github.com/evcorehq/ocpp21types"
 )
@@ -39,7 +41,80 @@ func controlRules() []rule[setdercontrol.Request] {
 			"limitMaxDischarge.pctMaxDischargePower: must be there " +
 				"(errata 2026-09, item 2.28)",
 		},
+		{
+			func(request setdercontrol.Request) bool {
+				return request.ControlType() ==
+					types.DERControlEnumTypePowerMonitoringMustTrip
+			},
+			"controlType: must not be PowerMonitoringMustTrip, which exists " +
+				"only as part of LimitMaxDischarge (errata 2026-09, item 2.30)",
+		},
+		{
+			func(request setdercontrol.Request) bool {
+				units, isCurve := curveUnits()[request.ControlType()]
+
+				return isCurve && !hasUnit(request.Curve(), units)
+			},
+			"curve: must be there with a yUnit that fits the controlType " +
+				"(R04.FR.50 to R04.FR.55)",
+		},
+		{
+			func(request setdercontrol.Request) bool {
+				return request.ControlType() ==
+					types.DERControlEnumTypeLimitMaxDischarge &&
+					!isDischargeLimit(request.LimitMaxDischarge())
+			},
+			"limitMaxDischarge: must be there, and yUnit of its " +
+				"powerMonitoringMustTrip must be Not_Applicable (R04.FR.56)",
+		},
 	}
+}
+
+// curveUnits returns the units that the curve of a controlType can have on its
+// y-axis (R04.FR.50 to R04.FR.55).
+func curveUnits() map[types.DERControlEnumType][]types.DERUnitEnumType {
+	active := []types.DERUnitEnumType{
+		types.DERUnitEnumTypePctMaxW, types.DERUnitEnumTypePctWAvail,
+	}
+	reactive := []types.DERUnitEnumType{
+		types.DERUnitEnumTypePctMaxVar, types.DERUnitEnumTypePctVarAvail,
+	}
+	noUnit := []types.DERUnitEnumType{types.DERUnitEnumTypeNotApplicable}
+
+	return map[types.DERControlEnumType][]types.DERUnitEnumType{
+		types.DERControlEnumTypeFreqWatt:   active,
+		types.DERControlEnumTypeVoltWatt:   active,
+		types.DERControlEnumTypeVoltVar:    reactive,
+		types.DERControlEnumTypeWattVar:    reactive,
+		types.DERControlEnumTypeWattPF:     noUnit,
+		types.DERControlEnumTypeHFMustTrip: noUnit,
+		types.DERControlEnumTypeHFMayTrip:  noUnit,
+		types.DERControlEnumTypeHVMustTrip: noUnit,
+		types.DERControlEnumTypeHVMomCess:  noUnit,
+		types.DERControlEnumTypeHVMayTrip:  noUnit,
+		types.DERControlEnumTypeLFMustTrip: noUnit,
+		types.DERControlEnumTypeLVMustTrip: noUnit,
+		types.DERControlEnumTypeLVMomCess:  noUnit,
+		types.DERControlEnumTypeLVMayTrip:  noUnit,
+	}
+}
+
+// hasUnit reports whether the curve is there with one of the units.
+func hasUnit(curve *types.DERCurveType, units []types.DERUnitEnumType) bool {
+	return curve != nil && slices.Contains(units, curve.YUnit())
+}
+
+// isDischargeLimit reports whether the limit is there, and its curve has no
+// unit.
+func isDischargeLimit(limit *types.LimitMaxDischargeType) bool {
+	if limit == nil {
+		return false
+	}
+
+	curve := limit.PowerMonitoringMustTrip()
+
+	return curve == nil ||
+		curve.YUnit() == types.DERUnitEnumTypeNotApplicable
 }
 
 // timed is a DER control that can have a start and a duration.

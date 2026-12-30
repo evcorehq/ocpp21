@@ -28,25 +28,27 @@
 // CSMS, where the request alone shows that it breaks them. It then returns
 // [ErrInvalidCall] with the field and the ID of the rule:
 //
+//   - AdjustPeriodicEventStream: N14.FR.01.
 //   - ClearChargingProfile: K10.FR.02 and K10.FR.06.
 //   - CustomerInformation: N09.FR.04, N09.FR.09 and N10.FR.08.
 //   - GetChargingProfiles: K09.FR.03.
 //   - GetLog: N01.FR.27 and N01.FR.28, for an upload over HTTP.
 //   - RequestStartTransaction: F01.FR.11 and F02.FR.19, and the rules of
 //     SetChargingProfile for its charging profile.
-//   - SendLocalList: D01.FR.18, and the idTokenInfo that a Full update needs
-//     (Datatypes, section 2.7).
+//   - SendLocalList: D01.FR.18.
 //   - SetChargingProfile: K01.FR.03, 16, 22, 31, 35, 38, 40, 41, 60, 63, 73,
 //     111, 122, 126, 143 and 145, K04.FR.03, K28.FR.01 and K28.FR.04. For
 //     bidirectional charging also Q03.FR.02, Q07.FR.02, Q07.FR.03, Q08.FR.01,
 //     Q08.FR.02, Q10.FR.01 and the limits per operation mode of section Q 2.2
 //     (V2X.05, V2X.07 and V2X.09). Only a TxProfile has a transactionId
 //     (Datatypes, section 2.17).
-//   - SetDERControl: R04.FR.12, R04.FR.14 and R04.FR.16. The spec treats
-//     pctMaxDischargePower as required (errata 2026-09, item 2.28).
+//   - SetDERControl: R04.FR.12, 14, 16 and 50 to 56. The spec treats
+//     pctMaxDischargePower as required (errata 2026-09, item 2.28), and
+//     controlType must not be PowerMonitoringMustTrip (item 2.30).
 //   - SetVariableMonitoring: N11.FR.09.
 //   - SetVariables: B05.FR.13.
-//   - TriggerMessage: F06.FR.13.
+//   - TriggerMessage: F06.FR.13 and F06.FR.20.
+//   - UpdateDynamicSchedule: V2X.07.
 //
 // A rule that depends on the state of the station, such as the number of
 // phases or the values of its variables, is the work of the CSMS.
@@ -59,8 +61,12 @@
 //     and idTokenInfo.status must go together (C07.FR.13 to C07.FR.17). Status
 //     NotAtThisLocation has no evseId (C01.FR.22). A tariff has no validFrom
 //     (I08.FR.09).
+//   - Get15118EVCertificate: status Accepted needs remainingContracts for a
+//     request with maximumContractCertificateChains (M01.FR.04).
 //   - GetCertificateChainStatus: one entry for each certificate of the request,
 //     with its certificateHashData and source (M07.FR.08).
+//   - PullDynamicScheduleUpdate: status Accepted needs a limit or a setpoint
+//     (K28.FR.07), and a value of L2 or L3 needs the one of L1 (V2X.07).
 //   - TransactionEvent: a request with an idToken needs an idTokenInfo
 //     (E01.FR.12), with status Accepted for type NoAuthorization (C02.FR.02).
 //   - VatNumberValidation: the vatNumber and the evseId of the request

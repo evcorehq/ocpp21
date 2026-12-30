@@ -1,0 +1,75 @@
+[
+  {
+    "name": "ISO 15118-2",
+    "rule": "",
+    "request": {
+      "iso15118SchemaVersion": "urn:iso:15118:2:2013:MsgDef",
+      "action": "Install",
+      "exiRequest": "AA=="
+    },
+    "answer": {
+      "status": "Accepted",
+      "exiResponse": "AA=="
+    },
+    "reply": {
+      "status": "Accepted",
+      "exiResponse": "AA=="
+    }
+  },
+  {
+    "name": "number of contracts",
+    "rule": "",
+    "request": {
+      "iso15118SchemaVersion": "urn:iso:15118:2:2013:MsgDef",
+      "action": "Install",
+      "exiRequest": "AA==",
+      "maximumContractCertificateChains": 2
+    },
+    "answer": {
+      "status": "Accepted",
+      "exiResponse": "AA==",
+      "remainingContracts": 0
+    },
+    "reply": {
+      "status": "Accepted",
+      "exiResponse": "AA==",
+      "remainingContracts": 0
+    }
+  },
+  {
+    "name": "refused",
+    "rule": "",
+    "request": {
+      "iso15118SchemaVersion": "urn:iso:15118:2:2013:MsgDef",
+      "action": "Install",
+      "exiRequest": "AA==",
+      "maximumContractCertificateChains": 2
+    },
+    "answer": {
+      "status": "Failed",
+      "exiResponse": ""
+    },
+    "reply": {
+      "status": "Failed",
+      "exiResponse": ""
+    }
+  },
+  {
+    "name": "no number of contracts",
+    "rule": "M01.FR.04",
+    "request": {
+      "iso15118SchemaVersion": "urn:iso:15118:2:2013:MsgDef",
+      "action": "Install",
+      "exiRequest": "AA==",
+      "maximumContractCertificateChains": 2
+    },
+    "answer": {
+      "status": "Accepted",
+      "exiResponse": "AA=="
+    },
+    "reply": {
+      "status": "Failed",
+      "exiResponse": ""
+    }
+  }
+]

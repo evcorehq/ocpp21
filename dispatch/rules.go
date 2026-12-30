@@ -78,16 +78,18 @@ func checkCall(call ocpp21j.Call) error {
 // callChecks returns the check of each Action that has a rule for the CSMS.
 func callChecks() map[ocpp21j.Action]callCheck {
 	return map[ocpp21j.Action]callCheck{
-		ocpp21j.ActionClearChargingProfile:    obeys(clearingRules()...),
-		ocpp21j.ActionCustomerInformation:     obeys(customerRules()...),
-		ocpp21j.ActionGetChargingProfiles:     obeys(profileQueryRules()...),
-		ocpp21j.ActionGetLog:                  obeys(uploadRules()...),
-		ocpp21j.ActionRequestStartTransaction: checked(checkStart),
-		ocpp21j.ActionSendLocalList:           obeys(localListRules()...),
-		ocpp21j.ActionSetChargingProfile:      checked(checkSetProfile),
-		ocpp21j.ActionSetDERControl:           obeys(controlRules()...),
-		ocpp21j.ActionSetVariableMonitoring:   obeys(streamRules()...),
-		ocpp21j.ActionSetVariables:            obeys(variableRules()...),
-		ocpp21j.ActionTriggerMessage:          obeys(triggerRules()...),
+		ocpp21j.ActionAdjustPeriodicEventStream: obeys(streamRateRules()...),
+		ocpp21j.ActionClearChargingProfile:      obeys(clearingRules()...),
+		ocpp21j.ActionCustomerInformation:       obeys(customerRules()...),
+		ocpp21j.ActionGetChargingProfiles:       obeys(profileQueryRules()...),
+		ocpp21j.ActionGetLog:                    obeys(uploadRules()...),
+		ocpp21j.ActionRequestStartTransaction:   checked(checkStart),
+		ocpp21j.ActionSendLocalList:             obeys(localListRules()...),
+		ocpp21j.ActionSetChargingProfile:        checked(checkSetProfile),
+		ocpp21j.ActionSetDERControl:             obeys(controlRules()...),
+		ocpp21j.ActionSetVariableMonitoring:     obeys(streamRules()...),
+		ocpp21j.ActionSetVariables:              obeys(variableRules()...),
+		ocpp21j.ActionTriggerMessage:            obeys(triggerRules()...),
+		ocpp21j.ActionUpdateDynamicSchedule:     obeys(updateRules()...),
 	}
 }

@@ -37,7 +37,9 @@ func decisions() map[ocpp21j.Action]handler {
 	return map[ocpp21j.Action]handler{
 		ocpp21j.ActionGet15118EVCertificate: question(
 			ocpp21j.ActionGet15118EVCertificate,
-			askOr(decider.Decider.Get15118EVCertificate, noContract),
+			askOr(fitting(
+				decider.Decider.Get15118EVCertificate, contractRules()...,
+			), noContract),
 		),
 		ocpp21j.ActionGetCertificateChainStatus: question(
 			ocpp21j.ActionGetCertificateChainStatus, answerChainStatus,
@@ -64,9 +66,10 @@ func decisions() map[ocpp21j.Action]handler {
 		),
 		ocpp21j.ActionPullDynamicScheduleUpdate: question(
 			ocpp21j.ActionPullDynamicScheduleUpdate,
-			askOr(
-				decider.Decider.PullDynamicScheduleUpdate, noScheduleUpdate,
-			),
+			askOr(fitting(
+				decider.Decider.PullDynamicScheduleUpdate,
+				updateAnswerRules()...,
+			), noScheduleUpdate),
 		),
 		ocpp21j.ActionVatNumberValidation: question(
 			ocpp21j.ActionVatNumberValidation,
