@@ -122,7 +122,8 @@ func (d *Dispatcher) HandleCall(
 		return internalError(call.MessageId(), err)
 	}
 
-	if !station.MaySend(call.Action()) {
+	message, _ := messageOf(call)
+	if !station.MaySend(message) {
 		return refuseStation(call.MessageId())
 	}
 

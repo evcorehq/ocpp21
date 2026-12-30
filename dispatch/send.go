@@ -35,7 +35,7 @@ func (d *Dispatcher) HandleSend(
 
 	action := message.Action()
 	if action != ocpp21j.ActionNotifyPeriodicEventStream ||
-		!station.MaySend(action) {
+		!station.MaySend(everyMessage(action)) {
 		return fmt.Errorf("%w: %s", ErrSendRefused, action)
 	}
 

@@ -11,10 +11,10 @@ with the section names of Conventional Changelog. The project follows
 ### Features
 
 - `dispatch.CheckAnswer` finds an answer that does not belong to its request: a
-  SetVariables, GetVariables, SetVariableMonitoring or ClearVariableMonitoring
-  response with too few or too many results, or with results for other variables
-  (B05.FR.01 to B05.FR.03, B06.FR.01 to B06.FR.03, N04.FR.01, N04.FR.02,
-  N06.FR.05).
+  SetVariables, GetVariables or SetVariableMonitoring response with too few or
+  too many results, or with results for other variables (B05.FR.01 to B05.FR.03,
+  B06.FR.01 to B06.FR.03, N04.FR.01, N04.FR.02), and a ClearVariableMonitoring
+  response without a result for each id (N06.FR.05).
 
 ### Bug Fixes
 
@@ -42,6 +42,9 @@ with the section names of Conventional Changelog. The project follows
   the message without end. Call the new `Dispatcher.Answered` with each answer
   of the station. `ChargingStation.Triggered` returns the new type
   `Instruction`, and a store must keep all of its fields.
+- **BREAKING:** `ChargingStation.MaySend` takes the new type `Message`. A
+  trigger for one connector does not let the station send the message of another
+  one, and a report needs the `requestId` of the CSMS.
 - A message that was triggered stays allowed when the station boots again and
   gets the status Pending again. Before, the rest of a report got SecurityError.
 

@@ -12,23 +12,54 @@ const (
 	// CSMS has one CALL in flight, so only instructions that got no
 	// answer add up.
 	maxInstructions = 64
-	// one is the length of one instruction in a slice, and noIndex what
-	// slices.IndexFunc returns when it finds none.
+	// first is the index of the oldest instruction, one the length of one
+	// instruction in a slice, and noIndex what slices.IndexFunc returns when it
+	// finds none.
+	first   = 0
 	one     = 1
 	noIndex = -1
 )
+
+// Message is what decides whether a pending Charging Station may send a
+// message. A field is nil when the message does not name it. In an
+// [Instruction], nil stands for every value.
+type Message struct {
+	// Action is the Action of the message.
+	Action ocpp21j.Action `json:"action"`
+	// RequestId is the requestId of a NotifyReportRequest.
+	RequestId *int32 `json:"requestId,omitempty"`
+	// EvseId is the EVSE that the message is about.
+	EvseId *int32 `json:"evseId,omitempty"`
+	// ConnectorId is the connector of that EVSE.
+	ConnectorId *int32 `json:"connectorId,omitempty"`
+}
+
+// covers reports whether an instruction for m lets the Charging Station send
+// the other message.
+func (m Message) covers(other Message) bool {
+	return m.Action == other.Action &&
+		fits(m.RequestId, other.RequestId) &&
+		fits(m.EvseId, other.EvseId) &&
+		fits(m.ConnectorId, other.ConnectorId)
+}
+
+// fits reports whether the value of a message is the one that the instruction
+// names. A message that names none, such as a TransactionEventRequest without
+// an evse, fits too.
+func fits(asked, got *int32) bool {
+	return asked == nil || got == nil || *asked == *got
+}
 
 // Instruction is a message that the CSMS told the Charging Station to send
 // while its registration status is Pending (B02.FR.02). A ChargingStation
 // keeps it from the CALL of the CSMS until the Charging Station sent the
 // message. A store can keep it as JSON.
 type Instruction struct {
+	// Message is the message that the CALL asks for.
+	Message
+
 	// MessageId is the message ID of the CALL that asks for the message.
 	MessageId string `json:"messageId"`
-	// Action is the Action of the message.
-	Action ocpp21j.Action `json:"action"`
-	// RequestId is the requestId of the report, for a NotifyReportRequest.
-	RequestId int32 `json:"requestId"`
 	// Once is true when the CALL asks for one message, such as a Heartbeat.
 	// It is false when it can ask for more, such as the MeterValues of every
 	// EVSE.
@@ -41,16 +72,31 @@ type Instruction struct {
 // Trigger returns the Charging Station after the CSMS told it to send a
 // message. It matters only while the registration status is Pending; otherwise
 // Trigger returns c unchanged. The Charging Station may send the message once
-// it accepted the instruction: see [ChargingStation.Accept].
+// it accepted the instruction: see [ChargingStation.Accept]. An instruction
+// that got no answer ends when another CALL has its message ID, for example on
+// a new connection.
 func (c ChargingStation) Trigger(instruction Instruction) ChargingStation {
 	if c.registration != types.RegistrationStatusEnumTypePending {
 		return c
 	}
 
-	kept := append(slices.Clone(c.triggered), instruction)
-	c.triggered = kept[max(len(kept), maxInstructions)-maxInstructions:]
+	kept := append(slices.DeleteFunc(
+		slices.Clone(c.triggered), awaits(instruction.MessageId),
+	), instruction)
+	if len(kept) > maxInstructions {
+		// What the station accepted goes last.
+		oldest := max(slices.IndexFunc(kept, isUnanswered), first)
+		kept = slices.Delete(kept, oldest, oldest+one)
+	}
+
+	c.triggered = kept
 
 	return c
+}
+
+// isUnanswered reports whether an instruction has no answer yet.
+func isUnanswered(kept Instruction) bool {
+	return !kept.Accepted
 }
 
 // Triggered returns the instructions that the Charging Station has not
@@ -80,20 +126,15 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 	return c.without(awaits(messageId))
 }
 
-// Sent returns the Charging Station after it sent the message with the Action,
-// and whether that changed it. It ends the oldest instruction for one such
-// message that the Charging Station accepted. For the last NotifyReportRequest
-// of a report, requestId names the report. For any other message it is not
-// used.
-func (c ChargingStation) Sent(
-	action ocpp21j.Action,
-	requestId int32,
-) (ChargingStation, bool) {
+// Sent returns the Charging Station after it sent the message, and whether that
+// changed it. It ends the oldest instruction for one such message that the
+// Charging Station accepted. Call it for a NotifyReportRequest only with the
+// last part of the report.
+func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 	return c.without(func(kept Instruction) bool {
-		ends := kept.Once || action == ocpp21j.ActionNotifyReport &&
-			kept.RequestId == requestId
+		ends := kept.Once || message.Action == ocpp21j.ActionNotifyReport
 
-		return kept.Accepted && kept.Action == action && ends
+		return kept.Accepted && ends && kept.covers(message)
 	})
 }
 
@@ -123,9 +164,9 @@ func awaits(messageId string) func(Instruction) bool {
 }
 
 // instructed reports whether the Charging Station accepted an instruction to
-// send a message with the Action.
-func (c ChargingStation) instructed(action ocpp21j.Action) bool {
+// send the message.
+func (c ChargingStation) instructed(message Message) bool {
 	return slices.ContainsFunc(c.triggered, func(kept Instruction) bool {
-		return kept.Accepted && kept.Action == action
+		return kept.Accepted && kept.covers(message)
 	})
 }
