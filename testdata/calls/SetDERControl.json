@@ -38,5 +38,190 @@
     "name": "limit of the discharge power without its value",
     "rule": "errata 2026-09, item 2.28",
     "payload": {"controlId": "C1", "isDefault": true, "controlType": "LimitMaxDischarge", "limitMaxDischarge": {"priority": 1}}
+  },
+  {
+    "name": "FreqWatt",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FreqWatt", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "FreqWatt with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FreqWatt", "curve": {"priority": 1, "yUnit": "PctMaxVar", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "HFMustTrip",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "HFMustTrip", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "HFMustTrip with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "HFMustTrip", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "HFMayTrip",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "HFMayTrip", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "HFMayTrip with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "HFMayTrip", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "HVMustTrip",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "HVMustTrip", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "HVMustTrip with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "HVMustTrip", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "HVMomCess",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "HVMomCess", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "HVMomCess with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "HVMomCess", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "HVMayTrip",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "HVMayTrip", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "HVMayTrip with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "HVMayTrip", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "LFMustTrip",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LFMustTrip", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "LFMustTrip with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LFMustTrip", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "LVMustTrip",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LVMustTrip", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "LVMustTrip with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LVMustTrip", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "LVMomCess",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LVMomCess", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "LVMomCess with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LVMomCess", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "LVMayTrip",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LVMayTrip", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "LVMayTrip with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LVMayTrip", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "VoltVar",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "VoltVar", "curve": {"priority": 1, "yUnit": "PctVarAvail", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "VoltVar with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "VoltVar", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "VoltWatt",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "VoltWatt", "curve": {"priority": 1, "yUnit": "PctWAvail", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "VoltWatt with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "VoltWatt", "curve": {"priority": 1, "yUnit": "PctVarAvail", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "WattPF",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "WattPF", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "WattPF with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "WattPF", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "WattVar",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "WattVar", "curve": {"priority": 1, "yUnit": "PctMaxVar", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "WattVar with another unit",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "WattVar", "curve": {"priority": 1, "yUnit": "PctEffectiveV", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "VoltVar without its curve",
+    "rule": "R04.FR.50",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "VoltVar"}
+  },
+  {
+    "name": "PowerMonitoringMustTrip",
+    "rule": "errata 2026-09, item 2.30",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "PowerMonitoringMustTrip", "curve": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}
+  },
+  {
+    "name": "LimitMaxDischarge without its field",
+    "rule": "R04.FR.56",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LimitMaxDischarge"}
+  },
+  {
+    "name": "LimitMaxDischarge with a curve",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LimitMaxDischarge", "limitMaxDischarge": {"priority": 1, "pctMaxDischargePower": 50, "powerMonitoringMustTrip": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}]}}}
+  },
+  {
+    "name": "LimitMaxDischarge with a curve in another unit",
+    "rule": "R04.FR.56",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LimitMaxDischarge", "limitMaxDischarge": {"priority": 1, "pctMaxDischargePower": 50, "powerMonitoringMustTrip": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}}
+  },
+  {
+    "name": "default EnterService",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "EnterService"}
+  },
+  {
+    "name": "scheduled EnterService",
+    "rule": "R04.FR.14",
+    "payload": {"controlId": "C1", "isDefault": false, "controlType": "EnterService"}
+  },
+  {
+    "name": "scheduled Gradients",
+    "rule": "R04.FR.14",
+    "payload": {"controlId": "C1", "isDefault": false, "controlType": "Gradients"}
+  },
+  {
+    "name": "scheduled FreqDroop",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": false, "controlType": "FreqDroop"}
   }
 ]

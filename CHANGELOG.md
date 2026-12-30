@@ -8,6 +8,35 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### BREAKING CHANGES
+
+- `credentials.Store` knows the `configurationSlot` of a network profile:
+  `ProposeBasicAuthPassword` and `ProposeSecurityProfile` take a `slot`, and
+  `DiscardBasicAuthPassword` and `DiscardSecurityProfile` are new. A store keeps
+  one password for each slot, next to the one of SecurityCtrlr (B09.FR.16,
+  B09.FR.18, B09.FR.27).
+
+### Bug Fixes
+
+- The password and the security profile that SetVariables sets on the Component
+  NetworkConfiguration are checked and given to the `credentials.Store`
+  (B09.FR.14).
+- `Dispatcher.Sending` refuses an AdjustPeriodicEventStreamRequest without a
+  rate (N14.FR.01), an UpdateDynamicScheduleRequest with a value of L2 or L3
+  only (V2X.07), and a TriggerMessageRequest with CustomTrigger without a name
+  (F06.FR.20).
+- `Dispatcher.Sending` refuses a SetDERControlRequest for
+  PowerMonitoringMustTrip (errata 2026-09, item 2.30), without the curve or the
+  limitMaxDischarge of its controlType, or with a wrong yUnit (R04.FR.50 to
+  R04.FR.56).
+- `Dispatcher.Sending` refuses a setpoint for ExternalSetpoint and a
+  setpointReactive for CentralFrequency (section Q 2.2).
+- A station in status Pending can send the message that a custom trigger names
+  (F06.FR.18).
+- An accepted PullDynamicScheduleUpdate needs a limit or a setpoint (K28.FR.07),
+  and an accepted Get15118EVCertificate needs remainingContracts when the EV
+  asks for a number of contracts (M01.FR.04).
+
 ### Build System
 
 - CI shows the last diagnostic of a tool also when its output has no line break

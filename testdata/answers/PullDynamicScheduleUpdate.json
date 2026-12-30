@@ -1,0 +1,102 @@
+[
+  {
+    "name": "limits",
+    "rule": "",
+    "request": {
+      "chargingProfileId": 1
+    },
+    "answer": {
+      "status": "Accepted",
+      "scheduleUpdate": {
+        "limit": 5,
+        "limit_L2": 4
+      }
+    },
+    "reply": {
+      "status": "Accepted",
+      "scheduleUpdate": {
+        "limit": 5,
+        "limit_L2": 4
+      }
+    }
+  },
+  {
+    "name": "one setpoint",
+    "rule": "",
+    "request": {
+      "chargingProfileId": 1
+    },
+    "answer": {
+      "status": "Accepted",
+      "scheduleUpdate": {
+        "setpoint": 5
+      }
+    },
+    "reply": {
+      "status": "Accepted",
+      "scheduleUpdate": {
+        "setpoint": 5
+      }
+    }
+  },
+  {
+    "name": "no data",
+    "rule": "",
+    "request": {
+      "chargingProfileId": 1
+    },
+    "answer": {
+      "status": "Rejected"
+    },
+    "reply": {
+      "status": "Rejected"
+    }
+  },
+  {
+    "name": "accepted without an update",
+    "rule": "K28.FR.07",
+    "request": {
+      "chargingProfileId": 1
+    },
+    "answer": {
+      "status": "Accepted"
+    },
+    "reply": {
+      "status": "Rejected"
+    }
+  },
+  {
+    "name": "accepted with customData only",
+    "rule": "K28.FR.07",
+    "request": {
+      "chargingProfileId": 1
+    },
+    "answer": {
+      "status": "Accepted",
+      "scheduleUpdate": {
+        "customData": {
+          "vendorId": "v"
+        }
+      }
+    },
+    "reply": {
+      "status": "Rejected"
+    }
+  },
+  {
+    "name": "limit of L2 only",
+    "rule": "V2X.07",
+    "request": {
+      "chargingProfileId": 1
+    },
+    "answer": {
+      "status": "Accepted",
+      "scheduleUpdate": {
+        "limit_L2": 5
+      }
+    },
+    "reply": {
+      "status": "Rejected"
+    }
+  }
+]

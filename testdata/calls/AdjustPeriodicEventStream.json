@@ -1,0 +1,17 @@
+[
+  {
+    "name": "new interval",
+    "rule": "",
+    "payload": {"id": 1, "params": {"interval": 10}}
+  },
+  {
+    "name": "new number of values",
+    "rule": "",
+    "payload": {"id": 1, "params": {"values": 5}}
+  },
+  {
+    "name": "no params",
+    "rule": "N14.FR.01",
+    "payload": {"id": 1, "params": {}}
+  }
+]

@@ -31,7 +31,9 @@ func TestDispatcher_answerRules(t *testing.T) {
 
 	for _, action := range []ocpp21j.Action{
 		ocpp21j.ActionAuthorize,
+		ocpp21j.ActionGet15118EVCertificate,
 		ocpp21j.ActionGetCertificateChainStatus,
+		ocpp21j.ActionPullDynamicScheduleUpdate,
 		ocpp21j.ActionTransactionEvent,
 		ocpp21j.ActionVatNumberValidation,
 	} {

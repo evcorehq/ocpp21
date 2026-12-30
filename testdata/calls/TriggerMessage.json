@@ -18,5 +18,15 @@
     "name": "no connector",
     "rule": "F06.FR.13",
     "payload": {"requestedMessage": "StatusNotification", "evse": {"id": 1}}
+  },
+  {
+    "name": "custom trigger",
+    "rule": "",
+    "payload": {"requestedMessage": "CustomTrigger", "customTrigger": "Vendor"}
+  },
+  {
+    "name": "custom trigger without its name",
+    "rule": "F06.FR.20",
+    "payload": {"requestedMessage": "CustomTrigger"}
   }
 ]

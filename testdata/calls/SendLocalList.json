@@ -18,10 +18,5 @@
     "name": "version 0",
     "rule": "D01.FR.18",
     "payload": {"versionNumber": 0, "updateType": "Full"}
-  },
-  {
-    "name": "full without info",
-    "rule": "Datatypes 2.7",
-    "payload": {"versionNumber": 1, "updateType": "Full", "localAuthorizationList": [{"idToken": {"idToken": "A", "type": "Central"}}]}
   }
 ]

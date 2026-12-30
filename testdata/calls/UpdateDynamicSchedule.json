@@ -1,0 +1,32 @@
+[
+  {
+    "name": "one limit",
+    "rule": "",
+    "payload": {"chargingProfileId": 1, "scheduleUpdate": {"limit": 5}}
+  },
+  {
+    "name": "three phases",
+    "rule": "",
+    "payload": {"chargingProfileId": 1, "scheduleUpdate": {"limit": 5, "limit_L2": 4, "limit_L3": 3}}
+  },
+  {
+    "name": "limit of L2 only",
+    "rule": "V2X.07",
+    "payload": {"chargingProfileId": 1, "scheduleUpdate": {"limit_L2": 5}}
+  },
+  {
+    "name": "dischargeLimit of L3 only",
+    "rule": "V2X.07",
+    "payload": {"chargingProfileId": 1, "scheduleUpdate": {"dischargeLimit_L3": -5}}
+  },
+  {
+    "name": "setpoint of L2 only",
+    "rule": "V2X.07",
+    "payload": {"chargingProfileId": 1, "scheduleUpdate": {"setpoint_L2": 5}}
+  },
+  {
+    "name": "setpointReactive of L3 only",
+    "rule": "V2X.07",
+    "payload": {"chargingProfileId": 1, "scheduleUpdate": {"setpointReactive_L3": 5}}
+  }
+]

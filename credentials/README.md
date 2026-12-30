@@ -12,13 +12,18 @@ The CSMS sets the password with SetVariables, on the Variable BasicAuthPassword
 of the Component SecurityCtrlr. It sets a higher security profile with
 SetNetworkProfile, which the station uses once it connects with the new network
 profile. That network profile can also hold a password of its own (B09.FR.14).
-The CSMS and the station must then agree on which credentials are right, also
-when an answer is lost. So a change has two steps:
+SetVariables can set both values of a network profile too, on the Component
+NetworkConfiguration, whose instance is the configurationSlot. So the [Store]
+keeps a password for each slot.
+
+The CSMS and the station must agree on which credentials are right, also when an
+answer is lost. So a change has two steps:
 
 1. [Sending] stores the change in the [Store], under the message ID of the CALL,
    before the CALL goes out.
-2. [Answered] reads the answer. Accepted ends the change of SetVariables with
-   Store.Accept, and a refusal ends every change with Store.Discard.
+2. [Answered] reads the answer. Accepted ends the change of the password of
+   SecurityCtrlr with Store.Accept, and a refusal ends a change with
+   Store.Discard.
 
 Until the second step the change is open: the station may use the old or the new
 password. RebootRequired, an accepted network profile, and no answer at all
@@ -97,7 +102,7 @@ discard 19223201
 | --- | --- |
 | [`Answered`](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#Answered) | Answered returns the function that ends each change in store with the answer of the Charging Station. |
 | [`Sending`](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#Sending) | Sending returns the function that opens each change in store. |
-| [`Store`](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#Store) | Store keeps the password hash and the security profile of each Charging Station, with the changes that are still open. |
+| [`Store`](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#Store) | Store keeps the password hashes and the security profile of each Charging Station, with the changes that are still open. |
 | [`ErrInvalidValue`](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials#ErrInvalidValue) | ErrInvalidValue reports a password or a security profile that the spec does not allow. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpp21/credentials).

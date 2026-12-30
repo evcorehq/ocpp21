@@ -223,5 +223,70 @@
     "name": "discharge phases without a transaction",
     "rule": "V2X.09",
     "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1, "setpoint_L2": 1}]}]}}
+  },
+  {
+    "name": "central setpoint",
+    "rule": "",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1, "setpoint_L2": 1, "setpoint_L3": 1, "limit": 2, "limit_L2": 2, "limit_L3": 2, "dischargeLimit": -2, "dischargeLimit_L2": -2, "dischargeLimit_L3": -2, "setpointReactive": 1, "setpointReactive_L2": 1, "setpointReactive_L3": 1}]}], "transactionId": "T1"}}
+  },
+  {
+    "name": "dischargeLimit of L2 only",
+    "rule": "V2X.07",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1, "dischargeLimit_L2": -1}]}], "transactionId": "T1"}}
+  },
+  {
+    "name": "setpoint of L3 only",
+    "rule": "V2X.07",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint_L3": 1}]}], "transactionId": "T1"}}
+  },
+  {
+    "name": "setpointReactive of L2 only",
+    "rule": "V2X.07",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1, "setpointReactive_L2": 1}]}], "transactionId": "T1"}}
+  },
+  {
+    "name": "dischargeLimit of L2 for all transactions",
+    "rule": "V2X.09",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1, "dischargeLimit": -1, "dischargeLimit_L2": -1}]}]}}
+  },
+  {
+    "name": "setpointReactive of L3 for all transactions",
+    "rule": "V2X.09",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1, "setpointReactive": 1, "setpointReactive_L3": 1}]}]}}
+  },
+  {
+    "name": "setpoint of L2 above its limit",
+    "rule": "V2X.05",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1, "setpoint_L2": 3, "limit": 2, "limit_L2": 2}]}], "transactionId": "T1"}}
+  },
+  {
+    "name": "setpoint of L3 below its dischargeLimit",
+    "rule": "V2X.05",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1, "setpoint_L3": -3, "dischargeLimit": -2, "dischargeLimit_L3": -2}]}], "transactionId": "T1"}}
+  },
+  {
+    "name": "frequency with a dischargeLimit",
+    "rule": "Q07.FR.03",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Dynamic", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralFrequency", "setpoint": 1, "dischargeLimit": -1}]}]}}
+  },
+  {
+    "name": "frequency with a reactive setpoint",
+    "rule": "Q 2.2",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Dynamic", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralFrequency", "setpoint": 1, "setpointReactive": 1}]}]}}
+  },
+  {
+    "name": "station maximum with a setpoint",
+    "rule": "K01.FR.111",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "ChargingStationMaxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1}]}]}}
+  },
+  {
+    "name": "external setpoint with a setpoint",
+    "rule": "Q 2.2",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "ExternalSetpoint", "setpoint": 1}]}]}}
+  },
+  {
+    "name": "external setpoint with a reactive setpoint",
+    "rule": "Q 2.2",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "ExternalSetpoint", "setpointReactive": 1}]}]}}
   }
 ]

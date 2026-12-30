@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/evcorehq/ocpp21messages/adjustperiodiceventstream"
 	"github.com/evcorehq/ocpp21messages/clearchargingprofile"
 	"github.com/evcorehq/ocpp21messages/customerinformation"
 	"github.com/evcorehq/ocpp21messages/getchargingprofiles"
@@ -153,25 +154,12 @@ func isHTTP(location string) bool {
 
 // localListRules are the rules for the Local Authorization List.
 func localListRules() []rule[sendlocallist.Request] {
-	return []rule[sendlocallist.Request]{
-		{
-			func(request sendlocallist.Request) bool {
-				return request.VersionNumber().Value() <= none
-			},
-			"versionNumber: must be greater than 0 (D01.FR.18)",
+	return []rule[sendlocallist.Request]{{
+		func(request sendlocallist.Request) bool {
+			return request.VersionNumber().Value() <= none
 		},
-		{
-			func(request sendlocallist.Request) bool {
-				return request.UpdateType() == types.UpdateEnumTypeFull &&
-					slices.ContainsFunc(request.LocalAuthorizationList(),
-						func(entry types.AuthorizationData) bool {
-							return entry.IdTokenInfo() == nil
-						})
-			},
-			"localAuthorizationList: each entry must have idTokenInfo when " +
-				"updateType is Full (Datatypes 2.7)",
-		},
-	}
+		"versionNumber: must be greater than 0 (D01.FR.18)",
+	}}
 }
 
 // streamRules are the rules for a monitor that sends a periodic event stream.
@@ -182,8 +170,7 @@ func streamRules() []rule[setvariablemonitoring.Request] {
 				func(data types.SetMonitoringDataType) bool {
 					stream := data.PeriodicEventStream()
 
-					return stream != nil && stream.Interval() == nil &&
-						stream.Values() == nil
+					return stream != nil && hasNoRate(*stream)
 				})
 		},
 		"setMonitoringData.periodicEventStream: must have interval, values " +
@@ -191,18 +178,44 @@ func streamRules() []rule[setvariablemonitoring.Request] {
 	}}
 }
 
+// streamRateRules are the rules for a new rate of a periodic event stream.
+func streamRateRules() []rule[adjustperiodiceventstream.Request] {
+	return []rule[adjustperiodiceventstream.Request]{{
+		func(request adjustperiodiceventstream.Request) bool {
+			return hasNoRate(request.Params())
+		},
+		"params: must have interval, values or both (N14.FR.01)",
+	}}
+}
+
+// hasNoRate reports whether the parameters of a stream do not say how often it
+// sends.
+func hasNoRate(params types.PeriodicEventStreamParamsType) bool {
+	return params.Interval() == nil && params.Values() == nil
+}
+
 // triggerRules are the rules for the message that the CSMS asks for.
 func triggerRules() []rule[triggermessage.Request] {
-	return []rule[triggermessage.Request]{{
-		func(request triggermessage.Request) bool {
-			evse := request.Evse()
+	return []rule[triggermessage.Request]{
+		{
+			func(request triggermessage.Request) bool {
+				evse := request.Evse()
 
-			return request.RequestedMessage() ==
-				types.MessageTriggerEnumTypeStatusNotification &&
-				(evse == nil || evse.ConnectorId() == nil)
+				return request.RequestedMessage() ==
+					types.MessageTriggerEnumTypeStatusNotification &&
+					(evse == nil || evse.ConnectorId() == nil)
+			},
+			"evse.connectorId: must be set for StatusNotification (F06.FR.13)",
 		},
-		"evse.connectorId: must be set for StatusNotification (F06.FR.13)",
-	}}
+		{
+			func(request triggermessage.Request) bool {
+				return request.RequestedMessage() ==
+					types.MessageTriggerEnumTypeCustomTrigger &&
+					request.CustomTrigger() == nil
+			},
+			"customTrigger: must be set for CustomTrigger (F06.FR.20)",
+		},
+	}
 }
 
 // variableRules are the rules for the variables that the CSMS sets.

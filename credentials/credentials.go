@@ -2,9 +2,10 @@ package credentials
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/evcorehq/ocpp21j"
@@ -14,62 +15,93 @@ import (
 	"github.com/evcorehq/ocppsecurity"
 )
 
-// The Variable of the password (Part 2, Appendix 3). An identifierString is
-// case-insensitive.
+// The Components and the Variables of the credentials (Part 2, Appendix 3). An
+// identifierString is case-insensitive.
 const (
-	securityCtrlr     = "SecurityCtrlr"
-	basicAuthPassword = "BasicAuthPassword"
+	securityCtrlr        = "SecurityCtrlr"
+	networkConfiguration = "NetworkConfiguration"
+	basicAuthPassword    = "BasicAuthPassword"
+	securityProfile      = "SecurityProfile"
 )
 
-// notFound is the index that slices.IndexFunc returns when nothing matches.
-const notFound = -1
+// noSlot stands for the credentials that no network profile holds: the
+// password of SecurityCtrlr.
+const noSlot = ""
 
 // ErrInvalidValue reports a password or a security profile that the spec does
 // not allow. The CALL is not sent.
 var ErrInvalidValue = errors.New("credentials: invalid value")
 
-// Store keeps the password hash and the security profile of each Charging
+// errProfile reports a value that is no security profile.
+var errProfile = fmt.Errorf(
+	"%w: securityProfile: must be 0, 1, 2 or 3", ErrInvalidValue,
+)
+
+// Store keeps the password hashes and the security profile of each Charging
 // Station, with the changes that are still open. The core implements it.
 //
 // messageId is the message ID of the CALL that makes the change. A Charging
 // Station can have more than one open change, because an answer can be lost.
-// Accept and Discard do nothing for a messageId that has no open change: the
-// CALL changed no credentials, or the answer came twice.
+// The methods that end a change do nothing for a messageId that has no open
+// change: the CALL changed no credentials, or the answer came twice.
+//
+// slot is the configurationSlot of the network profile that holds the value,
+// such as "1". It is empty for the password of SecurityCtrlr. A station uses
+// the password of the network profile that it connects with, and the one of
+// SecurityCtrlr when that profile has none (B09.FR.16 and B09.FR.18). So each
+// slot has a password of its own, next to the one of SecurityCtrlr.
 type Store interface {
-	// ProposeBasicAuthPassword opens a change of the password. Until it
-	// ends, the station can connect with the old password and with the new
-	// one. The password of a network profile stays open until the station
-	// connects with it (B09.FR.18).
+	// ProposeBasicAuthPassword opens a change of the password of the slot.
+	// Until it ends, the station can connect with the old password and with
+	// the new one. A change for a slot stays open until the station connects
+	// with it (B09.FR.18). It then replaces the password of that slot only.
 	ProposeBasicAuthPassword(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
-		messageId string,
+		messageId, slot string,
 		hash ocppsecurity.KeyHash,
 	) error
 	// ProposeSecurityProfile opens a change of the security profile. The
-	// profile can be the one that the station has, or a lower one: a network
-	// profile for another configuration slot. Then there is nothing to
-	// change (A05.FR.07). The change stays open until the station connects
-	// with the new profile (A05.FR.06).
+	// profile can be the one that the station has. Then there is nothing to
+	// change. The store refuses a lower one, because the CSMS may not let the
+	// station connect with it (A05.FR.07). The change stays open until the
+	// station connects with the new profile (A05.FR.06).
 	ProposeSecurityProfile(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
-		messageId string,
+		messageId, slot string,
 		profile ocppsecurity.Profile,
 	) error
-	// Accept ends a change of the password that the station accepted. The old
-	// password is no longer right (A01.FR.03).
+	// Accept ends a change of the password of SecurityCtrlr that the station
+	// accepted. The old password is no longer right (A01.FR.03), and neither
+	// is the one of the network profile that the station uses now: the
+	// station clears it (B09.FR.27).
 	Accept(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
 		messageId string,
 	) error
-	// Discard ends a change that the station refused. The old password
-	// (A01.FR.04) and the old profile stay.
+	// Discard ends every change of a CALL that the station refused. The old
+	// password (A01.FR.04) and the old profile stay.
 	Discard(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
 		messageId string,
+	) error
+	// DiscardBasicAuthPassword is Discard for the password of one slot. One
+	// SetVariablesRequest can set several Variables, and the station answers
+	// each of them.
+	DiscardBasicAuthPassword(
+		ctx context.Context,
+		identity ocpp21j.ChargingStationIdentity,
+		messageId, slot string,
+	) error
+	// DiscardSecurityProfile is DiscardBasicAuthPassword for the security
+	// profile of one slot.
+	DiscardSecurityProfile(
+		ctx context.Context,
+		identity ocpp21j.ChargingStationIdentity,
+		messageId, slot string,
 	) error
 }
 
@@ -77,7 +109,7 @@ type Store interface {
 // each CALL of the CSMS, before the CALL goes out. It returns
 // [ErrInvalidValue], so that the CALL is not sent, for a password that is not
 // a passwordString of 16 to 64 characters (A00.FR.205), and for a security
-// profile that is not 0 to 3.
+// profile that is not 0 to 3. It then opens no change.
 func Sending(store Store) func(
 	ctx context.Context,
 	identity ocpp21j.ChargingStationIdentity,
@@ -88,117 +120,168 @@ func Sending(store Store) func(
 		identity ocpp21j.ChargingStationIdentity,
 		call ocpp21j.Call,
 	) error {
+		var (
+			changes []change
+			err     error
+		)
+
 		//nolint:exhaustive // the other CALLs change no credentials.
 		switch call.Action() {
 		case ocpp21j.ActionSetVariables:
-			return proposePassword(ctx, store, identity, call)
+			changes, err = changesOfVariables(call.Payload())
 		case ocpp21j.ActionSetNetworkProfile:
-			return proposeProfile(ctx, store, identity, call)
+			changes, err = changesOfProfile(call.Payload())
 		default:
-			return nil
 		}
-	}
-}
 
-func proposePassword(
-	ctx context.Context,
-	store Store,
-	identity ocpp21j.ChargingStationIdentity,
-	call ocpp21j.Call,
-) error {
-	request, err := ocpp21j.DecodeRequest[setvariables.Request](
-		call.Payload(),
-	)
-	if err != nil {
-		return fmt.Errorf("credentials: SetVariablesRequest: %w", err)
-	}
-
-	data := request.SetVariableData()
-
-	index := slices.IndexFunc(data, func(one types.SetVariableDataType) bool {
-		return isPassword(one.Component(), one.Variable(), one.AttributeType())
-	})
-	if index == notFound {
-		return nil
-	}
-
-	return proposeHash(
-		ctx, store, identity, call, data[index].AttributeValue().Value(),
-	)
-}
-
-func proposeHash(
-	ctx context.Context,
-	store Store,
-	identity ocpp21j.ChargingStationIdentity,
-	call ocpp21j.Call,
-	password string,
-) error {
-	hash, err := ocppsecurity.HashBasicAuthPassword(password)
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrInvalidValue, err)
-	}
-
-	err = store.ProposeBasicAuthPassword(
-		ctx, identity, call.MessageId().String(), hash,
-	)
-	if err != nil {
-		return fmt.Errorf("credentials: propose the password: %w", err)
-	}
-
-	return nil
-}
-
-func proposeProfile(
-	ctx context.Context,
-	store Store,
-	identity ocpp21j.ChargingStationIdentity,
-	call ocpp21j.Call,
-) error {
-	request, err := ocpp21j.DecodeRequest[setnetworkprofile.Request](
-		call.Payload(),
-	)
-	if err != nil {
-		return fmt.Errorf("credentials: SetNetworkProfileRequest: %w", err)
-	}
-
-	data := request.ConnectionData()
-
-	profile := ocppsecurity.Profile(data.SecurityProfile().Value())
-	if !profile.IsValid() {
-		return fmt.Errorf(
-			"%w: securityProfile: must be 0, 1, 2 or 3", ErrInvalidValue,
-		)
-	}
-
-	password := data.BasicAuthPassword()
-	if password != nil {
-		err = proposeHash(ctx, store, identity, call, password.Value())
 		if err != nil {
 			return err
 		}
-	}
 
-	err = store.ProposeSecurityProfile(
-		ctx, identity, call.MessageId().String(), profile,
-	)
-	if err != nil {
-		return fmt.Errorf("credentials: propose the profile: %w", err)
+		return propose(ctx, store, identity, call.MessageId().String(), changes)
+	}
+}
+
+// change is a new value for one slot. It holds a password or a profile.
+type change struct {
+	slot     string
+	password *ocppsecurity.KeyHash
+	profile  *ocppsecurity.Profile
+}
+
+// propose opens the changes in store.
+func propose(
+	ctx context.Context,
+	store Store,
+	identity ocpp21j.ChargingStationIdentity,
+	messageId string,
+	changes []change,
+) error {
+	for _, each := range changes {
+		var err error
+
+		if each.password != nil {
+			err = store.ProposeBasicAuthPassword(
+				ctx, identity, messageId, each.slot, *each.password,
+			)
+		} else {
+			err = store.ProposeSecurityProfile(
+				ctx, identity, messageId, each.slot, *each.profile,
+			)
+		}
+
+		if err != nil {
+			return fmt.Errorf("credentials: propose the change: %w", err)
+		}
 	}
 
 	return nil
+}
+
+// changesOfVariables returns the changes of a SetVariablesRequest.
+func changesOfVariables(payload json.RawMessage) ([]change, error) {
+	request, err := ocpp21j.DecodeRequest[setvariables.Request](payload)
+	if err != nil {
+		return nil, fmt.Errorf("credentials: SetVariablesRequest: %w", err)
+	}
+
+	var changes []change
+
+	for _, data := range request.SetVariableData() {
+		value := data.AttributeValue().Value()
+		set := credentialOf(
+			data.Component(), data.Variable(), data.AttributeType(),
+		)
+
+		var each change
+
+		switch set.name {
+		case basicAuthPassword:
+			each, err = newPassword(set.slot, value)
+		case securityProfile:
+			each, err = newProfileText(set.slot, value)
+		default:
+			continue
+		}
+
+		if err != nil {
+			return nil, err
+		}
+
+		changes = append(changes, each)
+	}
+
+	return changes, nil
+}
+
+// changesOfProfile returns the changes of a SetNetworkProfileRequest.
+func changesOfProfile(payload json.RawMessage) ([]change, error) {
+	request, err := ocpp21j.DecodeRequest[setnetworkprofile.Request](payload)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"credentials: SetNetworkProfileRequest: %w", err,
+		)
+	}
+
+	slot := request.ConfigurationSlot().String()
+	data := request.ConnectionData()
+
+	profile, err := newProfile(
+		slot, ocppsecurity.Profile(data.SecurityProfile().Value()),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if data.BasicAuthPassword() == nil {
+		return []change{profile}, nil
+	}
+
+	password, err := newPassword(slot, data.BasicAuthPassword().Value())
+
+	return []change{password, profile}, err
+}
+
+func newPassword(slot, password string) (change, error) {
+	hash, err := ocppsecurity.HashBasicAuthPassword(password)
+	if err != nil {
+		return change{}, fmt.Errorf("%w: %w", ErrInvalidValue, err)
+	}
+
+	return change{slot: slot, password: &hash, profile: nil}, nil
+}
+
+func newProfile(slot string, profile ocppsecurity.Profile) (change, error) {
+	if !profile.IsValid() {
+		return change{}, errProfile
+	}
+
+	return change{slot: slot, password: nil, profile: &profile}, nil
+}
+
+// newProfileText is newProfile for the value of a Variable.
+func newProfileText(slot, text string) (change, error) {
+	number, err := strconv.Atoi(text)
+	if err != nil {
+		return change{}, errProfile
+	}
+
+	return newProfile(slot, ocppsecurity.Profile(number))
 }
 
 // Answered returns the function that ends each change in store with the answer
 // of the Charging Station. Call it with the Action and the message ID of the
 // CALL that answer ends:
 //
-//   - SetVariables with Accepted: Store.Accept.
-//   - Another status, or a CALLERROR: Store.Discard.
-//   - SetNetworkProfile with Accepted, RebootRequired, or a response that
-//     breaks the spec: the change stays open. The station uses a network
-//     profile only once it connects with it, so the old credentials stay
-//     right until then.
+//   - A CALLERROR, or SetNetworkProfile with Rejected or Failed: Store.Discard.
+//   - SetVariables with Accepted for the password of SecurityCtrlr:
+//     Store.Accept.
+//   - SetVariables with a status that refuses the value:
+//     Store.DiscardBasicAuthPassword or Store.DiscardSecurityProfile.
+//   - SetVariables with RebootRequired, a network profile that the station
+//     accepted, and a response that breaks the spec: the change stays open.
+//     The station uses a network profile only once it connects with it, so the
+//     old credentials stay right until then.
 func Answered(store Store) func(
 	ctx context.Context,
 	identity ocpp21j.ChargingStationIdentity,
@@ -213,34 +296,31 @@ func Answered(store Store) func(
 		messageId string,
 		answer ocpp21j.Message,
 	) error {
-		end := endOf(store, action, answer)
-		if end == nil {
-			return nil
-		}
-
-		err := end(ctx, identity, messageId)
-		if err != nil {
-			return fmt.Errorf("credentials: end the change: %w", err)
+		for _, end := range endsOf(store, action, answer) {
+			err := end(ctx, identity, messageId)
+			if err != nil {
+				return fmt.Errorf("credentials: end the change: %w", err)
+			}
 		}
 
 		return nil
 	}
 }
 
-// endFunc is Store.Accept or Store.Discard.
+// endFunc is a method of Store that ends a change.
 type endFunc func(
 	ctx context.Context,
 	identity ocpp21j.ChargingStationIdentity,
 	messageId string,
 ) error
 
-// endOf returns the method of store that ends the change with this answer, or
-// nil when there is no change or it stays open.
-func endOf(
+// endsOf returns the methods of store that end the changes with this answer.
+// It returns none when there is no change, or when it stays open.
+func endsOf(
 	store Store,
 	action ocpp21j.Action,
 	answer ocpp21j.Message,
-) endFunc {
+) []endFunc {
 	if action != ocpp21j.ActionSetVariables &&
 		action != ocpp21j.ActionSetNetworkProfile {
 		return nil
@@ -250,17 +330,17 @@ func endOf(
 
 	switch {
 	case !ok:
-		return store.Discard
+		return []endFunc{store.Discard}
 	case action == ocpp21j.ActionSetVariables:
-		return endOfPassword(store, result)
+		return endsOfVariables(store, result)
 	default:
-		return endOfProfile(store, result)
+		return endsOfProfile(store, result)
 	}
 }
 
-// endOfPassword reads the result of the password. A response that breaks the
-// spec ends nothing: the caller of the CALL reports it.
-func endOfPassword(store Store, result ocpp21j.CallResult) endFunc {
+// endsOfVariables reads the result of each credential. A response that breaks
+// the spec ends nothing: the caller of the CALL reports it.
+func endsOfVariables(store Store, result ocpp21j.CallResult) []endFunc {
 	response, err := ocpp21j.DecodeResponse[setvariables.Response](
 		result.Payload(),
 	)
@@ -268,31 +348,61 @@ func endOfPassword(store Store, result ocpp21j.CallResult) endFunc {
 		return nil
 	}
 
+	var ends []endFunc
+
 	for _, one := range response.SetVariableResult() {
-		if isPassword(one.Component(), one.Variable(), one.AttributeType()) {
-			return endOfStatus(store, one.AttributeStatus())
+		end := endOfStatus(store, credentialOf(
+			one.Component(), one.Variable(), one.AttributeType(),
+		), one.AttributeStatus())
+		if end != nil {
+			ends = append(ends, end)
 		}
 	}
 
-	return nil
+	return ends
 }
 
 func endOfStatus(
 	store Store,
+	set credential,
 	status types.SetVariableStatusEnumType,
 ) endFunc {
-	//nolint:exhaustive // every other status refuses the value.
-	switch status {
-	case types.SetVariableStatusEnumTypeAccepted:
-		return store.Accept
-	case types.SetVariableStatusEnumTypeRebootRequired:
+	accepted := status == types.SetVariableStatusEnumTypeAccepted
+
+	switch {
+	case set.name == "" ||
+		status == types.SetVariableStatusEnumTypeRebootRequired:
 		return nil
+	case accepted && set.slot == noSlot:
+		return store.Accept
+	case accepted:
+		return nil
+	case set.name == basicAuthPassword:
+		return ofSlot(store.DiscardBasicAuthPassword, set.slot)
 	default:
-		return store.Discard
+		return ofSlot(store.DiscardSecurityProfile, set.slot)
 	}
 }
 
-func endOfProfile(store Store, result ocpp21j.CallResult) endFunc {
+// ofSlot returns discard for one slot.
+func ofSlot(
+	discard func(
+		ctx context.Context,
+		identity ocpp21j.ChargingStationIdentity,
+		messageId, slot string,
+	) error,
+	slot string,
+) endFunc {
+	return func(
+		ctx context.Context,
+		identity ocpp21j.ChargingStationIdentity,
+		messageId string,
+	) error {
+		return discard(ctx, identity, messageId, slot)
+	}
+}
+
+func endsOfProfile(store Store, result ocpp21j.CallResult) []endFunc {
 	response, err := ocpp21j.DecodeResponse[setnetworkprofile.Response](
 		result.Payload(),
 	)
@@ -302,17 +412,42 @@ func endOfProfile(store Store, result ocpp21j.CallResult) endFunc {
 		return nil
 	}
 
-	return store.Discard
+	return []endFunc{store.Discard}
 }
 
-// isPassword reports whether the value is the password that the station uses.
-// attributeType is Actual when it is absent.
-func isPassword(
+// credential is a value that the station signs in with: basicAuthPassword or
+// securityProfile, and the slot that holds it. The name is empty for another
+// value.
+type credential struct{ name, slot string }
+
+// credentialOf returns the credential in a Variable. SecurityCtrlr holds a
+// password for every network profile that has none (B09.FR.16). The instance of
+// NetworkConfiguration is the configurationSlot. attributeType is Actual when
+// it is absent.
+func credentialOf(
 	component types.ComponentType,
 	variable types.VariableType,
 	attribute *types.AttributeEnumType,
-) bool {
-	return strings.EqualFold(component.Name().Value(), securityCtrlr) &&
-		strings.EqualFold(variable.Name().Value(), basicAuthPassword) &&
-		(attribute == nil || *attribute == types.AttributeEnumTypeActual)
+) credential {
+	other := credential{name: "", slot: noSlot}
+	if attribute != nil && *attribute != types.AttributeEnumTypeActual {
+		return other
+	}
+
+	owner, name := component.Name().Value(), variable.Name().Value()
+	isPassword := strings.EqualFold(name, basicAuthPassword)
+	slot := component.Instance()
+
+	switch {
+	case strings.EqualFold(owner, securityCtrlr) && isPassword:
+		return credential{name: basicAuthPassword, slot: noSlot}
+	case !strings.EqualFold(owner, networkConfiguration) || slot == nil:
+		return other
+	case isPassword:
+		return credential{name: basicAuthPassword, slot: slot.Value()}
+	case strings.EqualFold(name, securityProfile):
+		return credential{name: securityProfile, slot: slot.Value()}
+	default:
+		return other
+	}
 }

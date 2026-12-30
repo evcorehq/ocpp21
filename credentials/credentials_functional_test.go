@@ -21,6 +21,8 @@ const (
 	password  = "DEADBEEFDEADBEEF"
 	isOK      = "accept CS001 change-1"
 	isRefused = "discard CS001 change-1"
+	// noPassword ends the change of the password of SecurityCtrlr.
+	noPassword = `discard password CS001 change-1 ""`
 
 	dataOpen     = `{"setVariableData":[`
 	resultOpen   = `{"setVariableResult":[`
@@ -49,21 +51,21 @@ type journal struct {
 func (j *journal) ProposeBasicAuthPassword(
 	_ context.Context,
 	identity ocpp21j.ChargingStationIdentity,
-	id string,
+	id, slot string,
 	hash ocppsecurity.KeyHash,
 ) error {
 	j.hash = hash
 
-	return j.add("password %s %s", identity, id)
+	return j.add("password %s %s %q", identity, id, slot)
 }
 
 func (j *journal) ProposeSecurityProfile(
 	_ context.Context,
 	identity ocpp21j.ChargingStationIdentity,
-	id string,
+	id, slot string,
 	profile ocppsecurity.Profile,
 ) error {
-	return j.add("profile %s %s %d", identity, id, profile)
+	return j.add("profile %s %s %q %d", identity, id, slot, profile)
 }
 
 func (j *journal) Accept(
@@ -80,6 +82,22 @@ func (j *journal) Discard(
 	id string,
 ) error {
 	return j.add("discard %s %s", identity, id)
+}
+
+func (j *journal) DiscardBasicAuthPassword(
+	_ context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	id, slot string,
+) error {
+	return j.add("discard password %s %s %q", identity, id, slot)
+}
+
+func (j *journal) DiscardSecurityProfile(
+	_ context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	id, slot string,
+) error {
+	return j.add("discard profile %s %s %q", identity, id, slot)
 }
 
 func (j *journal) add(format string, args ...any) error {
@@ -165,7 +183,7 @@ func TestSending(t *testing.T) {
 	}{
 		"password": {
 			setVariables, setPassword(password),
-			[]string{"password CS001 change-1"},
+			[]string{`password CS001 change-1 ""`},
 		},
 		"target of the password": {
 			setVariables,
@@ -184,12 +202,12 @@ func TestSending(t *testing.T) {
 		},
 		"profile": {
 			setNetworkProfile, networkProfile(profileTLS),
-			[]string{"profile CS001 change-1 2"},
+			[]string{`profile CS001 change-1 "1" 2`},
 		},
 		"profile with a password": {
 			setNetworkProfile, networkPassword(password),
 			[]string{
-				"password CS001 change-1", "profile CS001 change-1 2",
+				`password CS001 change-1 "1"`, `profile CS001 change-1 "1" 2`,
 			},
 		},
 		"another Action": {
@@ -318,11 +336,11 @@ func TestAnswered(t *testing.T) {
 			setVariables, passwordResult("Accepted"), []string{isOK},
 		},
 		"password rejected": {
-			setVariables, passwordResult("Rejected"), []string{isRefused},
+			setVariables, passwordResult("Rejected"), []string{noPassword},
 		},
 		"password not supported": {
 			setVariables, passwordResult("NotSupportedAttributeType"),
-			[]string{isRefused},
+			[]string{noPassword},
 		},
 		"password after a reboot": {
 			setVariables, passwordResult("RebootRequired"), nil,

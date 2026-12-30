@@ -1,0 +1,47 @@
+[
+  {
+    "name": "by id",
+    "rule": "",
+    "payload": {"chargingProfileId": 1}
+  },
+  {
+    "name": "by EVSE",
+    "rule": "",
+    "payload": {"chargingProfileCriteria": {"evseId": 1}}
+  },
+  {
+    "name": "by stack level",
+    "rule": "",
+    "payload": {"chargingProfileCriteria": {"stackLevel": 0}}
+  },
+  {
+    "name": "by purpose",
+    "rule": "",
+    "payload": {"chargingProfileCriteria": {"chargingProfilePurpose": "TxProfile"}}
+  },
+  {
+    "name": "nothing",
+    "rule": "K10.FR.02",
+    "payload": {}
+  },
+  {
+    "name": "criteria with customData only",
+    "rule": "K10.FR.02",
+    "payload": {"chargingProfileCriteria": {"customData": {"vendorId": "v"}}}
+  },
+  {
+    "name": "by id and by criteria",
+    "rule": "K10.FR.02",
+    "payload": {"chargingProfileId": 1, "chargingProfileCriteria": {"evseId": 1}}
+  },
+  {
+    "name": "an external constraint",
+    "rule": "K10.FR.06",
+    "payload": {"chargingProfileCriteria": {"chargingProfilePurpose": "ChargingStationExternalConstraints"}}
+  },
+  {
+    "name": "a local profile",
+    "rule": "K10.FR.06",
+    "payload": {"chargingProfileCriteria": {"evseId": 1, "chargingProfilePurpose": "LocalGeneration"}}
+  }
+]

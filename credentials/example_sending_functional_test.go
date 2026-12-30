@@ -19,10 +19,10 @@ type profileStore struct {
 func (profileStore) ProposeSecurityProfile(
 	_ context.Context,
 	_ ocpp21j.ChargingStationIdentity,
-	messageId string,
+	messageId, slot string,
 	profile ocppsecurity.Profile,
 ) error {
-	fmt.Println("propose profile", profile, "in", messageId)
+	fmt.Println("propose profile", profile, "for slot", slot, "in", messageId)
 
 	return nil
 }
@@ -59,6 +59,6 @@ func ExampleSending() {
 	err = sending(context.Background(), identity, call)
 	fmt.Println(err)
 	// Output:
-	// propose profile 2 in 19223201
+	// propose profile 2 for slot 1 in 19223201
 	// <nil>
 }
