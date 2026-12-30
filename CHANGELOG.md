@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.7.0] - 2026-12-30
+
 ### BREAKING CHANGES
 
 - `credentials.Store` knows the `configurationSlot` of a network profile:

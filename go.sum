@@ -1,8 +1,8 @@
-github.com/evcorehq/ocpp21j v1.2.1-0.20261230120952-ee3b13beb88e h1:43DtSs05UOm1fEcsVFjLsSHn9+yXlUM61MfuDwkovxI=
-github.com/evcorehq/ocpp21j v1.2.1-0.20261230120952-ee3b13beb88e/go.mod h1:ZXVXAEF2pAcDaoY82pU3Ga90HcaCI8pWAKToyVdul5o=
-github.com/evcorehq/ocpp21messages v1.2.1-0.20261230120252-beeaaa37142b h1:koNO/c4BR0e2OMcActiZupgXH5kV4YiQH8AX0PN1jl4=
-github.com/evcorehq/ocpp21messages v1.2.1-0.20261230120252-beeaaa37142b/go.mod h1:1PvIJaeJkBTJELQ82hvsPV3rHiQHVpddimuAoVd+exQ=
-github.com/evcorehq/ocpp21types v1.1.2-0.20261230084539-b0a70a5491c8 h1:6Juml0PT65Gx7N7/OUUXuLxj27BqGMoNd6KKu5zkvw0=
-github.com/evcorehq/ocpp21types v1.1.2-0.20261230084539-b0a70a5491c8/go.mod h1:SKZA+Wh6Tg1ELixu9jKhFDfxkK0hBjoh+jJw0v4qFV8=
-github.com/evcorehq/ocppsecurity v0.2.1-0.20261230083616-f9b8705e6be8 h1:Tnz69p54i0M2SUM5prXCj1p01PN1IuWXDudGkaQtoAU=
-github.com/evcorehq/ocppsecurity v0.2.1-0.20261230083616-f9b8705e6be8/go.mod h1:vDHeRpxtd9GnXCh5Gwg6jg/h3lEjjpABclztB3JcPLg=
+github.com/evcorehq/ocpp21j v1.2.1 h1:b1TZIYFhr19HavcnpFa3AGo+TJnameddUjuH8YUZsFA=
+github.com/evcorehq/ocpp21j v1.2.1/go.mod h1:RbiU6jPLku+BstEZueGFqZbtotEDNm5qBP4A0QkWKYE=
+github.com/evcorehq/ocpp21messages v1.2.1 h1:2osfG2eHid7T+IyIMQEzdOTpTqsOpA/5+w18yI/q7Rk=
+github.com/evcorehq/ocpp21messages v1.2.1/go.mod h1:1PvIJaeJkBTJELQ82hvsPV3rHiQHVpddimuAoVd+exQ=
+github.com/evcorehq/ocpp21types v1.1.2 h1:CzLOjQjBBjwqrDDig9VhHmxH3d8iJ/wrFTSX71DBeRg=
+github.com/evcorehq/ocpp21types v1.1.2/go.mod h1:SKZA+Wh6Tg1ELixu9jKhFDfxkK0hBjoh+jJw0v4qFV8=
+github.com/evcorehq/ocppsecurity v0.2.1 h1:pn7ljARVK/O8t6UWpeve0muuAbGTyICledP/BWEkXcs=
+github.com/evcorehq/ocppsecurity v0.2.1/go.mod h1:vDHeRpxtd9GnXCh5Gwg6jg/h3lEjjpABclztB3JcPLg=
