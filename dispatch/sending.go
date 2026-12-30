@@ -16,8 +16,9 @@ var ErrNotAccepted = errors.New(
 	"dispatch: the CSMS has not accepted the Charging Station",
 )
 
-// ErrInvalidCall reports a CALL that breaks a rule that the spec gives to the
-// CSMS, beyond the fields of the message.
+// ErrInvalidCall reports a CALL that the CSMS must not send: its request has a
+// missing or wrong field, it breaks a rule that the spec gives to the CSMS, or
+// only a Charging Station sends its message.
 var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 
 // Sending refuses a CALL of the CSMS that the registration status of the
@@ -28,8 +29,9 @@ var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 // It refuses a CALL that breaks a rule that the spec gives to the CSMS, with
 // [ErrInvalidCall]. The text of the error names the field and the ID of the
 // rule, such as K01.FR.03. The package documentation lists the rules.
-// It refuses a request with a wrong field, and a message that the CSMS does not
-// send, in the same way.
+// It refuses a request with a missing or wrong field, and a message that the
+// CSMS does not send, in the same way. It does not look into a signed message:
+// check its request before you sign it.
 //
 // It checks the CALL before the registration status, so an invalid CALL to a
 // station in status Rejected returns [ErrInvalidCall].

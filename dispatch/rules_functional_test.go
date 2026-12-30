@@ -89,3 +89,41 @@ func checkRule(t *testing.T, action ocpp21j.Action, sample sampleCall) {
 		t.Errorf("got %v, want a refusal for %s", err, sample.Rule)
 	}
 }
+
+// The Dispatcher refuses a request with a missing field, and a message that
+// only a Charging Station sends.
+func TestDispatcher_Sending_notOfTheCSMS(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		want    error
+		action  ocpp21j.Action
+		payload string
+	}{
+		"complete": {
+			want: nil, action: ocpp21j.ActionReset,
+			payload: `{"type":"Immediate"}`,
+		},
+		"missing field": {
+			want: dispatch.ErrInvalidCall, action: ocpp21j.ActionReset,
+			payload: `{}`,
+		},
+		"message of the station": {
+			want:   dispatch.ErrInvalidCall,
+			action: ocpp21j.ActionHeartbeat, payload: `{}`,
+		},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			err := newFixture(nil).dispatcher.Sending(t.Context(),
+				testutil.Identity(t, stationId),
+				newCall(t, test.action, test.payload))
+			if !errors.Is(err, test.want) {
+				t.Errorf("got %v, want %v", err, test.want)
+			}
+		})
+	}
+}

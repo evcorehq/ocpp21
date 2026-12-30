@@ -142,7 +142,7 @@ Output:
 | [`New`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#New) | New returns a Dispatcher with the given Config. |
 | [`BootRetryInterval`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#BootRetryInterval) | BootRetryInterval is the interval, in seconds, of the BootNotificationResponse with status Pending that the Dispatcher sends when the Decider gives no answer: the time before the Charging Station sends the next BootNotificationRequest (B02.FR.08). |
 | [`DeciderTimeout`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#DeciderTimeout) | DeciderTimeout is how long the Dispatcher waits for an answer of the Decider before it sends the fallback. |
-| [`ErrInvalidCall`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#ErrInvalidCall) | ErrInvalidCall reports a CALL that breaks a rule that the spec gives to the CSMS, beyond the fields of the message. |
+| [`ErrInvalidCall`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#ErrInvalidCall) | ErrInvalidCall reports a CALL that the CSMS must not send: its request has a missing or wrong field, it breaks a rule that the spec gives to the CSMS, or only a Charging Station sends its message. |
 | [`ErrNotAccepted`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#ErrNotAccepted) | ErrNotAccepted reports a CALL that the CSMS may not send, because it has not accepted the Charging Station (B02.FR.05 and B03.FR.03). |
 | [`ErrSendRefused`](https://pkg.go.dev/github.com/evcorehq/ocpp21/dispatch#ErrSendRefused) | ErrSendRefused reports a SEND message that the Dispatcher did not take: the CSMS has not accepted the Charging Station, or the Action is not one that a Charging Station sends with a SEND message. |
 
