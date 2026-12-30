@@ -57,8 +57,9 @@ type Store interface {
 	// with it (B09.FR.18). It then replaces the password of that slot only.
 	//
 	// The zero hash takes the password of the slot away: the station uses the
-	// one of SecurityCtrlr there from now on (B09.FR.16). When the slot has no
-	// password, there is nothing to change.
+	// one of SecurityCtrlr there from now on (B09.FR.16). This change ends
+	// when the station accepts it. When the slot has no password, there is
+	// nothing to change.
 	ProposeBasicAuthPassword(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
@@ -80,6 +81,10 @@ type Store interface {
 	// accepted. The old password is no longer right (A01.FR.03), and neither
 	// is the one of the network profile that the station uses now: the
 	// station clears it (B09.FR.27).
+	//
+	// For a SetNetworkProfileRequest that the station accepted, Accept ends the
+	// password of a slot that the zero hash takes away: the station has stored
+	// the profile without it (B09.FR.01). A new password of a slot stays open.
 	Accept(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
@@ -287,12 +292,12 @@ func newProfileText(slot, text string) (change, error) {
 // CALL that answer ends:
 //
 //   - A CALLERROR, or SetNetworkProfile with Rejected or Failed: Store.Discard.
-//   - SetVariables with Accepted for the password of SecurityCtrlr:
-//     Store.Accept.
+//   - SetVariables with Accepted for the password of SecurityCtrlr, and
+//     SetNetworkProfile with Accepted: Store.Accept.
 //   - SetVariables with a status that refuses the value:
 //     Store.DiscardBasicAuthPassword or Store.DiscardSecurityProfile.
-//   - SetVariables with RebootRequired, a network profile that the station
-//     accepted, and a response that breaks the spec: the change stays open.
+//   - SetVariables with RebootRequired or for a network profile, and a response
+//     that breaks the spec: the change stays open.
 //     The station uses a network profile only once it connects with it, so the
 //     old credentials stay right until then.
 func Answered(store Store) func(
@@ -420,12 +425,14 @@ func endsOfProfile(store Store, result ocpp21j.CallResult) []endFunc {
 		result.Payload(),
 	)
 
-	if err != nil ||
-		response.Status() == types.SetNetworkProfileStatusEnumTypeAccepted {
+	switch {
+	case err != nil:
 		return nil
+	case response.Status() == types.SetNetworkProfileStatusEnumTypeAccepted:
+		return []endFunc{store.Accept}
+	default:
+		return []endFunc{store.Discard}
 	}
-
-	return []endFunc{store.Discard}
 }
 
 // credential is a value that the station signs in with: basicAuthPassword or

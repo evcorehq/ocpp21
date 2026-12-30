@@ -18,13 +18,13 @@
 //  1. [Sending] stores the change in the [Store], under the message ID of the
 //     CALL, before the CALL goes out.
 //  2. [Answered] reads the answer. Accepted ends the change of the password of
-//     SecurityCtrlr with Store.Accept, and a refusal ends a change with
-//     Store.Discard.
+//     SecurityCtrlr, and the removal of the password of a slot, with
+//     Store.Accept. A refusal ends a change with Store.Discard.
 //
 // Until the second step the change is open: the station may use the old or
-// the new password. RebootRequired, an accepted network profile, and no answer
-// at all leave it open. The connection of the station then shows which password
-// it has.
+// the new password. RebootRequired, a new password in a network profile that
+// the station accepted, and no answer at all leave it open. The connection of
+// the station then shows which password it has.
 //
 // The package keeps only a hash of a password (A01.FR.08), and never puts a
 // password in an error (A01.FR.09).

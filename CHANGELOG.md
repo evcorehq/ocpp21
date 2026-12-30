@@ -20,8 +20,8 @@ with the section names of Conventional Changelog. The project follows
   FR.06).
 - `credentials.Sending` proposes the zero hash for a SetNetworkProfileRequest
   without `basicAuthPassword`: the station has no password for that slot any
-  more (B09.FR.01, B09.FR.16). Before, the old password of the slot stayed
-  right.
+  more (B09.FR.01, B09.FR.16). `credentials.Answered` calls `Store.Accept` when
+  the station accepts it. Before, the old password of the slot stayed right.
 - The check of the range of a setpoint takes linear time for a long decimal.
 - `Dispatcher.Sending` refuses each request with a missing or wrong field, and a
   message that the CSMS does not send, with `ErrInvalidCall`. Before, it checked

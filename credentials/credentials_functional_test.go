@@ -360,7 +360,8 @@ func TestAnswered(t *testing.T) {
 		},
 		"unreadable result": {setVariables, passwordResult("Perhaps"), nil},
 		"profile accepted": {
-			setNetworkProfile, `{"status":"Accepted"}`, nil,
+			setNetworkProfile, `{"status":"Accepted"}`,
+			[]string{isOK},
 		},
 		"profile failed": {
 			setNetworkProfile, `{"status":"Failed"}`, []string{isRefused},
