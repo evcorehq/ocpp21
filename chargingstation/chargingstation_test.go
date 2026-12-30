@@ -27,6 +27,7 @@ const (
 	callId = "m1"
 	// reportId and otherId are requestIds.
 	reportId, otherId = 7, 8
+	gotWant           = "%s: got %t, want %t"
 )
 
 //nolint:ireturn // Q is a type parameter, not an interface.
@@ -87,8 +88,15 @@ func told(
 	once bool,
 ) chargingstation.Instruction {
 	return chargingstation.Instruction{
-		MessageId: messageId, Action: action, RequestId: reportId,
+		MessageId: messageId, Message: about(action, reportId),
 		Once: once, Accepted: false,
+	}
+}
+
+// about returns a message with the Action and the requestId.
+func about(action ocpp21j.Action, requestId int32) chargingstation.Message {
+	return chargingstation.Message{
+		Action: action, RequestId: &requestId, EvseId: nil, ConnectorId: nil,
 	}
 }
 
@@ -144,8 +152,9 @@ func TestChargingStation_MaySend(t *testing.T) {
 		"rejected later":   {boot(t, instructed, "Rejected"), report, false},
 		"rejected, reboot": {rejected, ocpp21j.ActionBootNotification, true},
 	} {
-		if got := test.station.MaySend(test.action); got != test.want {
-			t.Errorf("%s: got %t, want %t", name, got, test.want)
+		got := test.station.MaySend(about(test.action, reportId))
+		if got != test.want {
+			t.Errorf(gotWant, name, got, test.want)
 		}
 	}
 
@@ -174,20 +183,84 @@ func TestChargingStation_Sent(t *testing.T) {
 		requestId   int32
 		ends        bool
 	}{
-		"one message":    {told(callId, beat, true), otherId, true},
+		"one message":    {told(callId, beat, true), reportId, true},
 		"more messages":  {told(callId, values, false), reportId, false},
 		"report":         {told(callId, report, false), reportId, true},
 		"another report": {told(callId, report, false), otherId, false},
 	} {
-		action := test.instruction.Action
+		asked := test.instruction.Message
+		sent := about(asked.Action, test.requestId)
 
-		station, changed := accepted(t, pending, test.instruction).Sent(
-			action, test.requestId,
-		)
-		if changed != test.ends || station.MaySend(action) == test.ends {
+		station, changed := accepted(t, pending, test.instruction).Sent(sent)
+		if changed != test.ends || station.MaySend(asked) == test.ends {
 			t.Errorf("%s: changed %t, may send %t", name, changed,
-				station.MaySend(action))
+				station.MaySend(asked))
 		}
+	}
+}
+
+// An instruction for one connector does not cover another one. A message that
+// names no connector can be about the one that the CSMS asked for.
+func TestChargingStation_MaySend_connector(t *testing.T) {
+	t.Parallel()
+
+	const (
+		one, two  = int32(1), int32(2)
+		connector = ocpp21j.ActionStatusNotification
+	)
+
+	status := func(evse, connectorId *int32) chargingstation.Message {
+		return chargingstation.Message{
+			Action: connector, RequestId: nil,
+			EvseId: evse, ConnectorId: connectorId,
+		}
+	}
+
+	pending := boot(t, chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending)
+	station := accepted(t, pending, chargingstation.Instruction{
+		MessageId: callId, Message: status(new(one), new(two)),
+		Once: true, Accepted: false,
+	})
+	every := accepted(t, pending, chargingstation.Instruction{
+		MessageId: callId, Message: status(nil, nil),
+		Once: false, Accepted: false,
+	})
+
+	for name, test := range map[string]struct {
+		message chargingstation.Message
+		want    bool
+	}{
+		"the connector":     {status(new(one), new(two)), true},
+		"another connector": {status(new(one), new(one)), false},
+		"another EVSE":      {status(new(two), new(two)), false},
+		"no connector":      {status(nil, nil), true},
+	} {
+		if got := station.MaySend(test.message); got != test.want {
+			t.Errorf(gotWant, name, got, test.want)
+		}
+
+		if !every.MaySend(test.message) {
+			t.Errorf("%s: not one of every connector", name)
+		}
+	}
+}
+
+// A message ID can come again on a new connection. The answer then belongs to
+// the new CALL.
+func TestChargingStation_Trigger_sameMessageId(t *testing.T) {
+	t.Parallel()
+
+	pending := boot(t, chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending)
+	station := accepted(t,
+		pending.Trigger(told(callId, ocpp21j.ActionHeartbeat, true)),
+		told(callId, ocpp21j.ActionMeterValues, true),
+	)
+
+	if station.MaySend(about(ocpp21j.ActionHeartbeat, reportId)) ||
+		!station.MaySend(about(ocpp21j.ActionMeterValues, reportId)) {
+		t.Errorf("the instructions are %+v", station.Triggered())
 	}
 }
 
@@ -209,6 +282,29 @@ func TestChargingStation_Trigger_bounded(t *testing.T) {
 	kept := station.Triggered()
 	if len(kept) != most || kept[last].MessageId != "99" {
 		t.Errorf("got %d, the last is %v", len(kept), kept[last])
+	}
+}
+
+// What the station accepted stays while later instructions get no answer.
+func TestChargingStation_Trigger_keepsAccepted(t *testing.T) {
+	t.Parallel()
+
+	const calls = 100
+
+	report := told(callId, ocpp21j.ActionNotifyReport, false)
+	station := accepted(t, boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending,
+	), report)
+
+	for call := range calls {
+		station = station.Trigger(
+			told(strconv.Itoa(call), ocpp21j.ActionHeartbeat, true),
+		)
+	}
+
+	if !station.MaySend(report.Message) {
+		t.Errorf("the station lost its report: %+v", station.Triggered())
 	}
 }
 
@@ -240,7 +336,7 @@ func TestChargingStation_MayReceive(t *testing.T) {
 		"rejected":       {rejected, trigger, false},
 	} {
 		if got := test.station.MayReceive(test.action); got != test.want {
-			t.Errorf("%s: got %t, want %t", name, got, test.want)
+			t.Errorf(gotWant, name, got, test.want)
 		}
 	}
 }

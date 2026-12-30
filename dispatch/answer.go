@@ -27,29 +27,48 @@ type element struct {
 }
 
 type component struct {
-	Evse     evse   `json:"evse"`
-	Name     string `json:"name"`
-	Instance string `json:"instance"`
+	Evse     *evse   `json:"evse"`
+	Instance *string `json:"instance"`
+	Name     string  `json:"name"`
 }
 
 type evse struct {
-	Id          int32 `json:"id"`
-	ConnectorId int32 `json:"connectorId"`
+	ConnectorId *int32 `json:"connectorId"`
+	Id          int32  `json:"id"`
 }
 
 type variable struct {
-	Name     string `json:"name"`
-	Instance string `json:"instance"`
+	Instance *string `json:"instance"`
+	Name     string  `json:"name"`
 }
 
 // sameVariable reports whether both elements have the same component and
 // variable. Names are compared without regard to case (Part 2, section 2.1.4).
 func (e element) sameVariable(other element) bool {
-	return e.Component.Evse == other.Component.Evse &&
+	return same(e.Component.Evse, other.Component.Evse, samePlace) &&
 		strings.EqualFold(e.Component.Name, other.Component.Name) &&
-		strings.EqualFold(e.Component.Instance, other.Component.Instance) &&
+		same(e.Component.Instance, other.Component.Instance,
+			strings.EqualFold) &&
 		strings.EqualFold(e.Variable.Name, other.Variable.Name) &&
-		strings.EqualFold(e.Variable.Instance, other.Variable.Instance)
+		same(e.Variable.Instance, other.Variable.Instance, strings.EqualFold)
+}
+
+// samePlace reports whether both are the same EVSE or connector.
+func samePlace(one, other evse) bool {
+	return one.Id == other.Id &&
+		same(one.ConnectorId, other.ConnectorId, func(one, other int32) bool {
+			return one == other
+		})
+}
+
+// same reports whether two optional fields are equal. An absent field equals
+// only an absent one.
+func same[F any](one, other *F, equal func(one, other F) bool) bool {
+	if one == nil || other == nil {
+		return one == other
+	}
+
+	return equal(*one, *other)
 }
 
 // sameAttribute reports whether both elements have the same component,

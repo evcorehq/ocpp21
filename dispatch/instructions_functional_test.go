@@ -5,6 +5,7 @@ package dispatch_test
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +25,8 @@ const (
 	reportEnd = `{"requestId":1,"seqNo":1,` +
 		`"generatedAt":"2026-12-25T10:00:00Z"}`
 	signTrigger = `{"requestedMessage":"SignV2GCertificate"}`
+	// oneTime is how often strings.Replace replaces.
+	oneTime = 1
 )
 
 // pendingStation returns a fixture whose station has the status Pending.
@@ -83,6 +86,10 @@ func TestDispatcher_Answered(t *testing.T) {
 		trigger = ocpp21j.ActionTriggerMessage
 	)
 
+	otherConnector := strings.Replace(
+		statusRequest, `"connectorId":1`, `"connectorId":2`, oneTime,
+	)
+
 	fix := pendingStation(t)
 	fix.expect(t, status, statusRequest, securityError)
 
@@ -95,6 +102,7 @@ func TestDispatcher_Answered(t *testing.T) {
 	fix.answered(t, ocpp21j.ActionReset, statusAccepted)
 	fix.expect(t, status, statusRequest, securityError)
 	fix.answered(t, trigger, statusAccepted)
+	fix.expect(t, status, otherConnector, securityError)
 	fix.expect(t, status, statusRequest, empty)
 	fix.expect(t, status, statusRequest, securityError)
 }
@@ -142,10 +150,30 @@ func TestDispatcher_Answered_report(t *testing.T) {
 		fix.sending(t, action, request)
 		fix.answered(t, action, statusAccepted)
 
+		fix.expect(t, ocpp21j.ActionNotifyReport, strings.Replace(
+			reportEnd, `"requestId":1`, `"requestId":2`, oneTime,
+		), securityError)
 		fix.expect(t, ocpp21j.ActionNotifyReport, reportPart, empty)
 		fix.expect(t, ocpp21j.ActionNotifyReport, reportEnd, empty)
 		fix.expect(t, ocpp21j.ActionNotifyReport, reportEnd, securityError)
 	}
+}
+
+// A custom trigger with the name of a message (F06.FR.18) asks for the same as
+// the trigger for that message.
+func TestDispatcher_Answered_custom(t *testing.T) {
+	t.Parallel()
+
+	const beat = ocpp21j.ActionHeartbeat
+
+	fix := pendingStation(t)
+	fix.sending(t, ocpp21j.ActionTriggerMessage,
+		`{"requestedMessage":"CustomTrigger","customTrigger":"Heartbeat"}`)
+	fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
+
+	_, err := fix.handle(t, beat, empty)
+	testutil.NoError(t, err)
+	fix.expect(t, beat, empty, securityError)
 }
 
 // The station may repeat a SignCertificateRequest (A02.FR.17), so its

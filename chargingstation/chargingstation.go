@@ -110,20 +110,21 @@ func (c ChargingStation) Boot(
 	return c, nil
 }
 
-// MaySend reports whether the Charging Station may send a CALL with the
-// Action. After a BootNotificationResponse whose status is not Accepted, the
-// CSMS SHALL answer CALLERROR SecurityError to any other CALL than a
-// BootNotificationRequest. In status Pending, it also takes the messages that
-// it triggered (B01.FR.10, B02.FR.09, B03.FR.07): those of an instruction that
-// the Charging Station accepted, see [ChargingStation.Trigger].
+// MaySend reports whether the Charging Station may send the message. After a
+// BootNotificationResponse whose status is not Accepted, the CSMS SHALL answer
+// CALLERROR SecurityError to any other CALL than a BootNotificationRequest. In
+// status Pending, it also takes the messages that it triggered (B01.FR.10,
+// B02.FR.09, B03.FR.07): those of an instruction that the Charging Station
+// accepted, for the same EVSE, connector or report. See
+// [ChargingStation.Trigger].
 //
 // A Charging Station that the CSMS has never answered may send, because these
 // requirements start with the BootNotificationResponse.
-func (c ChargingStation) MaySend(action ocpp21j.Action) bool {
+func (c ChargingStation) MaySend(message Message) bool {
 	return c.registration == "" ||
 		c.registration == types.RegistrationStatusEnumTypeAccepted ||
-		action == ocpp21j.ActionBootNotification ||
-		c.instructed(action)
+		message.Action == ocpp21j.ActionBootNotification ||
+		c.instructed(message)
 }
 
 // MayReceive reports whether the CSMS may send the Charging Station a CALL

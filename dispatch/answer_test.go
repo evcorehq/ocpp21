@@ -23,6 +23,11 @@ const (
 		`"variable":{"name":"OfflineThreshold"}`
 	onEvse = `"component":{"name":"OCPPCommCtrlr","evse":{"id":1}},` +
 		`"variable":{"name":"HeartbeatInterval"}`
+	onConnector = `"component":{"name":"OCPPCommCtrlr",` +
+		`"evse":{"id":1,"connectorId":0}},` +
+		`"variable":{"name":"HeartbeatInterval"}`
+	noInstance = `"component":{"name":"OCPPCommCtrlr","instance":""},` +
+		`"variable":{"name":"HeartbeatInterval"}`
 	target  = `"attributeType":"Target",`
 	actual  = `"attributeType":"Actual",`
 	nothing = ""
@@ -70,6 +75,12 @@ func variableTests(count, variable, attribute string) map[string]answerTest {
 		},
 		"other EVSE": {
 			[]string{interval}, []string{onEvse}, variable,
+		},
+		"empty instance": {
+			[]string{interval}, []string{noInstance}, variable,
+		},
+		"connector 0": {
+			[]string{onEvse}, []string{onConnector}, variable,
 		},
 		"other attributeType": {
 			[]string{target + interval}, []string{interval}, attribute,
@@ -152,4 +163,39 @@ func checkBroken(t *testing.T, name string, err error, rule string) {
 		t.Errorf("%s: got %v, want %s", name, err, rule)
 	default:
 	}
+}
+
+// The station writes the response. No text makes CheckAnswer panic, and each
+// error wraps ErrWrongAnswer.
+func FuzzCheckAnswer(f *testing.F) {
+	f.Add(string(list("setVariableResult", []string{interval})))
+	f.Add(string(list("getVariableResult", []string{offline, onEvse})))
+	f.Add(string(list("setMonitoringResult", []string{onConnector})))
+	f.Add(`{"clearMonitoringResult":[{"id":1}]}`)
+	f.Add(`{"setVariableResult":[null]}`)
+	f.Add(`[]`)
+
+	requests := map[ocpp21j.Action]json.RawMessage{
+		ocpp21j.ActionSetVariables: list(
+			"setVariableData", []string{interval},
+		),
+		ocpp21j.ActionGetVariables: list(
+			"getVariableData", []string{onEvse, offline},
+		),
+		ocpp21j.ActionSetVariableMonitoring: list(
+			"setMonitoringData", []string{interval},
+		),
+		ocpp21j.ActionClearVariableMonitoring: json.RawMessage(`{"id":[1]}`),
+	}
+
+	f.Fuzz(func(t *testing.T, response string) {
+		for action, request := range requests {
+			err := dispatch.CheckAnswer(
+				action, request, json.RawMessage(response),
+			)
+			if err != nil && !errors.Is(err, dispatch.ErrWrongAnswer) {
+				t.Errorf("%s: %v", action, err)
+			}
+		}
+	})
 }
