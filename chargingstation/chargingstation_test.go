@@ -308,6 +308,53 @@ func TestChargingStation_Trigger_keepsAccepted(t *testing.T) {
 	}
 }
 
+// A new instruction finds room when the station accepted all the others.
+func TestChargingStation_Trigger_full(t *testing.T) {
+	t.Parallel()
+
+	const calls = 100
+
+	station := boot(t, chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending)
+
+	for call := range calls {
+		messageId := strconv.Itoa(call)
+
+		var taken bool
+
+		station, taken = station.Trigger(
+			told(messageId, ocpp21j.ActionMeterValues, false),
+		).Accept(messageId)
+		if !taken {
+			t.Fatalf("instruction %d is lost", call)
+		}
+	}
+}
+
+// A caller cannot change an instruction that the station keeps.
+func TestChargingStation_Triggered_isCopy(t *testing.T) {
+	t.Parallel()
+
+	const asked, other = 1, 2
+
+	instruction := told(callId, ocpp21j.ActionMeterValues, true)
+	instruction.EvseId = new(int32(asked))
+
+	station := boot(t, chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending).Trigger(instruction)
+
+	*instruction.EvseId = other
+	for _, kept := range station.Triggered() {
+		*kept.EvseId = other
+	}
+
+	for _, kept := range station.Triggered() {
+		if *kept.EvseId != asked {
+			t.Errorf("the EVSE is %d, want %d", *kept.EvseId, asked)
+		}
+	}
+}
+
 // B02.FR.05 and B03.FR.03.
 func TestChargingStation_MayReceive(t *testing.T) {
 	t.Parallel()

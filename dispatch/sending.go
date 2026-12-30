@@ -61,13 +61,25 @@ func (d *Dispatcher) Sending(
 		return fmt.Errorf("%w: %s", ErrNotAccepted, call.Action())
 	}
 
-	instruction, asked := askedFor(call)
-	if !asked || station.RegistrationStatus() !=
+	if station.RegistrationStatus() !=
 		types.RegistrationStatusEnumTypePending {
 		return nil
 	}
 
-	err = d.store.SaveChargingStation(ctx, station.Trigger(instruction))
+	// An unanswered instruction of an earlier CALL with this message ID is
+	// over, also when this CALL asks for no message.
+	station, changed := station.Refuse(call.MessageId().String())
+
+	instruction, asked := askedFor(call)
+	if asked {
+		station, changed = station.Trigger(instruction), true
+	}
+
+	if !changed {
+		return nil
+	}
+
+	err = d.store.SaveChargingStation(ctx, station)
 	if err != nil {
 		return fmt.Errorf("dispatch: save: %w", err)
 	}
