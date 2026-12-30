@@ -248,9 +248,10 @@ func newFixture(csms decider.Decider) fixture {
 
 	return fixture{
 		dispatcher: dispatch.New(dispatch.Config{
-			Store:   store,
-			Decider: csms,
-			Now:     func() time.Time { return time.UnixMilli(now) },
+			Store:      store,
+			Decider:    csms,
+			Now:        func() time.Time { return time.UnixMilli(now) },
+			ReceivedAt: time.Time{},
 		}),
 		store: store,
 	}
@@ -754,9 +755,10 @@ func TestDispatcher_storeFails(t *testing.T) {
 
 			fix := newFixture(nil)
 			fix.dispatcher = dispatch.New(dispatch.Config{
-				Store:   brokenStore{Store: fix.store, loadErr: loadErr},
-				Decider: nil,
-				Now:     nil,
+				Store:      brokenStore{Store: fix.store, loadErr: loadErr},
+				Decider:    nil,
+				Now:        nil,
+				ReceivedAt: time.Time{},
 			})
 
 			fix.expectFault(

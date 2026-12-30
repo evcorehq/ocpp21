@@ -57,6 +57,11 @@ type Config struct {
 	// Now returns the current time of the CSMS. When it is nil, the
 	// Dispatcher uses time.Now.
 	Now func() time.Time
+	// ReceivedAt is when the message arrived, for a Dispatcher that handles
+	// one message. Its events carry that time. The answers carry the current
+	// time, also when the message had to wait. When ReceivedAt is zero, the
+	// events carry the current time too.
+	ReceivedAt time.Time
 }
 
 // Dispatcher answers the CALLs of Charging Stations. It is safe for concurrent
@@ -68,6 +73,8 @@ type Dispatcher struct {
 	store   store.Store
 	decider decider.Decider
 	now     func() time.Time
+	// receivedAt returns when the message arrived.
+	receivedAt func() time.Time
 }
 
 // New returns a Dispatcher with the given Config.
@@ -77,10 +84,16 @@ func New(config Config) *Dispatcher {
 		now = time.Now
 	}
 
+	receivedAt := now
+	if !config.ReceivedAt.IsZero() {
+		receivedAt = func() time.Time { return config.ReceivedAt }
+	}
+
 	return &Dispatcher{
-		store:   config.Store,
-		decider: config.Decider,
-		now:     now,
+		store:      config.Store,
+		decider:    config.Decider,
+		now:        now,
+		receivedAt: receivedAt,
 	}
 }
 
@@ -166,7 +179,7 @@ func (d *Dispatcher) record(
 		Event: events.MessageReceived{
 			Action: action, Request: request, Response: response,
 		},
-		ReceivedAt: d.now(),
+		ReceivedAt: d.receivedAt(),
 	}
 }
 
@@ -240,7 +253,7 @@ func (d *Dispatcher) reject(
 			ErrorDescription: description,
 			Payload:          call.Payload(),
 		},
-		ReceivedAt: d.now(),
+		ReceivedAt: d.receivedAt(),
 	})
 	if err != nil {
 		return internalError(

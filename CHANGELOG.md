@@ -16,6 +16,11 @@ with the section names of Conventional Changelog. The project follows
   one password for each slot, next to the one of SecurityCtrlr (B09.FR.16,
   B09.FR.18, B09.FR.27).
 
+### Features
+
+- `dispatch.Config.ReceivedAt` says when the message arrived. The events carry
+  that time, and the answers carry the current time.
+
 ### Bug Fixes
 
 - The password and the security profile that SetVariables sets on the Component

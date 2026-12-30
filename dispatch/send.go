@@ -56,7 +56,7 @@ func (d *Dispatcher) HandleSend(
 		Event: events.MessageReceived{
 			Action: action, Request: received, Response: nil,
 		},
-		ReceivedAt: d.now(),
+		ReceivedAt: d.receivedAt(),
 	})
 	if err != nil {
 		return fmt.Errorf("dispatch: save: %w", err)

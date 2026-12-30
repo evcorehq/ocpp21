@@ -38,18 +38,20 @@ func answerBoot(
 	identity ocpp21j.ChargingStationIdentity,
 	request bootnotification.Request,
 ) (bootnotification.Response, error) {
+	answer, fault := decide(ctx, dispatcher, func(
+		ctx context.Context, csms decider.Decider,
+	) (bootnotification.Response, error) {
+		return csms.BootNotification(ctx, identity, request)
+	})
+
+	// The Decider can need a while, so the time comes after its answer.
 	now, err := dispatcher.currentTime()
 	if err != nil {
 		return bootnotification.Response{}, err
 	}
 
-	answer, err := decide(ctx, dispatcher, func(
-		ctx context.Context, csms decider.Decider,
-	) (bootnotification.Response, error) {
-		return csms.BootNotification(ctx, identity, request)
-	})
-	if err != nil {
-		return fallBack(pending, now, err)
+	if fault != nil {
+		return fallBack(pending, now, fault)
 	}
 
 	return bootnotification.NewResponse(bootnotification.ResponseFields{
