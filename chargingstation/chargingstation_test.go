@@ -308,6 +308,27 @@ func TestChargingStation_Trigger_keepsAccepted(t *testing.T) {
 	}
 }
 
+// An instruction without a requestId stands for every report, so the end of one
+// report does not end it.
+func TestChargingStation_Sent_everyReport(t *testing.T) {
+	t.Parallel()
+
+	report := told(callId, ocpp21j.ActionNotifyReport, false)
+	report.RequestId = nil
+	station := accepted(t, boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending,
+	), report)
+
+	sent := report.Message
+	sent.RequestId = new(int32(reportId))
+
+	station, changed := station.Sent(sent)
+	if changed || !station.MaySend(report.Message) {
+		t.Errorf("the instructions are %+v", station.Triggered())
+	}
+}
+
 // A new instruction finds room when the station accepted all the others.
 func TestChargingStation_Trigger_full(t *testing.T) {
 	t.Parallel()
