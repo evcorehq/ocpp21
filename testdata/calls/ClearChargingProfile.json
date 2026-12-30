@@ -43,5 +43,10 @@
     "name": "a local profile",
     "rule": "K10.FR.06",
     "payload": {"chargingProfileCriteria": {"evseId": 1, "chargingProfilePurpose": "LocalGeneration"}}
+  },
+  {
+    "name": "id that is no number",
+    "rule": "TypeConstraintViolation",
+    "payload": {"chargingProfileId": "1"}
   }
 ]
