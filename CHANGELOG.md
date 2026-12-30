@@ -25,7 +25,8 @@ with the section names of Conventional Changelog. The project follows
 - The check of the range of a setpoint takes linear time for a long decimal.
 - `Dispatcher.Sending` refuses each request with a missing or wrong field, and a
   message that the CSMS does not send, with `ErrInvalidCall`. Before, it checked
-  only the messages that have a rule for the CSMS.
+  only the messages that have a rule for the CSMS. It does not look into a
+  signed message.
 
 ### Build System
 
