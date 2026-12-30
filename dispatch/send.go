@@ -62,5 +62,5 @@ func (d *Dispatcher) HandleSend(
 		return fmt.Errorf("dispatch: save: %w", err)
 	}
 
-	return nil
+	return d.completed(ctx, station, everyMessage(action))
 }
