@@ -11,9 +11,21 @@ import (
 	"github.com/evcorehq/ocppsecurity"
 )
 
-// profileStore prints each change of a security profile that it opens.
+// profileStore prints each change that it opens.
 type profileStore struct {
 	credentials.Store
+}
+
+func (profileStore) ProposeBasicAuthPassword(
+	_ context.Context,
+	_ ocpp21j.ChargingStationIdentity,
+	messageId, slot string,
+	hash ocppsecurity.KeyHash,
+) error {
+	fmt.Println("propose password for slot", slot, "in", messageId)
+	fmt.Println("the slot keeps a password:", hash != ocppsecurity.KeyHash{})
+
+	return nil
 }
 
 func (profileStore) ProposeSecurityProfile(
@@ -59,6 +71,8 @@ func ExampleSending() {
 	err = sending(context.Background(), identity, call)
 	fmt.Println(err)
 	// Output:
+	// propose password for slot 1 in 19223201
+	// the slot keeps a password: false
 	// propose profile 2 for slot 1 in 19223201
 	// <nil>
 }

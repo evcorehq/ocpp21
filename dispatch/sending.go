@@ -28,6 +28,8 @@ var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 // It refuses a CALL that breaks a rule that the spec gives to the CSMS, with
 // [ErrInvalidCall]. The text of the error names the field and the ID of the
 // rule, such as K01.FR.03. The package documentation lists the rules.
+// It refuses a request with a wrong field, and a message that the CSMS does not
+// send, in the same way.
 //
 // It checks the CALL before the registration status, so an invalid CALL to a
 // station in status Rejected returns [ErrInvalidCall].

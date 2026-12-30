@@ -158,6 +158,13 @@ func TestStore_olderTransactions(t *testing.T) {
 	if !slices.Equal(found, []string{second}) {
 		t.Errorf("before T3: got %v, want T2", found)
 	}
+
+	older, err = memory.Transactions(t.Context(), identity, nil, -one)
+	testutil.NoError(t, err)
+
+	for _, listed := range older {
+		t.Errorf("negative limit: got %s", listed.TransactionId())
+	}
 }
 
 func TestStore_unknownTransaction(t *testing.T) {

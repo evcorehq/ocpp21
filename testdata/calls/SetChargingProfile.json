@@ -130,6 +130,11 @@
     "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
   },
   {
+    "name": "absolute with recurrencyKind",
+    "rule": "K01.FR.60",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Absolute", "recurrencyKind": "Daily", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
     "name": "recurring without recurrencyKind",
     "rule": "K01.FR.60",
     "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Recurring", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}

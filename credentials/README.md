@@ -14,7 +14,8 @@ SetNetworkProfile, which the station uses once it connects with the new network
 profile. That network profile can also hold a password of its own (B09.FR.14).
 SetVariables can set both values of a network profile too, on the Component
 NetworkConfiguration, whose instance is the configurationSlot. So the [Store]
-keeps a password for each slot.
+keeps a password for each slot. A SetNetworkProfile without a password takes the
+one of its slot away.
 
 The CSMS and the station must agree on which credentials are right, also when an
 answer is lost. So a change has two steps:

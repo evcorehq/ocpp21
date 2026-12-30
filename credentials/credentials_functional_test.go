@@ -51,12 +51,16 @@ type journal struct {
 func (j *journal) ProposeBasicAuthPassword(
 	_ context.Context,
 	identity ocpp21j.ChargingStationIdentity,
-	id, slot string,
+	messageId, slot string,
 	hash ocppsecurity.KeyHash,
 ) error {
 	j.hash = hash
 
-	return j.add("password %s %s %q", identity, id, slot)
+	if hash == (ocppsecurity.KeyHash{}) {
+		return j.add("no password %s %s %q", identity, messageId, slot)
+	}
+
+	return j.add("password %s %s %q", identity, messageId, slot)
 }
 
 func (j *journal) ProposeSecurityProfile(
@@ -202,7 +206,10 @@ func TestSending(t *testing.T) {
 		},
 		"profile": {
 			setNetworkProfile, networkProfile(profileTLS),
-			[]string{`profile CS001 change-1 "1" 2`},
+			[]string{
+				`no password CS001 change-1 "1"`,
+				`profile CS001 change-1 "1" 2`,
+			},
 		},
 		"profile with a password": {
 			setNetworkProfile, networkPassword(password),
