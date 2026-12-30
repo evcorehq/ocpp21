@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/evcorehq/ocpp21/decider"
 	"github.com/evcorehq/ocpp21/dispatch"
@@ -232,7 +233,7 @@ func TestDispatcher_HandleSendStoreFails(t *testing.T) {
 		{Store: memstore.New(), loadErr: nil},
 	} {
 		err := dispatch.New(dispatch.Config{
-			Store: store, Decider: nil, Now: nil,
+			Store: store, Decider: nil, Now: nil, ReceivedAt: time.Time{},
 		}).HandleSend(
 			t.Context(), testutil.Identity(t, stationId),
 			newSend(t, streamAction, streamData),
