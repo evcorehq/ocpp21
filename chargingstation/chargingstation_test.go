@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -22,6 +23,10 @@ const (
 	late  = "2026-12-25T11:00:00Z"
 	// The EVSEs of the tests. EVSE 0 is the grid connection.
 	grid, first, second = "0", "1", "2"
+	// callId is the message ID of a CALL of the CSMS.
+	callId = "m1"
+	// reportId and otherId are requestIds.
+	reportId, otherId = 7, 8
 )
 
 //nolint:ireturn // Q is a type parameter, not an interface.
@@ -75,6 +80,36 @@ func TestChargingStation_Boot(t *testing.T) {
 	}
 }
 
+// told returns the instruction to send a message with the Action.
+func told(
+	messageId string,
+	action ocpp21j.Action,
+	once bool,
+) chargingstation.Instruction {
+	return chargingstation.Instruction{
+		MessageId: messageId, Action: action, RequestId: reportId,
+		Once: once, Accepted: false,
+	}
+}
+
+// accepted returns the station after it accepted the instruction.
+func accepted(
+	t *testing.T,
+	station chargingstation.ChargingStation,
+	instruction chargingstation.Instruction,
+) chargingstation.ChargingStation {
+	t.Helper()
+
+	station, changed := station.Trigger(instruction).Accept(
+		instruction.MessageId,
+	)
+	if !changed {
+		t.Fatalf("%s is not noted", instruction.MessageId)
+	}
+
+	return station
+}
+
 // B01.FR.10, B02.FR.09 and B03.FR.07.
 func TestChargingStation_MaySend(t *testing.T) {
 	t.Parallel()
@@ -84,7 +119,9 @@ func TestChargingStation_MaySend(t *testing.T) {
 	station := chargingstation.New(ocpp21j.ChargingStationIdentity{})
 	pending := boot(t, station, types.RegistrationStatusEnumTypePending)
 	rejected := boot(t, station, types.RegistrationStatusEnumTypeRejected)
-	asked := pending.Trigger(report).Trigger(report)
+	asked := pending.Trigger(told(callId, report, false))
+	refused, _ := asked.Refuse(callId)
+	instructed := accepted(t, pending, told(callId, report, false))
 
 	for name, test := range map[string]struct {
 		station chargingstation.ChargingStation
@@ -98,11 +135,13 @@ func TestChargingStation_MaySend(t *testing.T) {
 		},
 		"pending":          {pending, report, false},
 		"pending, boot":    {pending, ocpp21j.ActionBootNotification, true},
-		"asked for":        {asked, report, true},
-		"asked for other":  {asked, ocpp21j.ActionHeartbeat, false},
-		"pending again":    {boot(t, asked, "Pending"), report, false},
+		"not answered":     {asked, report, false},
+		"refused":          {refused, report, false},
+		"instructed":       {instructed, report, true},
+		"another message":  {instructed, ocpp21j.ActionHeartbeat, false},
+		"pending again":    {boot(t, instructed, "Pending"), report, true},
 		"rejected":         {rejected, report, false},
-		"rejected, asked":  {rejected.Trigger(report), report, false},
+		"rejected later":   {boot(t, instructed, "Rejected"), report, false},
 		"rejected, reboot": {rejected, ocpp21j.ActionBootNotification, true},
 	} {
 		if got := test.station.MaySend(test.action); got != test.want {
@@ -110,8 +149,66 @@ func TestChargingStation_MaySend(t *testing.T) {
 		}
 	}
 
-	if got := asked.Triggered(); !slices.Equal(got, []ocpp21j.Action{report}) {
-		t.Errorf("Triggered() = %v", got)
+	kept := rejected.Trigger(told(callId, report, false)).Triggered()
+	if kept != nil {
+		t.Errorf("a rejected station keeps %v", kept)
+	}
+}
+
+// An instruction for one message ends with it. One for a report ends with the
+// last part of that report.
+func TestChargingStation_Sent(t *testing.T) {
+	t.Parallel()
+
+	const (
+		beat   = ocpp21j.ActionHeartbeat
+		report = ocpp21j.ActionNotifyReport
+		values = ocpp21j.ActionMeterValues
+	)
+
+	pending := boot(t, chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending)
+
+	for name, test := range map[string]struct {
+		instruction chargingstation.Instruction
+		requestId   int32
+		ends        bool
+	}{
+		"one message":    {told(callId, beat, true), otherId, true},
+		"more messages":  {told(callId, values, false), reportId, false},
+		"report":         {told(callId, report, false), reportId, true},
+		"another report": {told(callId, report, false), otherId, false},
+	} {
+		action := test.instruction.Action
+
+		station, changed := accepted(t, pending, test.instruction).Sent(
+			action, test.requestId,
+		)
+		if changed != test.ends || station.MaySend(action) == test.ends {
+			t.Errorf("%s: changed %t, may send %t", name, changed,
+				station.MaySend(action))
+		}
+	}
+}
+
+// A station that never answers does not fill the store.
+func TestChargingStation_Trigger_bounded(t *testing.T) {
+	t.Parallel()
+
+	const calls, most, last = 100, 64, 63
+
+	station := boot(t, chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending)
+
+	for call := range calls {
+		station = station.Trigger(
+			told(strconv.Itoa(call), ocpp21j.ActionHeartbeat, true),
+		)
+	}
+
+	kept := station.Triggered()
+	if len(kept) != most || kept[last].MessageId != "99" {
+		t.Errorf("got %d, the last is %v", len(kept), kept[last])
 	}
 }
 

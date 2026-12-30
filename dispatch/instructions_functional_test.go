@@ -1,0 +1,187 @@
+//go:build !unit && !integration
+
+package dispatch_test
+
+import (
+	"encoding/json"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/evcorehq/ocpp21/dispatch"
+	"github.com/evcorehq/ocpp21/internal/testutil"
+	"github.com/evcorehq/ocpp21/memstore"
+	"github.com/evcorehq/ocpp21j"
+)
+
+var errNoDatabase = errors.New("no database")
+
+// The payloads of the messages that the CSMS asks for.
+const (
+	baseReport = `{"requestId":1,"reportBase":"FullInventory"}`
+	reportPart = `{"requestId":1,"seqNo":0,"tbc":true,` +
+		`"generatedAt":"2026-12-25T10:00:00Z"}`
+	reportEnd = `{"requestId":1,"seqNo":1,` +
+		`"generatedAt":"2026-12-25T10:00:00Z"}`
+	signTrigger = `{"requestedMessage":"SignV2GCertificate"}`
+)
+
+// pendingStation returns a fixture whose station has the status Pending.
+func pendingStation(t *testing.T) fixture {
+	t.Helper()
+
+	fix := newFixture(csms{
+		ocpp21j.ActionBootNotification: booted("Pending"),
+		ocpp21j.ActionSignCertificate:  statusRejected,
+	})
+
+	_, err := fix.handle(t, ocpp21j.ActionBootNotification, bootRequest)
+	testutil.NoError(t, err)
+
+	return fix
+}
+
+// sending passes a CALL of the CSMS to Sending.
+func (f fixture) sending(
+	t *testing.T,
+	action ocpp21j.Action,
+	payload string,
+) {
+	t.Helper()
+
+	err := f.dispatcher.Sending(t.Context(), testutil.Identity(t, stationId),
+		newCall(t, action, payload))
+	if err != nil {
+		t.Errorf("Sending %s: %v", action, err)
+	}
+}
+
+// answered passes the answer to the CALL with the Action to Answered.
+func (f fixture) answered(
+	t *testing.T,
+	action ocpp21j.Action,
+	payload string,
+) {
+	t.Helper()
+
+	answer, err := ocpp21j.NewCallResult(messageId(t), json.RawMessage(payload))
+	testutil.NoError(t, err)
+
+	testutil.NoError(t, f.dispatcher.Answered(
+		t.Context(), testutil.Identity(t, stationId), action, answer,
+	))
+}
+
+// B02.FR.09: in status Pending the station may send only a
+// BootNotificationRequest and the messages that the CSMS triggered. It accepts
+// the trigger before it sends the message (F06.FR.04 and F06.FR.05).
+func TestDispatcher_Answered(t *testing.T) {
+	t.Parallel()
+
+	const (
+		status  = ocpp21j.ActionStatusNotification
+		trigger = ocpp21j.ActionTriggerMessage
+	)
+
+	fix := pendingStation(t)
+	fix.expect(t, status, statusRequest, securityError)
+
+	fix.sending(t, trigger, triggerStatus)
+	fix.expect(t, status, statusRequest, securityError)
+	fix.answered(t, trigger, statusRejected)
+	fix.expect(t, status, statusRequest, securityError)
+
+	fix.sending(t, trigger, triggerStatus)
+	fix.answered(t, ocpp21j.ActionReset, statusAccepted)
+	fix.expect(t, status, statusRequest, securityError)
+	fix.answered(t, trigger, statusAccepted)
+	fix.expect(t, status, statusRequest, empty)
+	fix.expect(t, status, statusRequest, securityError)
+}
+
+// A trigger that the station answered after the timeout still counts.
+func TestDispatcher_Answered_late(t *testing.T) {
+	t.Parallel()
+
+	fix := pendingStation(t)
+	fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
+	fix.answered(t, "", statusAccepted)
+	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
+}
+
+// A CALLERROR accepts nothing.
+func TestDispatcher_Answered_callError(t *testing.T) {
+	t.Parallel()
+
+	fix := pendingStation(t)
+	fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
+
+	refusal, err := ocpp21j.NewCallError(
+		messageId(t), ocpp21j.ErrorCodeInternalError, "",
+		json.RawMessage(empty),
+	)
+	testutil.NoError(t, err)
+	testutil.NoError(t, fix.dispatcher.Answered(
+		t.Context(), testutil.Identity(t, stationId),
+		ocpp21j.ActionTriggerMessage, refusal,
+	))
+
+	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest,
+		securityError)
+}
+
+// A report can have many parts. Its instruction ends with the last one.
+func TestDispatcher_Answered_report(t *testing.T) {
+	t.Parallel()
+
+	for action, request := range map[ocpp21j.Action]string{
+		ocpp21j.ActionGetBaseReport: baseReport,
+		ocpp21j.ActionGetReport:     `{"requestId":1}`,
+	} {
+		fix := pendingStation(t)
+		fix.sending(t, action, request)
+		fix.answered(t, action, statusAccepted)
+
+		fix.expect(t, ocpp21j.ActionNotifyReport, reportPart, empty)
+		fix.expect(t, ocpp21j.ActionNotifyReport, reportEnd, empty)
+		fix.expect(t, ocpp21j.ActionNotifyReport, reportEnd, securityError)
+	}
+}
+
+// The station may repeat a SignCertificateRequest (A02.FR.17), so its
+// instruction does not end with the first one.
+func TestDispatcher_Answered_certificate(t *testing.T) {
+	t.Parallel()
+
+	const sign = ocpp21j.ActionSignCertificate
+
+	fix := pendingStation(t)
+	fix.sending(t, ocpp21j.ActionTriggerMessage, signTrigger)
+	fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
+
+	fix.expect(t, sign, signRequest, statusRejected)
+	fix.expect(t, sign, signRequest, statusRejected)
+}
+
+// Answered returns the fault of the store.
+func TestDispatcher_Answered_storeFault(t *testing.T) {
+	t.Parallel()
+
+	dispatcher := dispatch.New(dispatch.Config{
+		Store:   brokenStore{Store: memstore.New(), loadErr: errNoDatabase},
+		Decider: nil, Now: nil, ReceivedAt: time.Time{},
+	})
+
+	answer, err := ocpp21j.NewCallResult(
+		messageId(t), json.RawMessage(statusAccepted),
+	)
+	testutil.NoError(t, err)
+
+	err = dispatcher.Answered(
+		t.Context(), testutil.Identity(t, stationId),
+		ocpp21j.ActionTriggerMessage, answer,
+	)
+	if !errors.Is(err, errNoDatabase) {
+		t.Errorf("got %v, want the fault of the store", err)
+	}
+}

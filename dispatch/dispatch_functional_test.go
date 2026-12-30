@@ -618,65 +618,6 @@ func TestDispatcher_callRefused(t *testing.T) {
 	}
 }
 
-// B02.FR.09: in status Pending the station may send only a
-// BootNotificationRequest and the messages that the CSMS asked for.
-func TestDispatcher_pending(t *testing.T) {
-	t.Parallel()
-
-	fix := newFixture(csms{
-		ocpp21j.ActionBootNotification: booted("Pending"),
-		ocpp21j.ActionSignCertificate:  statusRejected,
-	})
-	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
-
-	_, err := fix.handle(t, ocpp21j.ActionBootNotification, bootRequest)
-	testutil.NoError(t, err)
-
-	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest,
-		securityError)
-
-	fix.sending(t, ocpp21j.ActionTriggerMessage,
-		triggerStatus)
-	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
-
-	report := string(testutil.Payload(t, root, "NotifyReportRequest").Minimal)
-	fix.expect(t, ocpp21j.ActionNotifyReport, report, securityError)
-	fix.sending(t, ocpp21j.ActionGetBaseReport,
-		`{"requestId":1,"reportBase":"FullInventory"}`)
-	fix.sending(t, ocpp21j.ActionReset, `{"type":"Immediate"}`)
-	fix.expect(t, ocpp21j.ActionNotifyReport, report, empty)
-
-	fix.expect(t, ocpp21j.ActionSignCertificate, signRequest,
-		securityError)
-	fix.sending(t, ocpp21j.ActionTriggerMessage,
-		`{"requestedMessage":"SignV2G20Certificate"}`)
-	fix.expect(t, ocpp21j.ActionSignCertificate, signRequest,
-		statusRejected)
-}
-
-// F06.FR.18: customTrigger can be the name of a message. The station may then
-// send that message in status Pending (B02.FR.09).
-func TestDispatcher_customTrigger(t *testing.T) {
-	t.Parallel()
-
-	fix := newFixture(csms{
-		ocpp21j.ActionBootNotification: booted("Pending"),
-	})
-
-	_, err := fix.handle(t, ocpp21j.ActionBootNotification, bootRequest)
-	testutil.NoError(t, err)
-
-	fix.sending(t, ocpp21j.ActionTriggerMessage,
-		`{"requestedMessage":"CustomTrigger","customTrigger":"Vendor"}`)
-	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest,
-		securityError)
-
-	fix.sending(t, ocpp21j.ActionTriggerMessage,
-		`{"requestedMessage":"CustomTrigger",`+
-			`"customTrigger":"StatusNotification"}`)
-	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
-}
-
 // In status Rejected the station may send only a BootNotificationRequest
 // (B03.FR.07), and the CSMS sends nothing (B03.FR.03).
 func TestDispatcher_rejected(t *testing.T) {
@@ -698,20 +639,6 @@ func TestDispatcher_rejected(t *testing.T) {
 
 	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest,
 		securityError)
-}
-
-func (f fixture) sending(
-	t *testing.T,
-	action ocpp21j.Action,
-	payload string,
-) {
-	t.Helper()
-
-	err := f.dispatcher.Sending(t.Context(), testutil.Identity(t, stationId),
-		newCall(t, action, payload))
-	if err != nil {
-		t.Errorf("Sending %s: %v", action, err)
-	}
 }
 
 // brokenStore fails to load or to save a Charging Station.

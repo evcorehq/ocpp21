@@ -8,6 +8,14 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Features
+
+- `dispatch.CheckAnswer` finds an answer that does not belong to its request: a
+  SetVariables, GetVariables, SetVariableMonitoring or ClearVariableMonitoring
+  response with too few or too many results, or with results for other variables
+  (B05.FR.01 to B05.FR.03, B06.FR.01 to B06.FR.03, N04.FR.01, N04.FR.02,
+  N06.FR.05).
+
 ### Bug Fixes
 
 - `Dispatcher.Sending` refuses a charging profile with a `recurrencyKind` whose
@@ -27,6 +35,15 @@ with the section names of Conventional Changelog. The project follows
   message that the CSMS does not send, with `ErrInvalidCall`. Before, it checked
   only the messages that have a rule for the CSMS. It does not look into a
   signed message.
+- **BREAKING:** In status Pending, a Charging Station may send the message of a
+  TriggerMessage, a GetBaseReport or a GetReport only after it accepted that
+  CALL (B02.FR.09, F06.FR.04), and only once when the CALL asks for one message.
+  Before, a CALL that the station refused, or that never went out, let it send
+  the message without end. Call the new `Dispatcher.Answered` with each answer
+  of the station. `ChargingStation.Triggered` returns the new type
+  `Instruction`, and a store must keep all of its fields.
+- A message that was triggered stays allowed when the station boots again and
+  gets the status Pending again. Before, the rest of a report got SecurityError.
 
 ### Build System
 
