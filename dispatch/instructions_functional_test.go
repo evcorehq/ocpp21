@@ -171,8 +171,13 @@ func TestDispatcher_Answered_custom(t *testing.T) {
 		`{"requestedMessage":"CustomTrigger","customTrigger":"Heartbeat"}`)
 	fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
 
-	_, err := fix.handle(t, beat, empty)
+	got, err := fix.handle(t, beat, empty)
 	testutil.NoError(t, err)
+
+	if got == securityError {
+		t.Error("the station may not send its first Heartbeat")
+	}
+
 	fix.expect(t, beat, empty, securityError)
 }
 
