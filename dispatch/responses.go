@@ -36,6 +36,8 @@ import (
 	"github.com/evcorehq/ocpp21messages/getvariables"
 	"github.com/evcorehq/ocpp21messages/installcertificate"
 	"github.com/evcorehq/ocpp21messages/notifyallowedenergytransfer"
+	"github.com/evcorehq/ocpp21messages/notifywebpaymentstarted"
+	"github.com/evcorehq/ocpp21messages/publishfirmware"
 	"github.com/evcorehq/ocpp21messages/requestbatteryswap"
 	"github.com/evcorehq/ocpp21messages/requeststarttransaction"
 	"github.com/evcorehq/ocpp21messages/requeststoptransaction"
@@ -53,6 +55,7 @@ import (
 	"github.com/evcorehq/ocpp21messages/setvariables"
 	"github.com/evcorehq/ocpp21messages/triggermessage"
 	"github.com/evcorehq/ocpp21messages/unlockconnector"
+	"github.com/evcorehq/ocpp21messages/unpublishfirmware"
 	"github.com/evcorehq/ocpp21messages/updatedynamicschedule"
 	"github.com/evcorehq/ocpp21messages/updatefirmware"
 	"github.com/evcorehq/ocpp21messages/useprioritycharging"
@@ -90,6 +93,9 @@ func responseChecks() map[ocpp21j.Action]func(json.RawMessage) error {
 		ocpp21j.ActionSetChargingProfile:          check[setchargingprofile.Response],
 		ocpp21j.ActionSetDERControl:               check[setdercontrol.Response],
 		ocpp21j.ActionSetDefaultTariff:            check[setdefaulttariff.Response],
+		ocpp21j.ActionNotifyWebPaymentStarted:     check[notifywebpaymentstarted.Response],
+		ocpp21j.ActionPublishFirmware:             check[publishfirmware.Response],
+		ocpp21j.ActionUnpublishFirmware:           check[unpublishfirmware.Response],
 		ocpp21j.ActionUpdateDynamicSchedule:       check[updatedynamicschedule.Response],
 		ocpp21j.ActionUsePriorityCharging:         check[useprioritycharging.Response],
 		ocpp21j.ActionCancelReservation:           check[cancelreservation.Response],

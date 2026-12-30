@@ -25,6 +25,9 @@ import (
 // notInList is the index of a transaction that a list does not hold.
 const notInList = -1
 
+// none is the number of transactions that a negative limit gives.
+const none = 0
+
 // Store keeps everything in memory. Build one with [New].
 type Store struct {
 	mutex    sync.Mutex
@@ -156,8 +159,8 @@ func (s *Store) Transaction(
 
 // Transactions returns the transactions of the Charging Station that the CSMS
 // heard of before the transaction with the id before, the newest first, and no
-// more than limit. A nil before starts with the newest one. An unknown before
-// gives an error that wraps [store.ErrNotFound].
+// more than limit: none for a negative one. A nil before starts with the newest
+// one. An unknown before gives an error that wraps [store.ErrNotFound].
 func (s *Store) Transactions(
 	_ context.Context,
 	station ocpp21j.ChargingStationIdentity,
@@ -180,7 +183,7 @@ func (s *Store) Transactions(
 
 	slices.Reverse(older)
 
-	return older[:min(limit, len(older))], nil
+	return older[:min(max(limit, none), len(older))], nil
 }
 
 // Variables returns the device model of the Charging Station after the key,

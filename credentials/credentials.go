@@ -55,6 +55,10 @@ type Store interface {
 	// Until it ends, the station can connect with the old password and with
 	// the new one. A change for a slot stays open until the station connects
 	// with it (B09.FR.18). It then replaces the password of that slot only.
+	//
+	// The zero hash takes the password of the slot away: the station uses the
+	// one of SecurityCtrlr there from now on (B09.FR.16). When the slot has no
+	// password, there is nothing to change.
 	ProposeBasicAuthPassword(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
@@ -234,12 +238,21 @@ func changesOfProfile(payload json.RawMessage) ([]change, error) {
 	}
 
 	if data.BasicAuthPassword() == nil {
-		return []change{profile}, nil
+		return []change{withoutPassword(slot), profile}, nil
 	}
 
 	password, err := newPassword(slot, data.BasicAuthPassword().Value())
 
 	return []change{password, profile}, err
+}
+
+// withoutPassword returns the change of a network profile that has no password
+// any more. The station stores the new data of a slot in place of the old
+// (B09.FR.01).
+func withoutPassword(slot string) change {
+	var none ocppsecurity.KeyHash
+
+	return change{slot: slot, password: &none, profile: nil}
 }
 
 func newPassword(slot, password string) (change, error) {

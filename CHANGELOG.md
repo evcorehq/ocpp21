@@ -8,6 +8,25 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- `Dispatcher.Sending` refuses a charging profile with a `recurrencyKind` whose
+  `chargingProfileKind` is not Recurring ("Only when chargingProfileKind of a
+  ChargingProfile is Recurring", K01.FR.60).
+- `memstore.Store.Transactions` gives no transaction for a negative limit. It
+  did panic.
+- `CheckResponse` checks the responses to NotifyWebPaymentStarted,
+  PublishFirmware and UnpublishFirmware too (Part 2, Generic Requirements,
+  FR.06).
+- `credentials.Sending` proposes the zero hash for a SetNetworkProfileRequest
+  without `basicAuthPassword`: the station has no password for that slot any
+  more (B09.FR.01, B09.FR.16). Before, the old password of the slot stayed
+  right.
+- The check of the range of a setpoint takes linear time for a long decimal.
+- `Dispatcher.Sending` refuses each request with a missing or wrong field, and a
+  message that the CSMS does not send, with `ErrInvalidCall`. Before, it checked
+  only the messages that have a rule for the CSMS.
+
 ### Build System
 
 - CI keeps the Go modules and the compiled code between runs, and skips its jobs

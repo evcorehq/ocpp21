@@ -146,9 +146,9 @@ linters:
           - exhaustruct_v5
           - funlen
           - goconst
-      # A table with one line for each response. gofmt joins and aligns the
-      # lines, so some are longer than 80 characters.
-      - path: ^dispatch/responses\.go
+      # A table with one line for each request or response. gofmt joins and
+      # aligns the lines, so some are longer than 80 characters.
+      - path: ^dispatch/(requests|responses)\.go
         text: line-length-limit
         linters:
           - revive

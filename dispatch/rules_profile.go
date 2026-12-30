@@ -148,6 +148,13 @@ func profileRules() []rule[types.ChargingProfileType] {
 			"recurrencyKind: must be set for Recurring (K01.FR.60)",
 		},
 		{
+			func(profile types.ChargingProfileType) bool {
+				return profile.ChargingProfileKind() != kindRecurring &&
+					profile.RecurrencyKind() != nil
+			},
+			"recurrencyKind: must be set only for Recurring (K01.FR.60)",
+		},
+		{
 			hasSchedule(func(schedule types.ChargingScheduleType) bool {
 				return slices.IndexFunc(
 					schedule.ChargingSchedulePeriod(), isAtStart,

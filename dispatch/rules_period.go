@@ -1,8 +1,6 @@
 package dispatch
 
 import (
-	"math/big"
-
 	types "github.com/evcorehq/ocpp21types"
 )
 
@@ -150,14 +148,7 @@ func isOutOfRange(value period) bool {
 
 // isLess reports whether both decimals are there and first is the smaller one.
 func isLess(first, second *types.Decimal) bool {
-	if first == nil || second == nil {
-		return false
-	}
-
-	low, lowOk := new(big.Rat).SetString(first.String())
-	high, highOk := new(big.Rat).SetString(second.String())
-
-	return lowOk && highOk && low.Cmp(high) < none
+	return first != nil && second != nil && first.Compare(*second) < none
 }
 
 // modeRules are the rules for the operation mode of a period: the table "Limits
