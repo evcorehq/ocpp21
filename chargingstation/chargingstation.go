@@ -46,7 +46,7 @@ type ChargingStation struct {
 	identity     ocpp21j.ChargingStationIdentity
 	registration types.RegistrationStatusEnumType
 	boot         *bootnotification.Request
-	triggered    []ocpp21j.Action
+	triggered    []Instruction
 	statuses     map[connector]StatusReport
 	meterValues  map[int32]metervalues.Request
 }
@@ -88,7 +88,8 @@ func (c ChargingStation) RegistrationStatus() types.RegistrationStatusEnumType {
 // Boot returns the Charging Station after a BootNotificationRequest and the
 // registration status that the CSMS answered (use cases B01 to B03). The
 // status comes from the Decider of the CSMS, or from the spec fallback; the
-// aggregate does not choose it. On an error, Boot returns c unchanged.
+// aggregate does not choose it. The instructions of [ChargingStation.Trigger]
+// stay while the status is Pending. On an error, Boot returns c unchanged.
 func (c ChargingStation) Boot(
 	request bootnotification.Request,
 	status types.RegistrationStatusEnumType,
@@ -101,46 +102,28 @@ func (c ChargingStation) Boot(
 
 	c.boot = &request
 	c.registration = status
-	c.triggered = nil
 
-	return c, nil
-}
-
-// Trigger returns the Charging Station after the CSMS asked it for a message:
-// action is the Action of the message that a TriggerMessageRequest, a
-// GetBaseReportRequest or a GetReportRequest asks for. It matters only while
-// the registration status is Pending; otherwise Trigger returns c unchanged.
-func (c ChargingStation) Trigger(action ocpp21j.Action) ChargingStation {
-	if c.registration != types.RegistrationStatusEnumTypePending ||
-		slices.Contains(c.triggered, action) {
-		return c
+	if status != types.RegistrationStatusEnumTypePending {
+		c.triggered = nil
 	}
 
-	c.triggered = append(slices.Clone(c.triggered), action)
-
-	return c
-}
-
-// Triggered returns the Actions that the CSMS asked for since the Charging
-// Station got the status Pending.
-func (c ChargingStation) Triggered() []ocpp21j.Action {
-	return slices.Clone(c.triggered)
+	return c, nil
 }
 
 // MaySend reports whether the Charging Station may send a CALL with the
 // Action. After a BootNotificationResponse whose status is not Accepted, the
 // CSMS SHALL answer CALLERROR SecurityError to any other CALL than a
-// BootNotificationRequest. In status Pending, it also takes the messages it
-// asked for (B01.FR.10, B02.FR.09, B03.FR.07).
+// BootNotificationRequest. In status Pending, it also takes the messages that
+// it triggered (B01.FR.10, B02.FR.09, B03.FR.07): those of an instruction that
+// the Charging Station accepted, see [ChargingStation.Trigger].
 //
 // A Charging Station that the CSMS has never answered may send, because these
-// requirements start with the BootNotificationResponse. A message counts as
-// asked for until the next BootNotificationResponse.
+// requirements start with the BootNotificationResponse.
 func (c ChargingStation) MaySend(action ocpp21j.Action) bool {
 	return c.registration == "" ||
 		c.registration == types.RegistrationStatusEnumTypeAccepted ||
 		action == ocpp21j.ActionBootNotification ||
-		slices.Contains(c.triggered, action)
+		c.instructed(action)
 }
 
 // MayReceive reports whether the CSMS may send the Charging Station a CALL

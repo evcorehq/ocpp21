@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"github.com/evcorehq/ocpp21j"
-	"github.com/evcorehq/ocpp21messages/triggermessage"
 	types "github.com/evcorehq/ocpp21types"
 )
 
@@ -36,9 +35,10 @@ var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 // It checks the CALL before the registration status, so an invalid CALL to a
 // station in status Rejected returns [ErrInvalidCall].
 //
-// It also notes the message that a CALL asks the Charging Station for, with
-// TriggerMessage, GetBaseReport or GetReport. The station may send that message
-// while its registration status is Pending (B02.FR.02).
+// While the registration status is Pending, it also notes the message that a
+// CALL asks the Charging Station for, with TriggerMessage, GetBaseReport or
+// GetReport. The station may send that message (B02.FR.02) once
+// [Dispatcher.Answered] got the answer that accepts the CALL.
 //
 // Call it before the CALL is sent, while no CALL of the same Charging Station
 // is handled.
@@ -61,60 +61,16 @@ func (d *Dispatcher) Sending(
 		return fmt.Errorf("%w: %s", ErrNotAccepted, call.Action())
 	}
 
-	action, asked := askedFor(call)
-	if !asked || station.MaySend(action) {
+	instruction, asked := askedFor(call)
+	if !asked || station.RegistrationStatus() !=
+		types.RegistrationStatusEnumTypePending {
 		return nil
 	}
 
-	err = d.store.SaveChargingStation(ctx, station.Trigger(action))
+	err = d.store.SaveChargingStation(ctx, station.Trigger(instruction))
 	if err != nil {
 		return fmt.Errorf("dispatch: save: %w", err)
 	}
 
 	return nil
-}
-
-// askedFor returns the Action of the message that call asks for, and false
-// when it asks for none.
-func askedFor(call ocpp21j.Call) (ocpp21j.Action, bool) {
-	//nolint:exhaustive // Every other Action asks for no message.
-	switch call.Action() {
-	case ocpp21j.ActionGetBaseReport, ocpp21j.ActionGetReport:
-		return ocpp21j.ActionNotifyReport, true
-	case ocpp21j.ActionTriggerMessage:
-		request, err := ocpp21j.DecodeRequest[triggermessage.Request](
-			call.Payload(),
-		)
-
-		action := requested(request)
-
-		return action, err == nil && action.IsValid()
-	default:
-		return "", false
-	}
-}
-
-// requested returns the Action of the message that the request asks for. The
-// four certificate triggers ask for a SignCertificateRequest. A custom trigger
-// can be the name of a message (F06.FR.18). Every other value of
-// requestedMessage is the name of its Action.
-func requested(request triggermessage.Request) ocpp21j.Action {
-	message, custom := request.RequestedMessage(), request.CustomTrigger()
-
-	//nolint:exhaustive // Every other value is an Action.
-	switch message {
-	case types.MessageTriggerEnumTypeCustomTrigger:
-		if custom == nil {
-			return ""
-		}
-
-		return ocpp21j.Action(custom.Value())
-	case types.MessageTriggerEnumTypeSignChargingStationCertificate,
-		types.MessageTriggerEnumTypeSignV2GCertificate,
-		types.MessageTriggerEnumTypeSignV2G20Certificate,
-		types.MessageTriggerEnumTypeSignCombinedCertificate:
-		return ocpp21j.ActionSignCertificate
-	default:
-		return ocpp21j.Action(message)
-	}
 }

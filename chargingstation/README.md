@@ -50,7 +50,12 @@ if err != nil {
 
 fmt.Println(station.MaySend(ocpp21j.ActionNotifyReport))
 
-station = station.Trigger(ocpp21j.ActionNotifyReport)
+// The CSMS sends a GetBaseReportRequest, and the station accepts it.
+station = station.Trigger(chargingstation.Instruction{
+    MessageId: "19223201", Action: ocpp21j.ActionNotifyReport,
+    RequestId: 1,
+})
+station, _ = station.Accept("19223201")
 fmt.Println(station.MaySend(ocpp21j.ActionNotifyReport))
 
 fmt.Println(station.MayReceive(ocpp21j.ActionRequestStartTransaction))
@@ -70,6 +75,7 @@ false
 | --- | --- |
 | [`ChargingStation`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#ChargingStation) | ChargingStation is the Charging Station aggregate: one Charging Station, as the CSMS knows it. |
 | [`New`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#New) | New returns a Charging Station with the given identity that has not sent a BootNotificationRequest yet. |
+| [`Instruction`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#Instruction) | Instruction is a message that the CSMS told the Charging Station to send while its registration status is Pending (B02.FR.02). |
 | [`StatusReport`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#StatusReport) | StatusReport is a StatusNotificationRequest with the time the CSMS received it. |
 | [`ErrInvalidRegistrationStatus`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#ErrInvalidRegistrationStatus) | ErrInvalidRegistrationStatus is returned by ChargingStation.Boot when the registration status is not a value of RegistrationStatusEnumType. |
 
