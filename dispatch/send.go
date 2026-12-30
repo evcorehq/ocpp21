@@ -51,16 +51,24 @@ func (d *Dispatcher) HandleSend(
 		return fmt.Errorf(wrapAction, action, err)
 	}
 
-	err = d.store.SaveEvents(ctx, events.Record{
+	record := events.Record{
 		Identity: identity,
 		Event: events.MessageReceived{
 			Action: action, Request: received, Response: nil,
 		},
 		ReceivedAt: d.receivedAt(),
-	})
+	}
+
+	station, ended := station.Sent(everyMessage(action))
+	if ended {
+		err = d.store.SaveChargingStation(ctx, station, record)
+	} else {
+		err = d.store.SaveEvents(ctx, record)
+	}
+
 	if err != nil {
 		return fmt.Errorf("dispatch: save: %w", err)
 	}
 
-	return d.completed(ctx, station, everyMessage(action))
+	return nil
 }

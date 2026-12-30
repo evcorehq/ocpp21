@@ -5,11 +5,13 @@ package dispatch_test
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/evcorehq/ocpp21/dispatch"
+	"github.com/evcorehq/ocpp21/events"
 	"github.com/evcorehq/ocpp21/internal/testutil"
 	"github.com/evcorehq/ocpp21/memstore"
 	"github.com/evcorehq/ocpp21j"
@@ -199,6 +201,15 @@ func TestDispatcher_Answered_send(t *testing.T) {
 		if !errors.Is(err, want) {
 			t.Errorf("HandleSend: %v, want %v", err, want)
 		}
+	}
+
+	saved := slices.DeleteFunc(fix.store.Events(), func(r events.Record) bool {
+		event, ok := r.Event.(events.MessageReceived)
+
+		return !ok || event.Action != streamAction
+	})
+	if len(saved) != oneTime {
+		t.Errorf("%d events of the stream, want %d", len(saved), oneTime)
 	}
 }
 
