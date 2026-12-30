@@ -153,10 +153,12 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // Sent returns the Charging Station after it sent the message, and whether that
 // changed it. It ends the oldest instruction for one such message that the
 // Charging Station accepted. Call it for a NotifyReportRequest only with the
-// last part of the report.
+// last part of the report. An instruction without a RequestId stands for every
+// report, so it stays.
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 	return c.without(func(kept Instruction) bool {
-		ends := kept.Once || message.Action == ocpp21j.ActionNotifyReport
+		ends := kept.Once || kept.RequestId != nil &&
+			message.Action == ocpp21j.ActionNotifyReport
 
 		return kept.Accepted && ends && kept.covers(message)
 	})
