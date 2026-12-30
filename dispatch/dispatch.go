@@ -141,7 +141,7 @@ func (d *Dispatcher) HandleCall(
 		return d.refuse(ctx, identity, call, err)
 	}
 
-	err = errors.Join(err, d.completed(ctx, station, call))
+	err = errors.Join(err, d.completedCall(ctx, station, call))
 
 	result, wrong := ocpp21j.NewCallResult(call.MessageId(), payload)
 	if wrong != nil {

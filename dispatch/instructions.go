@@ -63,19 +63,29 @@ func (d *Dispatcher) Answered(
 	return nil
 }
 
+// completedCall ends the instruction that the CALL of the Charging Station
+// completes. Only the last part of a report completes one.
+func (d *Dispatcher) completedCall(
+	ctx context.Context,
+	before chargingstation.ChargingStation,
+	call ocpp21j.Call,
+) error {
+	message, last := messageOf(call)
+	if !last {
+		return nil
+	}
+
+	return d.completed(ctx, before, message)
+}
+
 // completed ends the instruction that the message of the Charging Station
 // completes. The handler has saved the station before, so it loads it again.
 func (d *Dispatcher) completed(
 	ctx context.Context,
 	before chargingstation.ChargingStation,
-	call ocpp21j.Call,
+	message chargingstation.Message,
 ) error {
 	if before.RegistrationStatus() != types.RegistrationStatusEnumTypePending {
-		return nil
-	}
-
-	message, last := messageOf(call)
-	if !last {
 		return nil
 	}
 

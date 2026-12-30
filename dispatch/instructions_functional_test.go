@@ -176,6 +176,27 @@ func TestDispatcher_Answered_custom(t *testing.T) {
 	fix.expect(t, beat, empty, securityError)
 }
 
+// A SEND that was triggered counts once too.
+func TestDispatcher_Answered_send(t *testing.T) {
+	t.Parallel()
+
+	fix := pendingStation(t)
+	fix.sending(t, ocpp21j.ActionTriggerMessage,
+		`{"requestedMessage":"CustomTrigger",`+
+			`"customTrigger":"NotifyPeriodicEventStream"}`)
+	fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
+
+	for _, want := range []error{nil, dispatch.ErrSendRefused} {
+		err := fix.dispatcher.HandleSend(
+			t.Context(), testutil.Identity(t, stationId),
+			newSend(t, streamAction, streamData),
+		)
+		if !errors.Is(err, want) {
+			t.Errorf("HandleSend: %v, want %v", err, want)
+		}
+	}
+}
+
 // The station may repeat a SignCertificateRequest (A02.FR.17), so its
 // instruction does not end with the first one.
 func TestDispatcher_Answered_certificate(t *testing.T) {
