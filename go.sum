@@ -2,7 +2,7 @@ github.com/evcorehq/ocpp21j v1.2.2 h1:8BDGdchA4p54UrhR5h4t8aKvCS3HPnx9qFpRfgT9xN
 github.com/evcorehq/ocpp21j v1.2.2/go.mod h1:IlFN7DfJaK5fiVh3adcpC75UHsOES4vFmPxP/sTA1fQ=
 github.com/evcorehq/ocpp21messages v1.2.2 h1:fi8wm7DEDTxxH/VX00j/JG5LpmmsIwT0G3BJrLbjPOs=
 github.com/evcorehq/ocpp21messages v1.2.2/go.mod h1:tDVLR8HUxQdROaq3YMoUS06Ekm7jDiCir+k7wo6B89E=
-github.com/evcorehq/ocpp21types v1.2.0 h1:mAROEtfbccfuhtnEGgTw6U1feyvh0aJnoZKttssE2bE=
-github.com/evcorehq/ocpp21types v1.2.0/go.mod h1:SKZA+Wh6Tg1ELixu9jKhFDfxkK0hBjoh+jJw0v4qFV8=
+github.com/evcorehq/ocpp21types v1.2.1 h1:0pHFNwxkGaA9iYJaDzsANDoMnydhWx/skHsZunmMTAc=
+github.com/evcorehq/ocpp21types v1.2.1/go.mod h1:SKZA+Wh6Tg1ELixu9jKhFDfxkK0hBjoh+jJw0v4qFV8=
 github.com/evcorehq/ocppsecurity v0.3.0 h1:eEcbmBTQGCST9wA210k3zesKDxrrPGNrLkkpW66+DVc=
 github.com/evcorehq/ocppsecurity v0.3.0/go.mod h1:vDHeRpxtd9GnXCh5Gwg6jg/h3lEjjpABclztB3JcPLg=
