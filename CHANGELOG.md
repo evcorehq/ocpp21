@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.8.0] - 2026-12-31
+
 ### Features
 
 - `dispatch.CheckAnswer` finds an answer that does not belong to its request: a
@@ -64,6 +66,13 @@ with the section names of Conventional Changelog. The project follows
 - `Dispatcher.Sending` refuses a scheduled SetDERControl without `startTime` or
   `duration` ("Only absent when default is true", Datatypes, section 2.37; errata
   2026-09, item 6.2.64).
+- The rules of `ocpp21j` v1.2.2 apply. A
+  PublishFirmwareStatusNotificationRequest with status Published needs a
+  location (Part 2, Messages, section 1.61.1), and a dateTime can have a leap
+  second (RFC 3339, section 5.7). A reported profile with the purpose
+  ChargingStationExternalConstraints can have a `randomizedDelay` (K01.FR.95). A
+  signed message with a wrong JWS Unprotected Header is refused (Part 4, section
+  7.1).
 
 ### Build System
 
