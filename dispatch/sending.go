@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"github.com/evcorehq/ocpp21j"
-	types "github.com/evcorehq/ocpp21types"
 )
 
 // ErrNotAccepted reports a CALL that the CSMS may not send, because it has not
@@ -29,16 +28,19 @@ var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 // [ErrInvalidCall]. The text of the error names the field and the ID of the
 // rule, such as K01.FR.03. The package documentation lists the rules.
 // It refuses a request with a missing or wrong field, and a message that the
-// CSMS does not send, in the same way. It does not look into a signed message:
-// check its request before you sign it.
+// CSMS does not send, in the same way. For a signed CALL, it does all this with
+// the normal message in it (Part 4, section 7.2). It does not check the
+// signature.
 //
 // It checks the CALL before the registration status, so an invalid CALL to a
 // station in status Rejected returns [ErrInvalidCall].
 //
-// While the registration status is Pending, it also notes the message that a
-// CALL asks the Charging Station for, with TriggerMessage, GetBaseReport or
-// GetReport. The station may send that message (B02.FR.02) once
-// [Dispatcher.Answered] got the answer that accepts the CALL.
+// It also notes the message that a CALL asks the Charging Station for, with
+// TriggerMessage, GetBaseReport or GetReport. While the registration status is
+// Pending, the station may send that message (B02.FR.02) once
+// [Dispatcher.Answered] got the answer that accepts the CALL. The status can
+// become Pending after the CALL went out, so Sending notes it in every status.
+// Call [Dispatcher.Discard] when the CALL never goes out.
 //
 // Call it before the CALL is sent, while no CALL of the same Charging Station
 // is handled.
@@ -47,7 +49,12 @@ func (d *Dispatcher) Sending(
 	identity ocpp21j.ChargingStationIdentity,
 	call ocpp21j.Call,
 ) error {
-	err := checkCall(call)
+	call, err := normal(call)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidCall, err)
+	}
+
+	err = checkCall(call)
 	if err != nil {
 		return err
 	}
@@ -61,11 +68,6 @@ func (d *Dispatcher) Sending(
 		return fmt.Errorf("%w: %s", ErrNotAccepted, call.Action())
 	}
 
-	if station.RegistrationStatus() !=
-		types.RegistrationStatusEnumTypePending {
-		return nil
-	}
-
 	// An unanswered instruction of an earlier CALL with this message ID is
 	// over, also when this CALL asks for no message.
 	station, changed := station.Refuse(call.MessageId().String())
@@ -75,14 +77,5 @@ func (d *Dispatcher) Sending(
 		station, changed = station.Trigger(instruction), true
 	}
 
-	if !changed {
-		return nil
-	}
-
-	err = d.store.SaveChargingStation(ctx, station)
-	if err != nil {
-		return fmt.Errorf("dispatch: save: %w", err)
-	}
-
-	return nil
+	return d.saveChanged(ctx)(station, changed)
 }

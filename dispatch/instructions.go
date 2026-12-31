@@ -45,22 +45,51 @@ func (d *Dispatcher) Answered(
 		return err
 	}
 
-	note := station.Refuse
 	if isAccepted(answer) {
-		note = station.Accept
+		return d.saveChanged(ctx)(
+			station.Accept(answer.MessageId().String()),
+		)
 	}
 
-	station, changed := note(answer.MessageId().String())
-	if !changed {
+	return d.saveChanged(ctx)(station.Refuse(answer.MessageId().String()))
+}
+
+// Discard ends the instruction of a CALL that never went out. No answer can
+// belong to such a CALL, so none may let the Charging Station send a message
+// (B02.FR.09). For any other CALL, and for one that the Charging Station
+// answered, it changes nothing.
+//
+// Call it while no message of the same Charging Station is handled, and never
+// for a CALL that went out: its answer can still come.
+func (d *Dispatcher) Discard(
+	ctx context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	messageId string,
+) error {
+	station, err := d.station(ctx, identity)
+	if err != nil {
+		return err
+	}
+
+	return d.saveChanged(ctx)(station.Refuse(messageId))
+}
+
+// saveChanged returns the function that saves a Charging Station that changed.
+func (d *Dispatcher) saveChanged(
+	ctx context.Context,
+) func(chargingstation.ChargingStation, bool) error {
+	return func(station chargingstation.ChargingStation, changed bool) error {
+		if !changed {
+			return nil
+		}
+
+		err := d.store.SaveChargingStation(ctx, station)
+		if err != nil {
+			return fmt.Errorf("dispatch: save: %w", err)
+		}
+
 		return nil
 	}
-
-	err = d.store.SaveChargingStation(ctx, station)
-	if err != nil {
-		return fmt.Errorf("dispatch: save: %w", err)
-	}
-
-	return nil
 }
 
 // completed ends the instruction that the message of the Charging Station
@@ -70,12 +99,8 @@ func (d *Dispatcher) completed(
 	before chargingstation.ChargingStation,
 	call ocpp21j.Call,
 ) error {
-	if before.RegistrationStatus() != types.RegistrationStatusEnumTypePending {
-		return nil
-	}
-
 	message, last := messageOf(call)
-	if !last {
+	if !last || len(before.Triggered()) == none {
 		return nil
 	}
 
@@ -84,17 +109,7 @@ func (d *Dispatcher) completed(
 		return err
 	}
 
-	station, changed := station.Sent(message)
-	if !changed {
-		return nil
-	}
-
-	err = d.store.SaveChargingStation(ctx, station)
-	if err != nil {
-		return fmt.Errorf("dispatch: save: %w", err)
-	}
-
-	return nil
+	return d.saveChanged(ctx)(station.Sent(message))
 }
 
 // messageOf returns what a CALL of the Charging Station is about, and false

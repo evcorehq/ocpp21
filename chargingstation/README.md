@@ -78,7 +78,7 @@ false
 | --- | --- |
 | [`ChargingStation`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#ChargingStation) | ChargingStation is the Charging Station aggregate: one Charging Station, as the CSMS knows it. |
 | [`New`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#New) | New returns a Charging Station with the given identity that has not sent a BootNotificationRequest yet. |
-| [`Instruction`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#Instruction) | Instruction is a message that the CSMS told the Charging Station to send while its registration status is Pending (B02.FR.02). |
+| [`Instruction`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#Instruction) | Instruction is a message that the CSMS told the Charging Station to send before or while its registration status is Pending (B02.FR.02). |
 | [`Message`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#Message) | Message is what decides whether a pending Charging Station may send a message. |
 | [`StatusReport`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#StatusReport) | StatusReport is a StatusNotificationRequest with the time the CSMS received it. |
 | [`ErrInvalidRegistrationStatus`](https://pkg.go.dev/github.com/evcorehq/ocpp21/chargingstation#ErrInvalidRegistrationStatus) | ErrInvalidRegistrationStatus is returned by ChargingStation.Boot when the registration status is not a value of RegistrationStatusEnumType. |
