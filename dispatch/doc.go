@@ -60,7 +60,13 @@
 //   - UpdateDynamicSchedule: V2X.07.
 //
 // A rule that depends on the state of the station, such as the number of
-// phases or the values of its variables, is the work of the CSMS.
+// phases or the values of its variables, is the work of the CSMS. Sending lets
+// a CALL through that breaks one, for example:
+//
+//   - B05.FR.11, B06.FR.05, B08.FR.06 and N06.FR.04: no more items in one
+//     request than the variable ItemsPerMessage of that request allows.
+//   - B09.FR.21: no SetVariables for a NetworkConfiguration that is in the
+//     NetworkConfigurationPriority of the station.
 //
 // # Rules for the answers of the Decider
 //
