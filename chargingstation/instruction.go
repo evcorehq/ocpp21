@@ -51,9 +51,9 @@ func fits(asked, got *int32) bool {
 }
 
 // Instruction is a message that the CSMS told the Charging Station to send
-// while its registration status is Pending (B02.FR.02). A ChargingStation
-// keeps it from the CALL of the CSMS until the Charging Station sent the
-// message. A store can keep it as JSON.
+// before or while its registration status is Pending (B02.FR.02). A
+// ChargingStation keeps it from the CALL of the CSMS until the Charging Station
+// sent the message. A store can keep it as JSON.
 type Instruction struct {
 	// Message is the message that the CALL asks for.
 	Message
@@ -79,13 +79,14 @@ func (i Instruction) clone() Instruction {
 }
 
 // Trigger returns the Charging Station after the CSMS told it to send a
-// message. It matters only while the registration status is Pending; otherwise
+// message. The registration status can still become Pending while the CALL is
+// under way, so an instruction counts in every status but Rejected, in which
 // Trigger returns c unchanged. The Charging Station may send the message once
 // it accepted the instruction: see [ChargingStation.Accept]. An instruction
 // that got no answer ends when another CALL has its message ID, for example on
 // a new connection.
 func (c ChargingStation) Trigger(instruction Instruction) ChargingStation {
-	if c.registration != types.RegistrationStatusEnumTypePending {
+	if c.registration == types.RegistrationStatusEnumTypeRejected {
 		return c
 	}
 

@@ -33,8 +33,7 @@ with the section names of Conventional Changelog. The project follows
 - The check of the range of a setpoint takes linear time for a long decimal.
 - `Dispatcher.Sending` refuses each request with a missing or wrong field, and a
   message that the CSMS does not send, with `ErrInvalidCall`. Before, it checked
-  only the messages that have a rule for the CSMS. It does not look into a
-  signed message.
+  only the messages that have a rule for the CSMS.
 - **BREAKING:** In status Pending, a Charging Station may send the message of a
   TriggerMessage, a GetBaseReport or a GetReport only after it accepted that
   CALL (B02.FR.09, F06.FR.04), and only once when the CALL asks for one message.
@@ -47,6 +46,22 @@ with the section names of Conventional Changelog. The project follows
   one, and a report needs the `requestId` of the CSMS.
 - A message that was triggered stays allowed when the station boots again and
   gets the status Pending again. Before, the rest of a report got SecurityError.
+- A message that a TriggerMessage, a GetBaseReport or a GetReport asked for is
+  taken in status Pending also when that CALL went out before the CSMS answered
+  Pending (B02.FR.02, B02.FR.09). Before, it got SecurityError.
+- The new `Dispatcher.Discard` ends the instruction of a CALL that never went
+  out. Before, an answer with its message ID let the station send the message.
+- `Dispatcher.HandleCall` and `Dispatcher.Sending` handle a signed CALL as the
+  normal message in it ("it SHALL extract the encapsulated normal message", Part
+  4, section 7.2). Before, a signed BootNotification got NotImplemented, and a
+  signed CALL of the CSMS went round the rules for the CSMS. The same holds
+  for `Dispatcher.HandleSend`.
+- `Dispatcher.Sending` allows a `setpoint` for the operation mode
+  ExternalSetpoint. Section Q says that it is empty, but the mandatory test case
+  TC_Q_111 sends one, and no requirement forbids it.
+- `Dispatcher.Sending` refuses a scheduled SetDERControl without `startTime` or
+  `duration` ("Only absent when default is true", Datatypes, section 2.37; errata
+  2026-09, item 6.2.64).
 
 ### Build System
 

@@ -285,8 +285,8 @@
     "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "ChargingStationMaxProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "CentralSetpoint", "setpoint": 1}]}]}}
   },
   {
-    "name": "external setpoint with a setpoint",
-    "rule": "Q 2.2",
+    "name": "external setpoint with a setpoint (TC_Q_111)",
+    "rule": "",
     "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "operationMode": "ExternalSetpoint", "setpoint": 1}]}]}}
   },
   {

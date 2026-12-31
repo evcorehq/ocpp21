@@ -9,25 +9,7 @@ import (
 
 // controlRules are the rules for a DER control (use case R04).
 func controlRules() []rule[setdercontrol.Request] {
-	return []rule[setdercontrol.Request]{
-		{
-			func(request setdercontrol.Request) bool {
-				return request.IsDefault() && isScheduled(request)
-			},
-			"isDefault: a default control must not have startTime or " +
-				"duration (R04.FR.12)",
-		},
-		{
-			func(request setdercontrol.Request) bool {
-				controlType := request.ControlType()
-
-				return !request.IsDefault() &&
-					(controlType == types.DERControlEnumTypeEnterService ||
-						controlType == types.DERControlEnumTypeGradients)
-			},
-			"isDefault: must be true for EnterService and Gradients " +
-				"(R04.FR.14)",
-		},
+	return append(timingRules(), []rule[setdercontrol.Request]{
 		{
 			hasOtherControl,
 			"must have only the control field of its controlType (R04.FR.16)",
@@ -66,6 +48,34 @@ func controlRules() []rule[setdercontrol.Request] {
 			},
 			"limitMaxDischarge: must be there, and yUnit of its " +
 				"powerMonitoringMustTrip must be Not_Applicable (R04.FR.56)",
+		},
+	}...)
+}
+
+// timingRules are the rules for the start and the duration of a DER control.
+func timingRules() []rule[setdercontrol.Request] {
+	return []rule[setdercontrol.Request]{
+		{
+			func(request setdercontrol.Request) bool {
+				return request.IsDefault() && isScheduled(request)
+			},
+			"isDefault: a default control must not have startTime or " +
+				"duration (R04.FR.12)",
+		},
+		{
+			func(request setdercontrol.Request) bool {
+				return !request.IsDefault() && !isDefaultOnly(request) &&
+					!isTimed(request)
+			},
+			"isDefault: a scheduled control must have startTime and duration " +
+				"(errata 2026-09, item 6.2.64)",
+		},
+		{
+			func(request setdercontrol.Request) bool {
+				return !request.IsDefault() && isDefaultOnly(request)
+			},
+			"isDefault: must be true for EnterService and Gradients " +
+				"(R04.FR.14)",
 		},
 	}
 }
@@ -132,6 +142,35 @@ func isScheduled(request setdercontrol.Request) bool {
 		hasTime(request.FixedVar()) ||
 		hasTime(request.FreqDroop()) ||
 		hasTime(request.LimitMaxDischarge())
+}
+
+// isDefaultOnly reports whether the control can only be a default one: "CSMS
+// SHALL not send SetDERControlRequest that has isdefault = false for
+// controlType = EnterService or Gradients" (R04.FR.14).
+func isDefaultOnly(request setdercontrol.Request) bool {
+	controlType := request.ControlType()
+
+	return controlType == types.DERControlEnumTypeEnterService ||
+		controlType == types.DERControlEnumTypeGradients
+}
+
+// isTimed reports whether a control of the request has a startTime and a
+// duration: "Only absent when default is true". A request has one control
+// (R04.FR.16).
+func isTimed(request setdercontrol.Request) bool {
+	return hasBothTimes(request.Curve()) ||
+		hasBothTimes(request.FixedPFAbsorb()) ||
+		hasBothTimes(request.FixedPFInject()) ||
+		hasBothTimes(request.FixedVar()) ||
+		hasBothTimes(request.FreqDroop()) ||
+		hasBothTimes(request.LimitMaxDischarge())
+}
+
+// hasBothTimes reports whether the control is there with a startTime and a
+// duration.
+func hasBothTimes[T timed](control *T) bool {
+	return control != nil &&
+		(*control).StartTime() != nil && (*control).Duration() != nil
 }
 
 // hasTime reports whether the control is there with a startTime or a duration.

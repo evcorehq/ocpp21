@@ -241,6 +241,115 @@ func TestDispatcher_Sending_sameMessageId(t *testing.T) {
 	fix.expect(t, ocpp21j.ActionSignCertificate, signRequest, securityError)
 }
 
+// The CSMS can answer Pending after the CALL went out: at the first boot, or at
+// a new one. The message is still "a message triggered by one of the following
+// messages" (B02.FR.09).
+func TestDispatcher_Sending_beforePending(t *testing.T) {
+	t.Parallel()
+
+	const boot = ocpp21j.ActionBootNotification
+
+	fix := newFixture(csms{boot: booted("Accepted")})
+
+	for _, status := range []string{"none", "Accepted"} {
+		fix.sending(t, ocpp21j.ActionGetBaseReport, baseReport)
+
+		pending := fix.with(csms{boot: booted("Pending")})
+
+		_, err := pending.handle(t, boot, bootRequest)
+		testutil.NoError(t, err)
+
+		t.Logf("status before: %s", status)
+		pending.answered(t, ocpp21j.ActionGetBaseReport, statusAccepted)
+		pending.expect(t, ocpp21j.ActionNotifyReport, reportPart, empty)
+		pending.expect(t, ocpp21j.ActionNotifyReport, reportEnd, empty)
+		pending.expect(
+			t, ocpp21j.ActionNotifyReport, reportEnd, securityError,
+		)
+
+		_, err = fix.handle(t, boot, bootRequest)
+		testutil.NoError(t, err)
+	}
+}
+
+// with returns the fixture with another CSMS and the same store.
+func (f fixture) with(decider csms) fixture {
+	f.dispatcher = dispatch.New(dispatch.Config{
+		Store: f.store, Decider: decider, Now: nil, ReceivedAt: time.Time{},
+	})
+
+	return f
+}
+
+// A message ends its instruction also while the station is accepted, so a later
+// status Pending does not let it in again.
+func TestDispatcher_Answered_whileAccepted(t *testing.T) {
+	t.Parallel()
+
+	const boot = ocpp21j.ActionBootNotification
+
+	fix := newFixture(csms{boot: booted("Accepted")})
+
+	_, err := fix.handle(t, boot, bootRequest)
+	testutil.NoError(t, err)
+
+	fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
+	fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
+	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
+
+	fix = fix.with(csms{boot: booted("Pending")})
+
+	_, err = fix.handle(t, boot, bootRequest)
+	testutil.NoError(t, err)
+
+	fix.expect(
+		t, ocpp21j.ActionStatusNotification, statusRequest, securityError,
+	)
+}
+
+// No answer can belong to a CALL that never went out (B02.FR.09).
+func TestDispatcher_Discard(t *testing.T) {
+	t.Parallel()
+
+	fix := pendingStation(t)
+	fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
+
+	discard := func(messageId string) {
+		testutil.NoError(t, fix.dispatcher.Discard(
+			t.Context(), testutil.Identity(t, stationId), messageId,
+		))
+	}
+
+	discard("another CALL")
+	fix.answered(t, "", statusAccepted)
+	discard(messageId(t).String())
+	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
+
+	fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
+	discard(messageId(t).String())
+	fix.answered(t, "", statusAccepted)
+	fix.expect(
+		t, ocpp21j.ActionStatusNotification, statusRequest, securityError,
+	)
+}
+
+// Discard returns the fault of the store.
+func TestDispatcher_Discard_storeFault(t *testing.T) {
+	t.Parallel()
+
+	dispatcher := dispatch.New(dispatch.Config{
+		Store:   brokenStore{Store: memstore.New(), loadErr: errNoDatabase},
+		Decider: nil, Now: nil, ReceivedAt: time.Time{},
+	})
+
+	err := dispatcher.Discard(
+		t.Context(), testutil.Identity(t, stationId), "m1",
+	)
+	if !errors.Is(err, errNoDatabase) {
+		t.Errorf("got %v, want the fault of the store", err)
+	}
+}
+
 // Answered returns the fault of the store.
 func TestDispatcher_Answered_storeFault(t *testing.T) {
 	t.Parallel()

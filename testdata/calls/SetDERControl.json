@@ -222,6 +222,21 @@
   {
     "name": "scheduled FreqDroop",
     "rule": "",
-    "payload": {"controlId": "C1", "isDefault": false, "controlType": "FreqDroop"}
+    "payload": {"controlId": "C1", "isDefault": false, "controlType": "FreqDroop", "freqDroop": {"priority": 1, "overFreq": 50.2, "underFreq": 49.8, "overDroop": 5, "underDroop": 5, "responseTime": 2, "startTime": "2026-12-26T00:00:00Z", "duration": 60}}
+  },
+  {
+    "name": "scheduled FreqDroop without its times",
+    "rule": "errata 2026-09, item 6.2.64",
+    "payload": {"controlId": "C1", "isDefault": false, "controlType": "FreqDroop", "freqDroop": {"priority": 1, "overFreq": 50.2, "underFreq": 49.8, "overDroop": 5, "underDroop": 5, "responseTime": 2}}
+  },
+  {
+    "name": "scheduled FreqDroop without its start",
+    "rule": "errata 2026-09, item 6.2.64",
+    "payload": {"controlId": "C1", "isDefault": false, "controlType": "FreqDroop", "freqDroop": {"priority": 1, "overFreq": 50.2, "underFreq": 49.8, "overDroop": 5, "underDroop": 5, "responseTime": 2, "duration": 60}}
+  },
+  {
+    "name": "scheduled FreqDroop without its duration",
+    "rule": "errata 2026-09, item 6.2.64",
+    "payload": {"controlId": "C1", "isDefault": false, "controlType": "FreqDroop", "freqDroop": {"priority": 1, "overFreq": 50.2, "underFreq": 49.8, "overDroop": 5, "underDroop": 5, "responseTime": 2, "startTime": "2026-12-26T00:00:00Z"}}
   }
 ]

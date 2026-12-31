@@ -28,9 +28,10 @@
 //
 // The JSON schemas and the field rules are the work of
 // github.com/evcorehq/ocpp21j and github.com/evcorehq/ocpp21messages.
-// [Dispatcher.Sending] applies them, except to a signed message, and refuses a
-// message that the CSMS does not send. It adds the rules that the use cases of
-// Part 2 give to the CSMS, where the request alone shows that it breaks them.
+// [Dispatcher.Sending] applies them, also to the normal message in a signed
+// one, and refuses a message that the CSMS does not send. It adds the rules
+// that the use cases of Part 2 give to the CSMS, where the request alone shows
+// that it breaks them.
 // It then returns [ErrInvalidCall] with the field and the ID of the rule:
 //
 //   - AdjustPeriodicEventStream: N14.FR.01.
@@ -49,7 +50,9 @@
 //     (Datatypes, section 2.17).
 //   - SetDERControl: R04.FR.12, 14, 16 and 50 to 56. The spec treats
 //     pctMaxDischargePower as required (errata 2026-09, item 2.28), and
-//     controlType must not be PowerMonitoringMustTrip (item 2.30).
+//     controlType must not be PowerMonitoringMustTrip (item 2.30). A scheduled
+//     control must have startTime and duration (Datatypes, section 2.37, and
+//     errata 2026-09, item 6.2.64).
 //   - SetVariableMonitoring: N11.FR.09.
 //   - SetVariables: B05.FR.13.
 //   - TriggerMessage: F06.FR.13 and F06.FR.20.

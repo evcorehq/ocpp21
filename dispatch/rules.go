@@ -66,13 +66,8 @@ func checked[Q ocpp21j.RequestPayload](ask func(request Q) error) callCheck {
 }
 
 // checkCall returns [ErrInvalidCall] for a CALL that is no request of the CSMS,
-// or that breaks a rule of the CSMS or of its fields. It does not look into a
-// signed message.
+// or that breaks a rule of the CSMS or of its fields.
 func checkCall(call ocpp21j.Call) error {
-	if call.Action().IsSigned() {
-		return nil
-	}
-
 	faultsOf, ok := callChecks()[call.Action()]
 	if !ok {
 		return fmt.Errorf("%w: the CSMS sends no %s", ErrInvalidCall,

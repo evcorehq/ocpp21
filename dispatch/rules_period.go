@@ -181,9 +181,19 @@ func modeRules() []rule[period] {
 			func(value period) bool {
 				return hasOwnSetpoint(value.mode()) && hasSetpoint(value)
 			},
-			"operationMode: ExternalSetpoint, ExternalLimits and " +
-				"LocalLoadBalancing must have no setpoint and no " +
-				"setpointReactive (Q 2.2)",
+			"operationMode: ExternalLimits and LocalLoadBalancing must have " +
+				"no setpoint and no setpointReactive (Q 2.2)",
+		},
+		{
+			// Section Q says that "the setpoint parameter will be empty", but
+			// the mandatory test case TC_Q_111 sends one, and no requirement
+			// forbids it.
+			func(value period) bool {
+				return value.mode() == modeExternal &&
+					value.setpointReactive().any()
+			},
+			"operationMode: ExternalSetpoint must have no setpointReactive " +
+				"(Q 2.2)",
 		},
 		{
 			func(value period) bool {
@@ -244,8 +254,7 @@ func frequencyRules() []rule[period] {
 // hasOwnSetpoint reports whether the setpoint of the mode does not come from a
 // charging profile.
 func hasOwnSetpoint(mode types.OperationModeEnumType) bool {
-	return mode == modeExternal || mode == modeExternalLimits ||
-		mode == modeLocalLoad
+	return mode == modeExternalLimits || mode == modeLocalLoad
 }
 
 // hasSetpoint reports whether the period has a setpoint, active or reactive.
