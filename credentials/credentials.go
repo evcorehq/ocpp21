@@ -290,7 +290,8 @@ func newProfileText(slot, text string) (change, error) {
 
 // Answered returns the function that ends each change in store with the answer
 // of the Charging Station. Call it with the Action and the message ID of the
-// CALL that answer ends:
+// CALL that answer ends. For a signed CALL, that is the Action of the normal
+// message in it, as for [Sending]:
 //
 //   - A CALLERROR, or SetNetworkProfile with Rejected or Failed: Store.Discard.
 //   - SetVariables with Accepted for the password of SecurityCtrlr, and
