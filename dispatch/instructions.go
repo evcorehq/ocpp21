@@ -24,10 +24,10 @@ const accepted = "Accepted"
 // accepted that CALL (B02.FR.09): it "SHALL first send the TriggerMessage
 // response, before sending the requested message" (F06.FR.04).
 //
-// action is the Action of the CALL. It is empty for an answer that came after
-// the CALL timed out, when the caller does not know the CALL any more: the
-// message ID of the answer names it. An answer to any other CALL changes
-// nothing.
+// action is the Action of the CALL, signed or not. It is empty for an answer
+// that came after the CALL timed out, when the caller does not know the CALL
+// any more: the message ID of the answer names it. An answer to any other CALL
+// changes nothing.
 //
 // Call it while no other message of the same Charging Station is handled.
 func (d *Dispatcher) Answered(
@@ -36,7 +36,7 @@ func (d *Dispatcher) Answered(
 	action ocpp21j.Action,
 	answer ocpp21j.Message,
 ) error {
-	if action != "" && !instructs(action) {
+	if action != "" && !instructs(unsigned(action)) {
 		return nil
 	}
 

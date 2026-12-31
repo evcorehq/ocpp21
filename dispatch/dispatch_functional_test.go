@@ -57,6 +57,7 @@ const (
 	transferRequest  = `{"vendorId":"v"}`
 	// bootAccepted is the status that lets a station send every message.
 	bootAccepted   = "Accepted"
+	bootPending    = "Pending"
 	statusAccepted = `{"status":"Accepted"}`
 	acceptedWith   = `{"status":"Accepted",`
 	statusRejected = `{"status":"Rejected"}`

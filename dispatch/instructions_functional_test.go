@@ -36,7 +36,7 @@ func pendingStation(t *testing.T) fixture {
 	t.Helper()
 
 	fix := newFixture(csms{
-		ocpp21j.ActionBootNotification: booted("Pending"),
+		ocpp21j.ActionBootNotification: booted(bootPending),
 		ocpp21j.ActionSignCertificate:  statusRejected,
 	})
 
@@ -249,12 +249,12 @@ func TestDispatcher_Sending_beforePending(t *testing.T) {
 
 	const boot = ocpp21j.ActionBootNotification
 
-	fix := newFixture(csms{boot: booted("Accepted")})
+	fix := newFixture(csms{boot: booted(bootAccepted)})
 
-	for _, status := range []string{"none", "Accepted"} {
+	for _, status := range []string{"none", bootAccepted} {
 		fix.sending(t, ocpp21j.ActionGetBaseReport, baseReport)
 
-		pending := fix.with(csms{boot: booted("Pending")})
+		pending := fix.with(csms{boot: booted(bootPending)})
 
 		_, err := pending.handle(t, boot, bootRequest)
 		testutil.NoError(t, err)
@@ -288,7 +288,7 @@ func TestDispatcher_Answered_whileAccepted(t *testing.T) {
 
 	const boot = ocpp21j.ActionBootNotification
 
-	fix := newFixture(csms{boot: booted("Accepted")})
+	fix := newFixture(csms{boot: booted(bootAccepted)})
 
 	_, err := fix.handle(t, boot, bootRequest)
 	testutil.NoError(t, err)
@@ -297,7 +297,7 @@ func TestDispatcher_Answered_whileAccepted(t *testing.T) {
 	fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
 	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
 
-	fix = fix.with(csms{boot: booted("Pending")})
+	fix = fix.with(csms{boot: booted(bootPending)})
 
 	_, err = fix.handle(t, boot, bootRequest)
 	testutil.NoError(t, err)

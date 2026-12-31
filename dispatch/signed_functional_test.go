@@ -16,6 +16,9 @@ import (
 	"github.com/evcorehq/ocpp21j"
 )
 
+// signedSuffix ends the Action of a signed message.
+const signedSuffix = "-Signed"
+
 // signed returns the signed message for message (Part 4, section 7.1).
 //
 //nolint:ireturn // T is the type of message.
@@ -82,16 +85,21 @@ func TestDispatcher_HandleCall_signed(t *testing.T) {
 	}
 
 	// The payload holds no message.
-	got = fix.receive(t, newCall(t, status+"-Signed", empty))
+	got = fix.receive(t, newCall(t, status+signedSuffix, empty))
 	if got != "FormatViolation" {
 		t.Errorf("no signed message: got %s, want FormatViolation", got)
 	}
 
 	pending := pendingStation(t)
 
+	got = pending.receive(t, newCall(t, boot+signedSuffix, empty))
+	if got != "FormatViolation" {
+		t.Errorf("Pending: got %s, want FormatViolation", got)
+	}
+
 	for _, call := range []ocpp21j.Call{
 		signed(t, newCall(t, status, statusRequest)),
-		newCall(t, status+"-Signed", empty),
+		newCall(t, status+signedSuffix, empty),
 	} {
 		got = pending.receive(t, call)
 		if got != "SecurityError" {
@@ -121,7 +129,7 @@ func TestDispatcher_Sending_signed(t *testing.T) {
 			dispatch.ErrInvalidCall,
 		},
 		"no message": {
-			newCall(t, ocpp21j.ActionReset+"-Signed", empty),
+			newCall(t, ocpp21j.ActionReset+signedSuffix, empty),
 			dispatch.ErrInvalidCall,
 		},
 		"trigger": {
@@ -139,7 +147,7 @@ func TestDispatcher_Sending_signed(t *testing.T) {
 		}
 	}
 
-	fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
+	fix.answered(t, ocpp21j.ActionTriggerMessage+signedSuffix, statusAccepted)
 	fix.expect(t, ocpp21j.ActionStatusNotification, statusRequest, empty)
 }
 
@@ -163,7 +171,7 @@ func TestDispatcher_HandleSend_signed(t *testing.T) {
 
 	err := fix.dispatcher.HandleSend(
 		t.Context(), testutil.Identity(t, stationId),
-		newSend(t, streamAction+"-Signed", empty),
+		newSend(t, streamAction+signedSuffix, empty),
 	)
 	if !errors.Is(err, dispatch.ErrSendRefused) {
 		t.Errorf("no signed message: %v, want ErrSendRefused", err)

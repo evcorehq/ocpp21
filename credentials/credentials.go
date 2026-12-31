@@ -115,7 +115,8 @@ type Store interface {
 }
 
 // Sending returns the function that opens each change in store. Call it with
-// each CALL of the CSMS, before the CALL goes out. It returns
+// each CALL of the CSMS, before the CALL goes out. For a signed CALL, call it
+// with the normal message in it, from ocpp21j.ExtractSigned. It returns
 // [ErrInvalidValue], so that the CALL is not sent, for a password that is not
 // a passwordString of 16 to 64 characters (A00.FR.205), and for a security
 // profile that is not 0 to 3. It then opens no change.

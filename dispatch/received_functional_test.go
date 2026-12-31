@@ -43,7 +43,7 @@ func TestDispatcher_ReceivedAt(t *testing.T) {
 	dispatcher := dispatch.New(dispatch.Config{
 		Store: store,
 		Decider: slowDecider{csms: csms{
-			ocpp21j.ActionBootNotification: booted("Accepted"),
+			ocpp21j.ActionBootNotification: booted(bootAccepted),
 		}, clock: &current},
 		Now:        func() time.Time { return current },
 		ReceivedAt: received,
