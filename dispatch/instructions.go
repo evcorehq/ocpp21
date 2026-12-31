@@ -93,7 +93,9 @@ func (d *Dispatcher) saveChanged(
 // Station can send the message again without a second record of it. After the
 // handler, a fault of the store could let the Charging Station send the message
 // of one trigger twice (B02.FR.09). When the handler refuses the message or
-// fails, the instruction opens again.
+// fails, the instruction opens again. When the store cannot save that either,
+// it stays closed, and the CSMS has to ask again: it never lets in a message
+// that it did not ask for.
 func (d *Dispatcher) run(
 	ctx context.Context,
 	handle handler,
