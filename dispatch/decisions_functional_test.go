@@ -211,7 +211,7 @@ func TestDispatcher_HandleSendRefuses(t *testing.T) {
 func TestDispatcher_HandleSendPending(t *testing.T) {
 	t.Parallel()
 
-	fix := newFixture(csms{ocpp21j.ActionBootNotification: booted("Pending")})
+	fix := newFixture(csms{ocpp21j.ActionBootNotification: booted(bootPending)})
 
 	_, err := fix.handle(t, ocpp21j.ActionBootNotification, bootRequest)
 	testutil.NoError(t, err)

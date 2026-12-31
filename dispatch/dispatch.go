@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/evcorehq/ocpp21/chargingstation"
@@ -173,6 +174,9 @@ type request interface {
 	Action() ocpp21j.Action
 }
 
+// signedSuffix ends the Action of a signed message (Part 4, section 7.1).
+const signedSuffix = "-Signed"
+
 // normal returns the message in a signed CALL or SEND, and any other as it is:
 // "When a Charging Station or CSMS receives a signed message, it SHALL extract
 // the encapsulated normal message" (Part 4, section 7.2).
@@ -197,8 +201,14 @@ func normal[T request](message T) (T, error) {
 	return normal, nil
 }
 
+// unsigned returns the Action of the normal message in a signed one (Part 4,
+// section 7.1), and any other Action as it is.
+func unsigned(action ocpp21j.Action) ocpp21j.Action {
+	return ocpp21j.Action(strings.TrimSuffix(string(action), signedSuffix))
+}
+
 // refuseSigned answers a signed CALL that holds no message. A Charging Station
-// that may send nothing yet gets the answer that every other CALL gets.
+// that may not send its Action yet gets the answer that the normal CALL gets.
 func (d *Dispatcher) refuseSigned(
 	ctx context.Context,
 	station chargingstation.ChargingStation,
@@ -206,6 +216,8 @@ func (d *Dispatcher) refuseSigned(
 	fault error,
 ) (ocpp21j.CallError, error) {
 	message, _ := messageOf(call)
+	message.Action = unsigned(message.Action)
+
 	if !station.MaySend(message) {
 		return refuseStation(call.MessageId())
 	}

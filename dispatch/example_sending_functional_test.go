@@ -15,6 +15,9 @@ import (
 // errNoCall reports a frame with another kind of message.
 var errNoCall = errors.New("not a CALL")
 
+// errOffline is the error of a connection that has ended.
+var errOffline = errors.New("the station is offline")
+
 // parseCall reads a CALL frame.
 func parseCall(frame string) (ocpp21j.Call, error) {
 	message, err := ocpp21j.Parse([]byte(frame))
@@ -67,4 +70,45 @@ func ExampleDispatcher_Sending() {
 	err = dispatcher.Sending(ctx, identity, start)
 	fmt.Println(errors.Is(err, dispatch.ErrNotAccepted))
 	// Output: true
+}
+
+// The CALL could not go out, so no answer can belong to it.
+func ExampleDispatcher_Discard() {
+	ctx := context.Background()
+	dispatcher := dispatch.New(dispatch.Config{Store: memstore.New()})
+	write := func(ocpp21j.Call) error { return errOffline }
+
+	identity, err := ocpp21j.NewChargingStationIdentity("CS001")
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	trigger, err := parseCall(`[2,"19223203","TriggerMessage",` +
+		`{"requestedMessage":"Heartbeat"}]`)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	err = dispatcher.Sending(ctx, identity, trigger)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	err = write(trigger)
+	if err != nil {
+		fmt.Println(err)
+
+		err = dispatcher.Discard(ctx, identity, trigger.MessageId().String())
+	}
+
+	fmt.Println(err)
+	// Output:
+	// the station is offline
+	// <nil>
 }
