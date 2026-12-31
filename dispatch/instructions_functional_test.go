@@ -400,11 +400,13 @@ func TestDispatcher_Answered_invalid(t *testing.T) {
 	}
 }
 
-// failingSave is a store whose save number fails fails.
+// failingSave is a store whose save number fails fails. That save also calls
+// stop, when it is set, and no save works after the end of its context.
 type failingSave struct {
 	*memstore.Store
 
 	saves, fails int
+	stop         context.CancelFunc
 }
 
 func (s *failingSave) SaveChargingStation(
@@ -413,7 +415,11 @@ func (s *failingSave) SaveChargingStation(
 	saved ...events.Record,
 ) error {
 	s.saves++
-	if s.saves == s.fails {
+	if s.saves == s.fails && s.stop != nil {
+		s.stop()
+	}
+
+	if s.saves == s.fails || ctx.Err() != nil {
 		return errNoDatabase
 	}
 
@@ -433,24 +439,7 @@ func TestDispatcher_HandleCall_triggerStoreFault(t *testing.T) {
 	)
 
 	for _, fails := range []int{endOfTrigger, handled} {
-		saves := new(failingSave)
-		saves.Store = memstore.New()
-
-		fix := fixture{
-			store: saves.Store, dispatcher: dispatch.New(dispatch.Config{
-				Store: saves,
-				Decider: csms{
-					ocpp21j.ActionBootNotification: booted(bootPending),
-				},
-				Now: nil, ReceivedAt: time.Time{},
-			}),
-		}
-
-		_, err := fix.handle(t, ocpp21j.ActionBootNotification, bootRequest)
-		testutil.NoError(t, err)
-		fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
-		fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
-
+		saves, fix := triggeredStatus(t)
 		saves.fails = saves.saves + fails
 		before := saves.Events()
 
@@ -478,6 +467,57 @@ func TestDispatcher_HandleCall_triggerRefused(t *testing.T) {
 
 	wrong := strings.ReplaceAll(statusRequest, "Available", "Unknown")
 	fix.expect(t, status, wrong, "PropertyConstraintViolation")
+	fix.expect(t, status, statusRequest, empty)
+	fix.expect(t, status, statusRequest, securityError)
+}
+
+// triggeredStatus returns the Dispatcher of a pending station that accepted a
+// trigger for its status, and its store.
+func triggeredStatus(t *testing.T) (*failingSave, fixture) {
+	t.Helper()
+
+	saves := new(failingSave)
+	saves.Store = memstore.New()
+
+	fix := fixture{store: saves.Store, dispatcher: dispatch.New(dispatch.Config{
+		Store: saves,
+		Decider: csms{
+			ocpp21j.ActionBootNotification: booted(bootPending),
+		},
+		Now: nil, ReceivedAt: time.Time{},
+	})}
+
+	_, err := fix.handle(t, ocpp21j.ActionBootNotification, bootRequest)
+	testutil.NoError(t, err)
+	fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
+	fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
+
+	return saves, fix
+}
+
+// The time of a CALL can end while its handler runs. The trigger still opens
+// again.
+func TestDispatcher_HandleCall_triggerCanceled(t *testing.T) {
+	t.Parallel()
+
+	const (
+		status  = ocpp21j.ActionStatusNotification
+		handled = 2
+	)
+
+	saves, fix := triggeredStatus(t)
+	saves.fails = saves.saves + handled
+
+	ctx, cancel := context.WithCancel(t.Context())
+	saves.stop = cancel
+
+	answer, err := fix.dispatcher.HandleCall(
+		ctx, testutil.Identity(t, stationId), newCall(t, status, statusRequest),
+	)
+	if !errors.Is(err, errNoDatabase) {
+		t.Errorf("got %v, %v; want the fault of the store", answer, err)
+	}
+
 	fix.expect(t, status, statusRequest, empty)
 	fix.expect(t, status, statusRequest, securityError)
 }

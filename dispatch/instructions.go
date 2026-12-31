@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/evcorehq/ocpp21/chargingstation"
 	"github.com/evcorehq/ocpp21j"
@@ -128,12 +129,30 @@ func (d *Dispatcher) run(
 		return payload, fault
 	}
 
-	err = d.saveChanged(ctx)(station, true)
+	err = d.reopen(ctx, station)
 	if err != nil {
 		return nil, err
 	}
 
 	return nil, fault
+}
+
+// reopenTimeout is how long the Dispatcher waits for the store to open an
+// instruction again.
+const reopenTimeout = 5 * time.Second
+
+// reopen saves the station with its instruction again. It does so also when
+// ctx is over, which can be why the handler failed.
+func (d *Dispatcher) reopen(
+	ctx context.Context,
+	station chargingstation.ChargingStation,
+) error {
+	ctx, cancel := context.WithTimeout(
+		context.WithoutCancel(ctx), reopenTimeout,
+	)
+	defer cancel()
+
+	return d.saveChanged(ctx)(station, true)
 }
 
 // completed returns the station without the instruction that its message
