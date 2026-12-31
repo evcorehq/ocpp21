@@ -421,37 +421,63 @@ func (s *failingSave) SaveChargingStation(
 	return s.Store.SaveChargingStation(ctx, station, saved...)
 }
 
-// The station may send the message of a trigger once (B02.FR.09). So the CSMS
-// answers it with a CALLRESULT only when the store has the end of the trigger.
-// After the CALLERROR the station can send the message again.
-func TestDispatcher_HandleCall_triggerNotEnded(t *testing.T) {
+// The station may send the message of a trigger once (B02.FR.09). After a fault
+// of the store it can send the message again, and nothing is stored twice.
+func TestDispatcher_HandleCall_triggerStoreFault(t *testing.T) {
 	t.Parallel()
 
 	const (
 		status = ocpp21j.ActionStatusNotification
-		// The handler saves the status, and then the trigger ends.
-		endOfTrigger = 2
+		// First the trigger ends, and then the handler saves the status.
+		endOfTrigger, handled = 1, 2
 	)
 
-	saves := new(failingSave)
-	saves.Store = memstore.New()
+	for _, fails := range []int{endOfTrigger, handled} {
+		saves := new(failingSave)
+		saves.Store = memstore.New()
 
-	fix := fixture{store: saves.Store, dispatcher: dispatch.New(dispatch.Config{
-		Store: saves,
-		Decider: csms{
-			ocpp21j.ActionBootNotification: booted(bootPending),
-		},
-		Now: nil, ReceivedAt: time.Time{},
-	})}
+		fix := fixture{
+			store: saves.Store, dispatcher: dispatch.New(dispatch.Config{
+				Store: saves,
+				Decider: csms{
+					ocpp21j.ActionBootNotification: booted(bootPending),
+				},
+				Now: nil, ReceivedAt: time.Time{},
+			}),
+		}
 
-	_, err := fix.handle(t, ocpp21j.ActionBootNotification, bootRequest)
-	testutil.NoError(t, err)
+		_, err := fix.handle(t, ocpp21j.ActionBootNotification, bootRequest)
+		testutil.NoError(t, err)
+		fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
+		fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
+
+		saves.fails = saves.saves + fails
+		before := saves.Events()
+
+		fix.expectFault(t, status, statusRequest)
+
+		if got := saves.Events(); len(got) != len(before) {
+			t.Errorf("save %d fails: got events %v, want %v", fails, got,
+				before)
+		}
+
+		fix.expect(t, status, statusRequest, empty)
+		fix.expect(t, status, statusRequest, securityError)
+	}
+}
+
+// A message that the CSMS refuses does not use up the trigger.
+func TestDispatcher_HandleCall_triggerRefused(t *testing.T) {
+	t.Parallel()
+
+	const status = ocpp21j.ActionStatusNotification
+
+	fix := pendingStation(t)
 	fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
 	fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
 
-	saves.fails = saves.saves + endOfTrigger
-
-	fix.expectFault(t, status, statusRequest)
+	wrong := strings.ReplaceAll(statusRequest, "Available", "Unknown")
+	fix.expect(t, status, wrong, "PropertyConstraintViolation")
 	fix.expect(t, status, statusRequest, empty)
 	fix.expect(t, status, statusRequest, securityError)
 }

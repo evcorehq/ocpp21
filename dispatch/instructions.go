@@ -88,29 +88,64 @@ func (d *Dispatcher) saveChanged(
 	}
 }
 
-// completed ends the instruction that the message of the Charging Station
-// completes. The handler has saved the station before, so it loads it again.
-func (d *Dispatcher) completed(
+// run calls the handler of a CALL. A CALL that completes an instruction ends it
+// first: when the store cannot save that, nothing is handled, so the Charging
+// Station can send the message again without a second record of it. After the
+// handler, a fault of the store could let the Charging Station send the message
+// of one trigger twice (B02.FR.09). When the handler refuses the message or
+// fails, the instruction opens again.
+func (d *Dispatcher) run(
 	ctx context.Context,
-	before chargingstation.ChargingStation,
+	handle handler,
+	station chargingstation.ChargingStation,
 	call ocpp21j.Call,
-) error {
+) (json.RawMessage, error) {
+	ask := func(station chargingstation.ChargingStation) (
+		json.RawMessage, error,
+	) {
+		payload, err := handle(ctx, d, station, call.Payload())
+		if err != nil {
+			err = fmt.Errorf(wrapAction, call.Action(), err)
+		}
+
+		return payload, err
+	}
+
+	ended, completes := completed(station, call)
+	if !completes {
+		return ask(station)
+	}
+
+	err := d.saveChanged(ctx)(ended, true)
+	if err != nil {
+		return nil, err
+	}
+
+	payload, fault := ask(ended)
+	if payload != nil {
+		return payload, fault
+	}
+
+	err = d.saveChanged(ctx)(station, true)
+	if err != nil {
+		return nil, err
+	}
+
+	return nil, fault
+}
+
+// completed returns the station without the instruction that its message
+// completes, and false when it completes none.
+func completed(
+	station chargingstation.ChargingStation,
+	call ocpp21j.Call,
+) (chargingstation.ChargingStation, bool) {
 	message, last := messageOf(call)
 	if !last {
-		return nil
+		return station, false
 	}
 
-	_, completes := before.Sent(message)
-	if !completes {
-		return nil
-	}
-
-	station, err := d.station(ctx, before.Identity())
-	if err != nil {
-		return err
-	}
-
-	return d.saveChanged(ctx)(station.Sent(message))
+	return station.Sent(message)
 }
 
 // messageOf returns what a CALL of the Charging Station is about, and false
