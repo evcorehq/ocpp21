@@ -90,6 +90,8 @@ func TestSending_refusesSlot(t *testing.T) {
 		"short password":            setSlot("short", "2"),
 		"unknown profile":           setSlot(password, "4"),
 		"profile that is no number": setSlot(password, "high"),
+		"profile with a zero":       setSlot(password, "02"),
+		"profile with a plus":       setSlot(password, "+2"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

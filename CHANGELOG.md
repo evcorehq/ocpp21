@@ -30,6 +30,8 @@ with the section names of Conventional Changelog. The project follows
   without `basicAuthPassword`: the station has no password for that slot any
   more (B09.FR.01, B09.FR.16). `credentials.Answered` calls `Store.Accept` when
   the station accepts it. Before, the old password of the slot stayed right.
+- `credentials.Sending` refuses a SecurityProfile of a slot with a plus sign or
+  a leading zero, such as "+2" or "02" (Part 2, section 2.1.4, integer).
 - The check of the range of a setpoint takes linear time for a long decimal.
 - `Dispatcher.Sending` refuses each request with a missing or wrong field, and a
   message that the CSMS does not send, with `ErrInvalidCall`. Before, it checked

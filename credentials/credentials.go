@@ -278,10 +278,11 @@ func newProfile(slot string, profile ocppsecurity.Profile) (change, error) {
 	return change{slot: slot, password: nil, profile: &profile}, nil
 }
 
-// newProfileText is newProfile for the value of a Variable.
+// newProfileText is newProfile for the value of a Variable. An integer has "no
+// leading 0's" and "no plus sign" (Part 2, section 2.1.4).
 func newProfileText(slot, text string) (change, error) {
 	number, err := strconv.Atoi(text)
-	if err != nil {
+	if err != nil || strconv.Itoa(number) != text {
 		return change{}, errProfile
 	}
 
