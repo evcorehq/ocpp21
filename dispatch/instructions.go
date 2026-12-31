@@ -14,10 +14,6 @@ import (
 	types "github.com/evcorehq/ocpp21types"
 )
 
-// accepted is the status of the answer to a TriggerMessage, a GetBaseReport or
-// a GetReport of a Charging Station that will send the message.
-const accepted = "Accepted"
-
 // Answered notes the answer of the Charging Station to a CALL of the CSMS.
 // While the registration status is Pending, the station may send the message
 // that a TriggerMessage, a GetBaseReport or a GetReport asked for only after it
@@ -100,7 +96,12 @@ func (d *Dispatcher) completed(
 	call ocpp21j.Call,
 ) error {
 	message, last := messageOf(call)
-	if !last || len(before.Triggered()) == none {
+	if !last {
+		return nil
+	}
+
+	_, completes := before.Sent(message)
+	if !completes {
 		return nil
 	}
 
@@ -148,20 +149,24 @@ func instructs(action ocpp21j.Action) bool {
 		action == ocpp21j.ActionGetReport
 }
 
-// isAccepted reports whether answer is a CALLRESULT with status Accepted.
+// isAccepted reports whether answer is a valid CALLRESULT with status Accepted.
+// An answer that breaks the schema accepts nothing.
+//
+// The responses to a TriggerMessage, a GetBaseReport and a GetReport have the
+// same fields, and the same status Accepted. So it reads each of them as a
+// TriggerMessageResponse, also when nobody knows the Action any more.
 func isAccepted(answer ocpp21j.Message) bool {
 	result, ok := answer.(ocpp21j.CallResult)
 	if !ok {
 		return false
 	}
 
-	var response struct {
-		Status string `json:"status"`
-	}
+	response, err := ocpp21j.DecodeResponse[triggermessage.Response](
+		result.Payload(),
+	)
 
-	err := json.Unmarshal(result.Payload(), &response)
-
-	return err == nil && response.Status == accepted
+	return err == nil &&
+		response.Status() == types.TriggerMessageStatusEnumTypeAccepted
 }
 
 // askedFor returns the instruction in a CALL, and false when the CALL asks for

@@ -3,6 +3,7 @@
 package dispatch_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/evcorehq/ocpp21/chargingstation"
 	"github.com/evcorehq/ocpp21/dispatch"
 	"github.com/evcorehq/ocpp21/events"
 	"github.com/evcorehq/ocpp21/internal/testutil"
@@ -371,4 +373,85 @@ func TestDispatcher_Answered_storeFault(t *testing.T) {
 	if !errors.Is(err, errNoDatabase) {
 		t.Errorf("got %v, want the fault of the store", err)
 	}
+}
+
+// Only a valid answer accepts a trigger. One that breaks the schema does not,
+// also when it looks like Accepted, and also when it came after the timeout.
+func TestDispatcher_Answered_invalid(t *testing.T) {
+	t.Parallel()
+
+	const status = ocpp21j.ActionStatusNotification
+
+	for _, action := range []ocpp21j.Action{
+		ocpp21j.ActionTriggerMessage, "",
+	} {
+		for _, answer := range []string{
+			`{"STATUS":"Accepted"}`,
+			`{"status":"accepted"}`,
+			`{"status":"Accepted","other":1}`,
+			`{"status":"Accepted","statusInfo":{}}`,
+			empty,
+		} {
+			fix := pendingStation(t)
+			fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
+			fix.answered(t, action, answer)
+			fix.expect(t, status, statusRequest, securityError)
+		}
+	}
+}
+
+// failingSave is a store whose save number fails fails.
+type failingSave struct {
+	*memstore.Store
+
+	saves, fails int
+}
+
+func (s *failingSave) SaveChargingStation(
+	ctx context.Context,
+	station chargingstation.ChargingStation,
+	saved ...events.Record,
+) error {
+	s.saves++
+	if s.saves == s.fails {
+		return errNoDatabase
+	}
+
+	//nolint:wrapcheck // a test double
+	return s.Store.SaveChargingStation(ctx, station, saved...)
+}
+
+// The station may send the message of a trigger once (B02.FR.09). So the CSMS
+// answers it with a CALLRESULT only when the store has the end of the trigger.
+// After the CALLERROR the station can send the message again.
+func TestDispatcher_HandleCall_triggerNotEnded(t *testing.T) {
+	t.Parallel()
+
+	const (
+		status = ocpp21j.ActionStatusNotification
+		// The handler saves the status, and then the trigger ends.
+		endOfTrigger = 2
+	)
+
+	saves := new(failingSave)
+	saves.Store = memstore.New()
+
+	fix := fixture{store: saves.Store, dispatcher: dispatch.New(dispatch.Config{
+		Store: saves,
+		Decider: csms{
+			ocpp21j.ActionBootNotification: booted(bootPending),
+		},
+		Now: nil, ReceivedAt: time.Time{},
+	})}
+
+	_, err := fix.handle(t, ocpp21j.ActionBootNotification, bootRequest)
+	testutil.NoError(t, err)
+	fix.sending(t, ocpp21j.ActionTriggerMessage, triggerStatus)
+	fix.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
+
+	saves.fails = saves.saves + endOfTrigger
+
+	fix.expectFault(t, status, statusRequest)
+	fix.expect(t, status, statusRequest, empty)
+	fix.expect(t, status, statusRequest, securityError)
 }
