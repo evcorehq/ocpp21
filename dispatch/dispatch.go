@@ -147,44 +147,30 @@ func (d *Dispatcher) HandleCall(
 		return d.refuseAction(ctx, identity, call)
 	}
 
-	payload, err := handle(ctx, d, station, call.Payload())
-	if err != nil {
-		err = fmt.Errorf(wrapAction, call.Action(), err)
-	}
-
+	payload, fault := d.run(ctx, handle, station, call)
 	if payload == nil {
-		return d.refuse(ctx, identity, call, err)
+		return d.refuse(ctx, identity, call, fault)
 	}
 
-	return d.accept(ctx, station, call, payload, err)
+	return result(call, payload, fault)
 }
 
-// accept ends the instruction that a CALL completes, and answers the CALL with
-// the payload and the fault of its handler. When the store cannot save the end,
-// the answer is a CallError: after a CALLRESULT, the station could send the
-// message of one trigger again (B02.FR.09).
+// result answers call with the payload and the fault of its handler.
 //
 //nolint:ireturn // The answer is a CallResult or a CallError.
-func (d *Dispatcher) accept(
-	ctx context.Context,
-	station chargingstation.ChargingStation,
+func result(
 	call ocpp21j.Call,
 	payload json.RawMessage,
 	fault error,
 ) (ocpp21j.Message, error) {
-	err := d.completed(ctx, station, call)
-	if err != nil {
-		return internalError(call.MessageId(), errors.Join(fault, err))
-	}
-
-	result, err := ocpp21j.NewCallResult(call.MessageId(), payload)
+	answer, err := ocpp21j.NewCallResult(call.MessageId(), payload)
 	if err != nil {
 		return internalError(
 			call.MessageId(), fmt.Errorf(wrapResponse, call.Action(), err),
 		)
 	}
 
-	return result, fault
+	return answer, fault
 }
 
 // request is a message that has an Action: a CALL or a SEND.
