@@ -515,6 +515,8 @@ func status(t *testing.T, at, evse, value string) statusnotification.Request {
 		`","connectorStatus":"`+value+`","evseId":`+evse+`,"connectorId":1}`)
 }
 
+// A Charging Station reports the current status (B04.FR.01, B04.FR.02), so the
+// last report counts, also when its clock went back in between.
 func TestChargingStation_ReportStatus(t *testing.T) {
 	t.Parallel()
 
@@ -531,7 +533,7 @@ func TestChargingStation_ReportStatus(t *testing.T) {
 		got[index] = string(report.Request.ConnectorStatus())
 	}
 
-	if want := []string{"Reserved", "Occupied"}; !slices.Equal(got, want) {
+	if want := []string{"Reserved", "Faulted"}; !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
