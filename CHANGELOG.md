@@ -29,6 +29,13 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses a SetVariablesRequest that sets a variable twice,
+  also when only one of the entries has an empty instance (B05.FR.13).
+  ([#57](https://github.com/evcorehq/ocpp21/issues/57))
+- `Dispatcher.Sending` refuses an UpdateFirmwareRequest that has a signature
+  without a signingCertificate, or the reverse (L01.FR.09 and L01.FR.11). An
+  update that has neither is use case L02, and is still allowed.
+  ([#58](https://github.com/evcorehq/ocpp21/issues/58))
 - A custom trigger for the StatusNotification of one EVSE lets each of its
   connectors send one message while the status is Pending (F06.FR.18). Before,
   the second connector got a SecurityError.

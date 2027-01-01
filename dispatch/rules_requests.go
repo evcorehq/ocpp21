@@ -14,6 +14,7 @@ import (
 	"github.com/evcorehq/ocpp21messages/setvariablemonitoring"
 	"github.com/evcorehq/ocpp21messages/setvariables"
 	"github.com/evcorehq/ocpp21messages/triggermessage"
+	"github.com/evcorehq/ocpp21messages/updatefirmware"
 	types "github.com/evcorehq/ocpp21types"
 )
 
@@ -217,6 +218,38 @@ func triggerRules() []rule[triggermessage.Request] {
 	}
 }
 
+// firmwareRules are the rules for a secure firmware update (use case L01). One
+// without a certificate and without a signature is not secure (L02).
+func firmwareRules() []rule[updatefirmware.Request] {
+	return []rule[updatefirmware.Request]{
+		{
+			func(request updatefirmware.Request) bool {
+				firmware := request.Firmware()
+
+				return hasText(firmware.Signature()) &&
+					!hasText(firmware.SigningCertificate())
+			},
+			"firmware.signingCertificate: must be set with a signature " +
+				"(L01.FR.11)",
+		},
+		{
+			func(request updatefirmware.Request) bool {
+				firmware := request.Firmware()
+
+				return hasText(firmware.SigningCertificate()) &&
+					!hasText(firmware.Signature())
+			},
+			"firmware.signature: must be set with a signingCertificate " +
+				"(L01.FR.09)",
+		},
+	}
+}
+
+// hasText reports whether an optional text is there and not empty.
+func hasText[T interface{ Value() string }](text *T) bool {
+	return text != nil && (*text).Value() != ""
+}
+
 // variableRules are the rules for the variables that the CSMS sets.
 func variableRules() []rule[setvariables.Request] {
 	return []rule[setvariables.Request]{{
@@ -260,13 +293,14 @@ func keyOf(data types.SetVariableDataType) string {
 	return strings.ToLower(key)
 }
 
-// quoted returns the text in quotes, or nothing when it is absent.
-func quoted(text *types.IdentifierString50) string {
-	if text == nil {
-		return ""
+// quoted returns the instance in quotes. No instance and an empty one are the
+// same (B06.FR.15).
+func quoted(instance *types.IdentifierString50) string {
+	if instance == nil {
+		return strconv.Quote("")
 	}
 
-	return strconv.Quote(text.Value())
+	return strconv.Quote(instance.Value())
 }
 
 // placeOf returns the EVSE and the connector.

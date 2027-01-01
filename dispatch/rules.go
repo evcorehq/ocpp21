@@ -98,6 +98,7 @@ func callChecks() map[ocpp21j.Action]callCheck {
 		ocpp21j.ActionSetVariableMonitoring:     obeys(streamRules()...),
 		ocpp21j.ActionSetVariables:              obeys(variableRules()...),
 		ocpp21j.ActionTriggerMessage:            obeys(triggerRules()...),
+		ocpp21j.ActionUpdateFirmware:            obeys(firmwareRules()...),
 		ocpp21j.ActionUpdateDynamicSchedule:     obeys(updateRules()...),
 	}
 

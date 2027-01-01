@@ -18,5 +18,15 @@
     "name": "same, with the type that is the default",
     "rule": "B05.FR.13",
     "payload": {"setVariableData": [{"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}, "attributeType": "Actual"}]}
+  },
+  {
+    "name": "same, with an empty instance of the component",
+    "rule": "B05.FR.13",
+    "payload": {"setVariableData": [{"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr", "instance": ""}, "variable": {"name": "HeartbeatInterval"}}]}
+  },
+  {
+    "name": "same, with an empty instance of the variable",
+    "rule": "B05.FR.13",
+    "payload": {"setVariableData": [{"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval", "instance": ""}}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}}]}
   }
 ]
