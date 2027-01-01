@@ -36,6 +36,8 @@
 // It then returns [ErrInvalidCall] with the field and the ID of the rule:
 //
 //   - AdjustPeriodicEventStream: N14.FR.01.
+//   - CertificateSigned and InstallCertificate: A00.FR.507. The certificate
+//     must be PEM encoded. The Charging Station verifies its content.
 //   - ClearChargingProfile: K10.FR.02 and K10.FR.06.
 //   - ClearDERControl and GetDERControl: controlType must not be
 //     PowerMonitoringMustTrip (errata 2026-09, item 2.30).
@@ -61,7 +63,7 @@
 //   - TriggerMessage: F06.FR.13 and F06.FR.20.
 //   - UpdateDynamicSchedule: V2X.07.
 //   - UpdateFirmware: L01.FR.09 and L01.FR.11, when only one of signature and
-//     signingCertificate is set.
+//     signingCertificate is set, and A00.FR.507.
 //
 // A rule that depends on the state of the station, such as the number of
 // phases or the values of its variables, is the work of the CSMS. Sending lets

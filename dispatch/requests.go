@@ -4,7 +4,6 @@ import (
 	"github.com/evcorehq/ocpp21j"
 	"github.com/evcorehq/ocpp21messages/afrrsignal"
 	"github.com/evcorehq/ocpp21messages/cancelreservation"
-	"github.com/evcorehq/ocpp21messages/certificatesigned"
 	"github.com/evcorehq/ocpp21messages/changeavailability"
 	"github.com/evcorehq/ocpp21messages/changetransactiontariff"
 	"github.com/evcorehq/ocpp21messages/clearcache"
@@ -25,7 +24,6 @@ import (
 	"github.com/evcorehq/ocpp21messages/gettariffs"
 	"github.com/evcorehq/ocpp21messages/gettransactionstatus"
 	"github.com/evcorehq/ocpp21messages/getvariables"
-	"github.com/evcorehq/ocpp21messages/installcertificate"
 	"github.com/evcorehq/ocpp21messages/notifyallowedenergytransfer"
 	"github.com/evcorehq/ocpp21messages/notifywebpaymentstarted"
 	"github.com/evcorehq/ocpp21messages/publishfirmware"
@@ -49,7 +47,6 @@ func plainChecks() map[ocpp21j.Action]callCheck {
 	return map[ocpp21j.Action]callCheck{
 		ocpp21j.ActionAFRRSignal:                  obeys[afrrsignal.Request](),
 		ocpp21j.ActionCancelReservation:           obeys[cancelreservation.Request](),
-		ocpp21j.ActionCertificateSigned:           obeys[certificatesigned.Request](),
 		ocpp21j.ActionChangeAvailability:          obeys[changeavailability.Request](),
 		ocpp21j.ActionChangeTransactionTariff:     obeys[changetransactiontariff.Request](),
 		ocpp21j.ActionClearCache:                  obeys[clearcache.Request](),
@@ -70,7 +67,6 @@ func plainChecks() map[ocpp21j.Action]callCheck {
 		ocpp21j.ActionGetTariffs:                  obeys[gettariffs.Request](),
 		ocpp21j.ActionGetTransactionStatus:        obeys[gettransactionstatus.Request](),
 		ocpp21j.ActionGetVariables:                obeys[getvariables.Request](),
-		ocpp21j.ActionInstallCertificate:          obeys[installcertificate.Request](),
 		ocpp21j.ActionNotifyAllowedEnergyTransfer: obeys[notifyallowedenergytransfer.Request](),
 		ocpp21j.ActionNotifyWebPaymentStarted:     obeys[notifywebpaymentstarted.Request](),
 		ocpp21j.ActionPublishFirmware:             obeys[publishfirmware.Request](),

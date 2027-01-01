@@ -29,6 +29,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses a certificate that is not PEM encoded in
+  CertificateSignedRequest, InstallCertificateRequest and UpdateFirmwareRequest
+  (A00.FR.507).
+  ([#60](https://github.com/evcorehq/ocpp21/issues/60))
 - `Dispatcher.Sending` refuses a SetVariablesRequest that sets a variable twice,
   also when only one of the entries has an empty instance (B05.FR.13).
   ([#57](https://github.com/evcorehq/ocpp21/issues/57))

@@ -2,7 +2,7 @@
   {
     "name": "secure",
     "rule": "",
-    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signingCertificate": "certificate", "signature": "c2lnbmF0dXJl"}}
+    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signingCertificate": "-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n", "signature": "c2lnbmF0dXJl"}}
   },
   {
     "name": "not secure (L02)",
@@ -22,6 +22,11 @@
   {
     "name": "certificate without a signature",
     "rule": "L01.FR.09",
-    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signingCertificate": "certificate"}}
+    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signingCertificate": "-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}}
+  },
+  {
+    "name": "certificate that is not PEM",
+    "rule": "A00.FR.507",
+    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signingCertificate": "3082", "signature": "c2lnbmF0dXJl"}}
   }
 ]
