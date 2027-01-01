@@ -1,0 +1,67 @@
+[
+  {
+    "name": "PEM",
+    "rule": "",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}
+  },
+  {
+    "name": "two certificates",
+    "rule": "",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}
+  },
+  {
+    "name": "text before the certificate",
+    "rule": "",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "subject=CN=A\n-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}
+  },
+  {
+    "name": "not PEM",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "3082"}
+  },
+  {
+    "name": "empty",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": ""}
+  },
+  {
+    "name": "a private key",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN PRIVATE KEY-----\nMAA=\n-----END PRIVATE KEY-----\n"}
+  },
+  {
+    "name": "a certificate and a private key",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n-----BEGIN PRIVATE KEY-----\nMAA=\n-----END PRIVATE KEY-----\n"}
+  },
+  {
+    "name": "text after the certificate",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\nx"}
+  },
+  {
+    "name": "no ASN.1",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"}
+  },
+  {
+    "name": "no base64",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN CERTIFICATE-----\n?\n-----END CERTIFICATE-----\n"}
+  },
+  {
+    "name": "no base64 between two certificates",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\n?\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}
+  },
+  {
+    "name": "a private key without base64 before a certificate",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN PRIVATE KEY-----\n?\n-----END PRIVATE KEY-----\n-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}
+  },
+  {
+    "name": "a marker in the text before the certificate",
+    "rule": "",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "made with -----BEGIN CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}
+  }
+]

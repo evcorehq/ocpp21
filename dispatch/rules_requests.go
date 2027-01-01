@@ -242,6 +242,14 @@ func firmwareRules() []rule[updatefirmware.Request] {
 			"firmware.signature: must be set with a signingCertificate " +
 				"(L01.FR.09)",
 		},
+		{
+			func(request updatefirmware.Request) bool {
+				certificate := request.Firmware().SigningCertificate()
+
+				return hasText(certificate) && !isPEM(certificate.Value())
+			},
+			"firmware.signingCertificate: must be PEM encoded (A00.FR.507)",
+		},
 	}
 }
 
