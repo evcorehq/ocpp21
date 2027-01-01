@@ -1,0 +1,27 @@
+[
+  {
+    "name": "checksum in lower case",
+    "rule": "",
+    "payload": {"checksum": "d41d8cd98f00b204e9800998ecf8427e"}
+  },
+  {
+    "name": "checksum in upper case",
+    "rule": "",
+    "payload": {"checksum": "D41D8CD98F00B204E9800998ECF8427E"}
+  },
+  {
+    "name": "short checksum",
+    "rule": "Messages, section 1.87.1",
+    "payload": {"checksum": "d41d8cd98f00b204e9800998ecf8427"}
+  },
+  {
+    "name": "checksum that is not hexadecimal",
+    "rule": "Messages, section 1.87.1",
+    "payload": {"checksum": "g41d8cd98f00b204e9800998ecf8427e"}
+  },
+  {
+    "name": "empty checksum",
+    "rule": "Messages, section 1.87.1",
+    "payload": {"checksum": ""}
+  }
+]

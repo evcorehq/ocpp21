@@ -65,6 +65,10 @@ func controlRules() []rule[setdercontrol.Request] {
 			notStandAlone,
 		},
 		{
+			hasWrongParams,
+			"reactivePowerParams: only for VoltVar (Datatypes, section 2.82)",
+		},
+		{
 			func(request setdercontrol.Request) bool {
 				units, isCurve := curveUnits()[request.ControlType()]
 
@@ -146,6 +150,22 @@ func curveUnits() map[types.DERControlEnumType][]types.DERUnitEnumType {
 // hasUnit reports whether the curve is there with one of the units.
 func hasUnit(curve *types.DERCurveType, units []types.DERUnitEnumType) bool {
 	return curve != nil && slices.Contains(units, curve.YUnit())
+}
+
+// hasWrongParams reports whether a control that is not VoltVar has the
+// parameters of VoltVar. The curve inside LimitMaxDischarge is never VoltVar.
+func hasWrongParams(request setdercontrol.Request) bool {
+	limit := request.LimitMaxDischarge()
+
+	return hasReactiveParams(request.Curve()) &&
+		request.ControlType() != types.DERControlEnumTypeVoltVar ||
+		limit != nil && hasReactiveParams(limit.PowerMonitoringMustTrip())
+}
+
+// hasReactiveParams reports whether the curve is there with parameters for
+// VoltVar.
+func hasReactiveParams(curve *types.DERCurveType) bool {
+	return curve != nil && curve.ReactivePowerParams() != nil
 }
 
 // isDischargeLimit reports whether the limit is there, and its curve has no
