@@ -37,6 +37,8 @@
 //
 //   - AdjustPeriodicEventStream: N14.FR.01.
 //   - ClearChargingProfile: K10.FR.02 and K10.FR.06.
+//   - ClearDERControl and GetDERControl: controlType must not be
+//     PowerMonitoringMustTrip (errata 2026-09, item 2.30).
 //   - CustomerInformation: N09.FR.04, N09.FR.09 and N10.FR.08.
 //   - GetChargingProfiles: K09.FR.03.
 //   - GetLog: N01.FR.27 and N01.FR.28, for an upload over HTTP.

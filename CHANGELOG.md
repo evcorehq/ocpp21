@@ -20,6 +20,10 @@ with the section names of Conventional Changelog. The project follows
   neither the password nor the network profile until the station connected with
   it.
   ([#54](https://github.com/evcorehq/ocpp21/pull/54))
+- `chargingstation.Message` has the new field `CertificateType`, and
+  `chargingstation.Instruction` has `Connectors`. A store
+  must keep them. An instruction that an older version stored still loads.
+  ([#53](https://github.com/evcorehq/ocpp21/pull/53))
 
 ### Bug Fixes
 
@@ -47,6 +51,24 @@ with the section names of Conventional Changelog. The project follows
   Station that set a fast clock back kept an old status until the clock caught
   up.
   ([#47](https://github.com/evcorehq/ocpp21/pull/47))
+- A trigger for every EVSE ends when an accepted Charging Station sends the
+  message. Before, it stayed, and after a reboot into Pending the other EVSEs
+  could send a message that nobody asked for since (B02.FR.09). When the
+  Charging Station did not answer the trigger before the reboot, it still counts
+  after it.
+  ([#53](https://github.com/evcorehq/ocpp21/pull/53))
+- A trigger for one certificate lets a pending Charging Station send a
+  SignCertificateRequest for that certificateType only (A02.FR.13 and
+  B02.FR.09). A request without a certificateType fits each trigger, and
+  SignCombinedCertificate allows every type.
+  ([#53](https://github.com/evcorehq/ocpp21/pull/53))
+- A custom trigger for StatusNotification lets each connector send one message.
+  Before, the second connector of an EVSE got SecurityError (F06.FR.18).
+  ([#53](https://github.com/evcorehq/ocpp21/pull/53))
+- GetDERControlRequest and ClearDERControlRequest with PowerMonitoringMustTrip do
+  not go out (errata 2026-09, item 2.30). Neither does a default control with a
+  startTime or a duration in the curve of its LimitMaxDischarge (R04.FR.12).
+  ([#53](https://github.com/evcorehq/ocpp21/pull/53))
 
 ### Documentation
 

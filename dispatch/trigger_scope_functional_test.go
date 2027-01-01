@@ -1,0 +1,204 @@
+//go:build !unit && !integration
+
+package dispatch_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/evcorehq/ocpp21/internal/testutil"
+	"github.com/evcorehq/ocpp21j"
+)
+
+// The messages of one EVSE that a trigger can ask for.
+const (
+	meterOf = `{"evseId":%d,"meterValue":[{"timestamp":` +
+		`"2026-12-25T10:00:00Z","sampledValue":[{"value":1}]}]}`
+	eventOf = `{"eventType":"Updated","timestamp":"2026-12-25T10:00:00Z",` +
+		`"triggerReason":"Trigger","seqNo":1,` +
+		`"transactionInfo":{"transactionId":"t1"}%s}`
+	firstEVSE, secondEVSE = 1, 2
+)
+
+// bootedStation returns a fixture whose station booted with the status.
+func bootedStation(t *testing.T, status string) fixture {
+	t.Helper()
+
+	return newFixture(csms{}).boots(t, status)
+}
+
+// boots returns the fixture after the station booted with the status.
+func (f fixture) boots(t *testing.T, status string) fixture {
+	t.Helper()
+
+	f = f.with(csms{
+		ocpp21j.ActionBootNotification: booted(status),
+		ocpp21j.ActionSignCertificate:  statusRejected,
+		ocpp21j.ActionTransactionEvent: empty,
+	})
+
+	_, err := f.handle(t, ocpp21j.ActionBootNotification, bootRequest)
+	testutil.NoError(t, err)
+
+	return f
+}
+
+// trigger makes the station accept a trigger with the requestedMessage.
+func (f fixture) trigger(t *testing.T, requestedMessage string) {
+	t.Helper()
+
+	f.sending(t, ocpp21j.ActionTriggerMessage,
+		`{"requestedMessage":`+requestedMessage+`}`)
+	f.answered(t, ocpp21j.ActionTriggerMessage, statusAccepted)
+}
+
+// A station that answered a trigger for every EVSE while it was accepted gets
+// nothing from it after a reboot: nobody asked for the message since
+// (B02.FR.09).
+func TestDispatcher_trigger_answeredBeforeReboot(t *testing.T) {
+	t.Parallel()
+
+	const (
+		polls = 3
+		meter = ocpp21j.ActionMeterValues
+	)
+
+	fix := bootedStation(t, bootAccepted)
+
+	for range polls {
+		fix.trigger(t, `"MeterValues"`)
+		fix.expect(t, meter, fmt.Sprintf(meterOf, firstEVSE), empty)
+	}
+
+	fix = fix.boots(t, bootPending)
+	fix.expect(t, meter, fmt.Sprintf(meterOf, firstEVSE), securityError)
+	fix.expect(t, meter, fmt.Sprintf(meterOf, secondEVSE), securityError)
+}
+
+// A TransactionEventRequest may leave out its evse (E01.FR.16). A trigger that
+// was answered before the reboot does not let one in either.
+func TestDispatcher_trigger_eventWithoutEVSE(t *testing.T) {
+	t.Parallel()
+
+	const event = ocpp21j.ActionTransactionEvent
+
+	fix := bootedStation(t, bootAccepted)
+	fix.trigger(t, `"TransactionEvent"`)
+	fix.expect(t, event, fmt.Sprintf(eventOf, `,"evse":{"id":1}`), empty)
+	fix = fix.boots(t, bootPending)
+	fix.expect(t, event, fmt.Sprintf(eventOf, ""), securityError)
+}
+
+// The CSMS asked for the message before the reboot, and the station sends it
+// after: every EVSE may send once (B02.FR.09 and F06.FR.11). Do not end an
+// accepted trigger when the status becomes Pending.
+func TestDispatcher_trigger_notAnsweredBeforeReboot(t *testing.T) {
+	t.Parallel()
+
+	const meter = ocpp21j.ActionMeterValues
+
+	fix := bootedStation(t, bootAccepted)
+	fix.trigger(t, `"MeterValues"`)
+	fix = fix.boots(t, bootPending)
+
+	for _, evse := range []int{firstEVSE, secondEVSE} {
+		fix.expect(t, meter, fmt.Sprintf(meterOf, evse), empty)
+		fix.expect(t, meter, fmt.Sprintf(meterOf, evse), securityError)
+	}
+}
+
+// A report that started before the reboot can end after it.
+func TestDispatcher_trigger_reportOverReboot(t *testing.T) {
+	t.Parallel()
+
+	const report = ocpp21j.ActionNotifyReport
+
+	fix := bootedStation(t, bootAccepted)
+	fix.sending(t, ocpp21j.ActionGetBaseReport, baseReport)
+	fix.answered(t, ocpp21j.ActionGetBaseReport, statusAccepted)
+	fix.expect(t, report, reportPart, empty)
+	fix = fix.boots(t, bootPending)
+	fix.expect(t, report, reportEnd, empty)
+	fix.expect(t, report, reportEnd, securityError)
+}
+
+// A custom trigger for a report lets any report in while the status is Pending,
+// because it names none. It ends with the report that came while the station
+// was accepted.
+func TestDispatcher_trigger_customReportOverReboot(t *testing.T) {
+	t.Parallel()
+
+	const report = ocpp21j.ActionNotifyReport
+
+	fix := bootedStation(t, bootAccepted)
+	fix.trigger(t, `"CustomTrigger","customTrigger":"NotifyReport"`)
+	fix.expect(t, report, reportEnd, empty)
+	fix = fix.boots(t, bootPending)
+	fix.expect(t, report, reportEnd, securityError)
+}
+
+// A custom trigger for StatusNotification asks for each connector, because the
+// message is about a connector and not about an EVSE (F06.FR.18).
+func TestDispatcher_trigger_customStatus(t *testing.T) {
+	t.Parallel()
+
+	const status = ocpp21j.ActionStatusNotification
+
+	second := strings.Replace(
+		statusRequest, `"connectorId":1`, `"connectorId":2`, oneTime,
+	)
+
+	fix := bootedStation(t, bootPending)
+	fix.trigger(t, `"CustomTrigger","customTrigger":"StatusNotification"`)
+	fix.expect(t, status, statusRequest, empty)
+	fix.expect(t, status, second, empty)
+	fix.expect(t, status, statusRequest, securityError)
+	fix.expect(t, status, second, securityError)
+}
+
+// A trigger for one certificate asks for that one only: "the certificate for
+// which the update was triggered" (A02.FR.13). Any other one is a message that
+// the CSMS did not trigger (B02.FR.09). A request without a certificateType
+// fits each trigger, and a combined certificate serves every purpose.
+func TestDispatcher_trigger_certificateType(t *testing.T) {
+	t.Parallel()
+
+	const (
+		station    = `,"certificateType":"ChargingStationCertificate"`
+		v2g        = `,"certificateType":"V2GCertificate"`
+		v2g20      = `,"certificateType":"V2G20Certificate"`
+		forStation = "SignChargingStationCertificate"
+		forV2G     = "SignV2GCertificate"
+		combined   = "SignCombinedCertificate"
+		sign       = ocpp21j.ActionSignCertificate
+	)
+
+	for _, test := range []struct{ trigger, certificate, want string }{
+		{forStation, station, statusRejected},
+		{forStation, "", statusRejected},
+		{forStation, v2g, securityError},
+		{forV2G, v2g, statusRejected},
+		{forV2G, "", statusRejected},
+		{forV2G, station, securityError},
+		{combined, "", statusRejected},
+		{combined, station, statusRejected},
+		{combined, v2g, statusRejected},
+		{"SignV2G20Certificate", v2g20, statusRejected},
+		{"SignV2G20Certificate", v2g, securityError},
+		{forV2G, v2g20, securityError},
+	} {
+		t.Run(test.trigger+test.certificate, func(t *testing.T) {
+			t.Parallel()
+
+			request := `{"csr":"x"` + test.certificate + `}`
+
+			fix := bootedStation(t, bootPending)
+			fix.expect(t, sign, request, securityError)
+			fix.trigger(t, `"`+test.trigger+`"`)
+			fix.expect(t, sign, request, test.want)
+			// The station may send it again (A02.FR.17).
+			fix.expect(t, sign, request, test.want)
+		})
+	}
+}
