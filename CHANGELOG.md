@@ -27,6 +27,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- A custom trigger for the StatusNotification of one EVSE lets each of its
+  connectors send one message while the status is Pending (F06.FR.18). Before,
+  the second connector got a SecurityError.
+  ([#50](https://github.com/evcorehq/ocpp21/issues/50))
 - `dispatch.Dispatcher.Sending` refuses a SetDERControlRequest without the
   control field of its controlType, such as enterService for EnterService
   (R04.FR.16).

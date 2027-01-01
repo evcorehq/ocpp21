@@ -157,6 +157,25 @@ func TestDispatcher_trigger_customStatus(t *testing.T) {
 	fix.expect(t, status, second, securityError)
 }
 
+// The same for the connectors of one EVSE.
+func TestDispatcher_trigger_customStatusOfEVSE(t *testing.T) {
+	t.Parallel()
+
+	const status = ocpp21j.ActionStatusNotification
+
+	part := func(old, other string) string {
+		return strings.Replace(statusRequest, old, other, oneTime)
+	}
+
+	fix := bootedStation(t, bootPending)
+	fix.trigger(t, `"CustomTrigger","customTrigger":"StatusNotification",`+
+		`"evse":{"id":1}`)
+	fix.expect(t, status, statusRequest, empty)
+	fix.expect(t, status, statusRequest, securityError)
+	fix.expect(t, status, part(`"evseId":1`, `"evseId":2`), securityError)
+	fix.expect(t, status, part(`"connectorId":1`, `"connectorId":2`), empty)
+}
+
 // A trigger for one certificate asks for that one only: "the certificate for
 // which the update was triggered" (A02.FR.13). Any other one is a message that
 // the CSMS did not trigger (B02.FR.09). A request without a certificateType
