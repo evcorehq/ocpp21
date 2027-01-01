@@ -146,9 +146,10 @@ func (c ChargingStation) MayReceive(action ocpp21j.Action) bool {
 }
 
 // ReportStatus returns the Charging Station after a StatusNotificationRequest
-// that the CSMS received at receivedAt. It keeps the last status of each
-// connector. A report whose timestamp is older than that of the kept one, for
-// example from an offline queue, does not replace it.
+// that the CSMS received at receivedAt. It keeps the last report of each
+// connector, whatever its timestamp: a Charging Station reports the current
+// status (B04.FR.01, B04.FR.02), and its clock can go back when it takes the
+// time of the CSMS.
 func (c ChargingStation) ReportStatus(
 	request statusnotification.Request,
 	receivedAt time.Time,
@@ -156,13 +157,6 @@ func (c ChargingStation) ReportStatus(
 	key := connector{
 		evseId:      request.EvseId().Value(),
 		connectorId: request.ConnectorId().Value(),
-	}
-
-	kept, found := c.statuses[key]
-	if found && request.Timestamp().Value().Before(
-		kept.Request.Timestamp().Value(),
-	) {
-		return c
 	}
 
 	c.statuses = withEntry(c.statuses, key, StatusReport{
