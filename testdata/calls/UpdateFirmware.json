@@ -1,0 +1,27 @@
+[
+  {
+    "name": "secure",
+    "rule": "",
+    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signingCertificate": "certificate", "signature": "c2lnbmF0dXJl"}}
+  },
+  {
+    "name": "not secure (L02)",
+    "rule": "",
+    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z"}}
+  },
+  {
+    "name": "signature without a certificate",
+    "rule": "L01.FR.11",
+    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signature": "c2lnbmF0dXJl"}}
+  },
+  {
+    "name": "signature with an empty certificate",
+    "rule": "L01.FR.11",
+    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signature": "c2lnbmF0dXJl", "signingCertificate": ""}}
+  },
+  {
+    "name": "certificate without a signature",
+    "rule": "L01.FR.09",
+    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signingCertificate": "certificate"}}
+  }
+]
