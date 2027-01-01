@@ -283,5 +283,25 @@
     "name": "scheduled FreqDroop without its duration",
     "rule": "errata 2026-09, item 6.2.64",
     "payload": {"controlId": "C1", "isDefault": false, "controlType": "FreqDroop", "freqDroop": {"priority": 1, "overFreq": 50.2, "underFreq": 49.8, "overDroop": 5, "underDroop": 5, "responseTime": 2, "startTime": "2026-12-26T00:00:00Z"}}
+  },
+  {
+    "name": "parameters for VoltVar",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "VoltVar", "curve": {"priority": 1, "yUnit": "PctMaxVar", "curveData": [{"x": 1, "y": 1}], "reactivePowerParams": {"vRef": 1}}}
+  },
+  {
+    "name": "parameters for VoltVar with FreqWatt",
+    "rule": "Datatypes, section 2.82",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FreqWatt", "curve": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}], "reactivePowerParams": {"vRef": 1}}}
+  },
+  {
+    "name": "parameters for VoltVar with WattVar",
+    "rule": "Datatypes, section 2.82",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "WattVar", "curve": {"priority": 1, "yUnit": "PctMaxVar", "curveData": [{"x": 1, "y": 1}], "reactivePowerParams": {"vRef": 1}}}
+  },
+  {
+    "name": "parameters for VoltVar with a power monitoring curve",
+    "rule": "Datatypes, section 2.82",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LimitMaxDischarge", "limitMaxDischarge": {"priority": 1, "pctMaxDischargePower": 50, "powerMonitoringMustTrip": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}], "reactivePowerParams": {"vRef": 1}}}}
   }
 ]

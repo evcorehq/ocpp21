@@ -8,12 +8,21 @@ import (
 
 // publishRules are the rules for a firmware that a Local Controller publishes.
 func publishRules() []rule[publishfirmware.Request] {
-	return []rule[publishfirmware.Request]{{
-		func(request publishfirmware.Request) bool {
-			return !isURI(request.Location().Value())
+	return []rule[publishfirmware.Request]{
+		{
+			func(request publishfirmware.Request) bool {
+				return !isURI(request.Location().Value())
+			},
+			"location: must be a URI (Messages, section 1.60.1)",
 		},
-		"location: must be a URI (Messages, section 1.60.1)",
-	}}
+		{
+			func(request publishfirmware.Request) bool {
+				return !isMD5(request.Checksum().Value())
+			},
+			"checksum: must have 32 hexadecimal digits (Messages, section " +
+				"1.60.1)",
+		},
+	}
 }
 
 // schemeCharacters are the characters of a URI scheme (RFC 3986, section 3.1),

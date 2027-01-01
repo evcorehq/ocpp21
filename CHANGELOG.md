@@ -37,6 +37,13 @@ with the section names of Conventional Changelog. The project follows
   transaction. Before, it could send the events of one transaction without end,
   when they had no `evse` (B02.FR.09).
   ([#65](https://github.com/evcorehq/ocpp21/issues/65))
+- `Dispatcher.Sending` refuses a checksum that is not 32 hexadecimal digits in
+  PublishFirmwareRequest and UnpublishFirmwareRequest (Messages, sections
+  1.60.1 and 1.87.1).
+  ([#67](https://github.com/evcorehq/ocpp21/issues/67))
+- `Dispatcher.Sending` refuses a SetDERControlRequest with `reactivePowerParams`
+  for a controlType that is not VoltVar (Datatypes, section 2.82).
+  ([#68](https://github.com/evcorehq/ocpp21/issues/68))
 - `Dispatcher.Sending` refuses a location that does not begin with the scheme of
   a URI in GetLogRequest, PublishFirmwareRequest and UpdateFirmwareRequest
   (Datatypes, sections 2.48
