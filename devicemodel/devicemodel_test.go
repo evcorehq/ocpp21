@@ -102,3 +102,63 @@ func TestModel_Report(t *testing.T) {
 		t.Errorf("the empty model has %v", got)
 	}
 }
+
+// described returns a report with the characteristics dataType, and without
+// any for "".
+func described(t *testing.T, attribute, dataType string) types.ReportDataType {
+	t.Helper()
+
+	characteristics := ""
+	if dataType != "" {
+		characteristics = `,"variableCharacteristics":{"dataType":"` +
+			dataType + `","supportsMonitoring":true}`
+	}
+
+	request, err := ocpp21j.DecodeRequest[notifyreport.Request](
+		json.RawMessage(`{"requestId":1,"seqNo":0,
+			"generatedAt":"2026-12-25T10:00:00Z","reportData":[{
+			"component":{"name":"EVSE"},"variable":{"name":"Power"},
+			"variableAttribute":[{"type":"` + attribute + `",
+			"value":"1"}]` + characteristics + `}]}`),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return request.ReportData()[first]
+}
+
+// The characteristics are "Fixed read-only parameters of a variable", and a
+// SummaryInventory may leave them out (B07.FR.09). The model keeps them then.
+// An attribute that a later report leaves out is gone.
+func TestModel_ReportKeepsCharacteristics(t *testing.T) {
+	t.Parallel()
+
+	const (
+		decimal, integer = "decimal", "integer"
+		actual, target   = "Actual", "Target"
+	)
+
+	for next, want := range map[string]string{
+		"": decimal, integer: integer,
+	} {
+		var empty devicemodel.Model
+
+		got := empty.Report(described(t, actual, decimal)).
+			Report(described(t, target, next)).Variables("", all)[first]
+
+		characteristics := got.VariableCharacteristics()
+		if characteristics == nil ||
+			characteristics.DataType().String() != want {
+			t.Errorf("after %q: characteristics %v, want %s",
+				next, characteristics, want)
+		}
+
+		attributes := got.VariableAttribute()
+		if len(attributes) != one ||
+			attributes[first].Type().String() != target {
+			t.Errorf("after %q: attributes %v, want %s alone",
+				next, attributes, target)
+		}
+	}
+}

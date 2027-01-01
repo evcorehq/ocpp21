@@ -20,7 +20,8 @@ func TestDispatcher_summaryKeepsCharacteristics(t *testing.T) {
 		start  = `{"seqNo":0,"generatedAt":"2026-12-25T10:00:00Z",` +
 			`"reportData":[{"component":{"name":"EVSE","evse":{"id":1}},` +
 			`"variable":{"name":"AvailabilityState"},`
-		all = 10
+		all   = 10
+		first = 0
 	)
 
 	fix := newFixture(nil)
@@ -36,12 +37,12 @@ func TestDispatcher_summaryKeepsCharacteristics(t *testing.T) {
 	)
 	testutil.NoError(t, err)
 
-	if got := variables[0].VariableAttribute()[0].Value().Value(); got !=
-		"Occupied" {
+	attribute := variables[first].VariableAttribute()[first]
+	if got := attribute.Value().Value(); got != "Occupied" {
 		t.Errorf("the value is %s", got)
 	}
 
-	if variables[0].VariableCharacteristics() == nil {
+	if variables[first].VariableCharacteristics() == nil {
 		t.Error("the characteristics of the FullInventory are lost")
 	}
 }
