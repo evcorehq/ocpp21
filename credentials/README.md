@@ -24,7 +24,8 @@ answer is lost. So a change has two steps:
    before the CALL goes out.
 2. [Answered] reads the answer. Accepted ends the change of the password of
    SecurityCtrlr, and the removal of the password of a slot, with Store.Accept.
-   A refusal ends a change with Store.Discard.
+   An accepted password of a slot ends the older ones of that slot with
+   Store.AcceptBasicAuthPassword. A refusal ends a change with Store.Discard.
 
 Until the second step the change is open: the station may use the old or the new
 password. RebootRequired, a new password in a network profile that the station

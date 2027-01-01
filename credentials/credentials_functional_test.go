@@ -80,6 +80,14 @@ func (j *journal) Accept(
 	return j.add("accept %s %s", identity, id)
 }
 
+func (j *journal) AcceptBasicAuthPassword(
+	_ context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	id, slot string,
+) error {
+	return j.add("accept password %s %s %q", identity, id, slot)
+}
+
 func (j *journal) Discard(
 	_ context.Context,
 	identity ocpp21j.ChargingStationIdentity,

@@ -89,7 +89,8 @@ func told(
 ) chargingstation.Instruction {
 	return chargingstation.Instruction{
 		MessageId: messageId, Message: about(action, reportId),
-		Once: once, Accepted: false, Done: nil,
+		Once: once, Accepted: false,
+		Done: nil, Connectors: nil,
 	}
 }
 
@@ -97,6 +98,7 @@ func told(
 func about(action ocpp21j.Action, requestId int32) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: &requestId, EvseId: nil, ConnectorId: nil,
+		CertificateType: "",
 	}
 }
 
@@ -260,6 +262,7 @@ func TestChargingStation_Sent_beforePending(t *testing.T) {
 	} {
 		sent := chargingstation.Message{
 			Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
+			CertificateType: "",
 		}
 		asked := everyEVSE()
 		asked.Message = sent
@@ -278,13 +281,42 @@ func TestChargingStation_Sent_beforePending(t *testing.T) {
 	}
 }
 
+// An accepted Charging Station answers a trigger for every EVSE with the
+// message of one of them. Nothing of it is left for a later Pending
+// (B02.FR.09).
+func TestChargingStation_Sent_everyEVSEWhenAccepted(t *testing.T) {
+	t.Parallel()
+
+	const one, two = 1, 2
+
+	sent := everyEVSE().Message
+	sent.EvseId = new(int32(one))
+
+	station, changed := accepted(t, boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	), everyEVSE()).Sent(sent)
+	if !changed {
+		t.Error("the trigger is not over")
+	}
+
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	sent.EvseId = new(int32(two))
+	if station.MaySend(sent) {
+		t.Error("a pending station may send for EVSE 2")
+	}
+}
+
 // everyEVSE returns the instruction to send the MeterValues of every EVSE.
 func everyEVSE() chargingstation.Instruction {
 	return chargingstation.Instruction{
-		MessageId: callId, Once: false, Accepted: false, Done: nil,
+		MessageId: callId, Once: false, Accepted: false,
+		Done: nil, Connectors: nil,
 		Message: chargingstation.Message{
 			Action: ocpp21j.ActionMeterValues, RequestId: nil,
 			EvseId: nil, ConnectorId: nil,
+			CertificateType: "",
 		},
 	}
 }
@@ -303,6 +335,7 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		return chargingstation.Message{
 			Action: connector, RequestId: nil,
 			EvseId: evse, ConnectorId: connectorId,
+			CertificateType: "",
 		}
 	}
 
@@ -310,11 +343,13 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		types.RegistrationStatusEnumTypePending)
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(new(one), new(two)),
-		Once: true, Accepted: false, Done: nil,
+		Once: true, Accepted: false,
+		Done: nil, Connectors: nil,
 	})
 	every := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(nil, nil),
-		Once: false, Accepted: false, Done: nil,
+		Once: false, Accepted: false,
+		Done: nil, Connectors: nil,
 	})
 
 	for name, test := range map[string]struct {
@@ -332,6 +367,42 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 
 		if !every.MaySend(test.message) {
 			t.Errorf("%s: not one of every connector", name)
+		}
+	}
+}
+
+// A trigger for one certificate does not cover a request for another one. The
+// field is optional in the request (A02.FR.13).
+func TestChargingStation_MaySend_certificateType(t *testing.T) {
+	t.Parallel()
+
+	const (
+		none    = types.CertificateSigningUseEnumType("")
+		station = types.CertificateSigningUseEnumTypeChargingStationCertificate
+		vehicle = types.CertificateSigningUseEnumTypeV2GCertificate
+	)
+
+	pending := boot(t, chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending)
+
+	for name, test := range map[string]struct {
+		asked, sent types.CertificateSigningUseEnumType
+		want        bool
+	}{
+		"the same":        {station, station, true},
+		"another one":     {station, vehicle, false},
+		"none named":      {vehicle, none, true},
+		"every one asked": {none, vehicle, true},
+	} {
+		instruction := told(callId, ocpp21j.ActionSignCertificate, true)
+		instruction.CertificateType = test.asked
+
+		message := instruction.Message
+		message.CertificateType = test.sent
+
+		got := accepted(t, pending, instruction).MaySend(message)
+		if got != test.want {
+			t.Errorf("%s: got %t, want %t", name, got, test.want)
 		}
 	}
 }
