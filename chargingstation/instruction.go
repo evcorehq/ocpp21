@@ -2,6 +2,7 @@ package chargingstation
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/evcorehq/ocpp21j"
 	types "github.com/evcorehq/ocpp21types"
@@ -36,8 +37,8 @@ type Message struct {
 	// empty when the message does not name it.
 	CertificateType certificateType `json:"certificateType,omitempty"`
 	// TransactionId is the transactionId of a TransactionEventRequest. It is
-	// empty when the message has none.
-	TransactionId string `json:"transactionId,omitempty"`
+	// nil when the message has none.
+	TransactionId *string `json:"transactionId,omitempty"`
 }
 
 // certificateType is the purpose of a certificate.
@@ -57,7 +58,7 @@ func (m Message) covers(other Message) bool {
 // isAnonymous reports whether m says neither which EVSE nor which transaction
 // it is about.
 func (m Message) isAnonymous() bool {
-	return m.EvseId == nil && m.TransactionId == ""
+	return m.EvseId == nil && m.TransactionId == nil
 }
 
 // fits reports whether the value of a message is the one that the instruction
@@ -108,6 +109,7 @@ func (i Instruction) clone() Instruction {
 	i.RequestId = cloned(i.RequestId)
 	i.EvseId = cloned(i.EvseId)
 	i.ConnectorId = cloned(i.ConnectorId)
+	i.TransactionId = cloned(i.TransactionId)
 	i.Done = slices.Clone(i.Done)
 	i.Transactions = slices.Clone(i.Transactions)
 	i.Connectors = slices.Clone(i.Connectors)
@@ -143,7 +145,7 @@ func (c ChargingStation) Trigger(instruction Instruction) ChargingStation {
 }
 
 // cloned returns a pointer to a copy of the value, or nil when there is none.
-func cloned(value *int32) *int32 {
+func cloned[T any](value *T) *T {
 	if value == nil {
 		return nil
 	}
@@ -236,8 +238,8 @@ func (i Instruction) after(message Message) Instruction {
 	default:
 	}
 
-	if message.TransactionId != "" {
-		i.Transactions = append(i.Transactions, message.TransactionId)
+	if message.TransactionId != nil {
+		i.Transactions = append(i.Transactions, *message.TransactionId)
 	}
 
 	return i
@@ -290,6 +292,15 @@ func (c ChargingStation) instructed(message Message) bool {
 	})
 }
 
+// has reports whether the event of the transaction came. The case of a
+// transactionId does not count (Part 2, 2.1.4).
+func (i Instruction) has(transactionId *string) bool {
+	return transactionId != nil &&
+		slices.ContainsFunc(i.Transactions, func(came string) bool {
+			return strings.EqualFold(came, *transactionId)
+		})
+}
+
 // allows reports whether the Charging Station accepted the instruction and may
 // send the message for it: no message of the same EVSE came yet, or of the same
 // connector for a StatusNotificationRequest, or of the same transaction.
@@ -300,7 +311,7 @@ func (i Instruction) allows(message Message) bool {
 
 	connector, ok := connectorOf(message)
 	if ok && slices.Contains(i.Connectors, connector) ||
-		slices.Contains(i.Transactions, message.TransactionId) {
+		i.has(message.TransactionId) {
 		return false
 	}
 

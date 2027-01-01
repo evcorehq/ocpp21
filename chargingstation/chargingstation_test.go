@@ -98,7 +98,7 @@ func told(
 func about(action ocpp21j.Action, requestId int32) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: &requestId, EvseId: nil, ConnectorId: nil,
-		CertificateType: "", TransactionId: "",
+		CertificateType: "", TransactionId: nil,
 	}
 }
 
@@ -262,7 +262,7 @@ func TestChargingStation_Sent_beforePending(t *testing.T) {
 	} {
 		sent := chargingstation.Message{
 			Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
-			CertificateType: "", TransactionId: "",
+			CertificateType: "", TransactionId: nil,
 		}
 		asked := everyEVSE()
 		asked.Message = sent
@@ -316,7 +316,7 @@ func everyEVSE() chargingstation.Instruction {
 		Message: chargingstation.Message{
 			Action: ocpp21j.ActionMeterValues, RequestId: nil,
 			EvseId: nil, ConnectorId: nil,
-			CertificateType: "", TransactionId: "",
+			CertificateType: "", TransactionId: nil,
 		},
 	}
 }
@@ -332,7 +332,7 @@ func TestChargingStation_MaySend_statusOfOlderVersion(t *testing.T) {
 		types.RegistrationStatusEnumTypePending)
 	message := chargingstation.Message{
 		Action: ocpp21j.ActionStatusNotification, RequestId: nil,
-		EvseId: nil, ConnectorId: nil, CertificateType: "", TransactionId: "",
+		EvseId: nil, ConnectorId: nil, CertificateType: "", TransactionId: nil,
 	}
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: message, Once: false, Accepted: false,
@@ -366,7 +366,7 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		return chargingstation.Message{
 			Action: connector, RequestId: nil,
 			EvseId: evse, ConnectorId: connectorId,
-			CertificateType: "", TransactionId: "",
+			CertificateType: "", TransactionId: nil,
 		}
 	}
 
