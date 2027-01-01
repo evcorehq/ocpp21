@@ -162,9 +162,10 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // last part of the report. An instruction without a RequestId stands for every
 // report, so it stays.
 //
-// An instruction for every EVSE lets each of them send one message while the
-// status is Pending. In another status the Charging Station needs no
-// instruction to send, so the first message ends it.
+// An instruction for every EVSE lets each of them send one message, also when
+// the status becomes Pending after the first one. Outside Pending the Charging
+// Station needs no instruction to send, so a message that names no EVSE ends
+// it there.
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 	ended, changed := c.without(func(kept Instruction) bool {
 		return kept.allows(message) && c.ends(kept, message)
@@ -195,7 +196,7 @@ func (c ChargingStation) ends(kept Instruction, message Message) bool {
 		return kept.Once || kept.RequestId != nil
 	}
 
-	return kept.Once ||
+	return kept.Once || message.EvseId == nil &&
 		c.registration != types.RegistrationStatusEnumTypePending
 }
 

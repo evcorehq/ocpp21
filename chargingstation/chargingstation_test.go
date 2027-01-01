@@ -225,8 +225,33 @@ func TestChargingStation_Sent_everyEVSE(t *testing.T) {
 	}
 }
 
-// Outside Pending the Charging Station needs no instruction, so one is over
-// with its first message. It does not count in a later Pending (B02.FR.09).
+// An EVSE sends its message before the status is Pending. The others may still
+// send theirs while it is Pending, and the first one not again.
+func TestChargingStation_Sent_everyEVSEBeforePending(t *testing.T) {
+	t.Parallel()
+
+	const one, two = 1, 2
+
+	sent := everyEVSE().Message
+	sent.EvseId = new(int32(one))
+
+	station, _ := accepted(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}), everyEVSE(),
+	).Sent(sent)
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	if station.MaySend(sent) {
+		t.Errorf("EVSE 1 may send again: %+v", station.Triggered())
+	}
+
+	sent.EvseId = new(int32(two))
+	if !station.MaySend(sent) {
+		t.Errorf("EVSE 2 may not send: %+v", station.Triggered())
+	}
+}
+
+// Outside Pending the Charging Station needs no instruction, so a message that
+// names no EVSE ends one. It does not count in a later Pending (B02.FR.09).
 func TestChargingStation_Sent_beforePending(t *testing.T) {
 	t.Parallel()
 
@@ -432,6 +457,10 @@ func TestChargingStation_Triggered_isCopy(t *testing.T) {
 
 	*instruction.EvseId = other
 	copy(instruction.Done, []int32{other})
+
+	if station.Triggered() == nil {
+		t.Fatal("the instruction is lost")
+	}
 
 	for _, kept := range station.Triggered() {
 		*kept.EvseId = other
