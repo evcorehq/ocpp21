@@ -128,11 +128,15 @@ func pairings() map[ocpp21j.Action]pairing {
 //     (N06.FR.05)
 //
 // The Charging Station can have carried out the CALL all the same. CheckAnswer
-// returns nil for any other Action.
+// returns nil for any other Action. The Action of a signed CALL, such as
+// SetVariables-Signed, counts as the normal one. The request and the response
+// are the normal ones.
 func CheckAnswer(
 	action ocpp21j.Action,
 	request, response json.RawMessage,
 ) error {
+	action = unsigned(action)
+
 	if action == ocpp21j.ActionClearVariableMonitoring {
 		return checkCleared(request, response)
 	}

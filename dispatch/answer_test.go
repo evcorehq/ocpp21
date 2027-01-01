@@ -139,6 +139,26 @@ func TestCheckAnswer_cleared(t *testing.T) {
 	}
 }
 
+// The answer to a signed CALL is compared as the one to its normal message
+// (Part 4, section 7.2).
+func TestCheckAnswer_signed(t *testing.T) {
+	t.Parallel()
+
+	for action, rule := range map[ocpp21j.Action]string{
+		"GetVariables-Signed":            "B06.FR.01",
+		"ClearVariableMonitoring-Signed": "N06.FR.05",
+	} {
+		err := dispatch.CheckAnswer(
+			action,
+			json.RawMessage(`{"getVariableData":[{}],"id":[1]}`),
+			json.RawMessage(
+				`{"getVariableResult":[],"clearMonitoringResult":[]}`,
+			),
+		)
+		checkBroken(t, action.String(), err, rule)
+	}
+}
+
 // The elements of any other answer are not compared.
 func TestCheckAnswer_otherAction(t *testing.T) {
 	t.Parallel()
