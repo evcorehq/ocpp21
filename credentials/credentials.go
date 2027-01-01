@@ -86,7 +86,8 @@ type Store interface {
 	//
 	// For a SetNetworkProfileRequest that the station accepted, Accept ends the
 	// password of a slot that the zero hash takes away: the station has stored
-	// the profile without it (B09.FR.01). A new password of a slot stays open.
+	// the profile without it (B09.FR.01). A new password of a slot stays open,
+	// and the older ones of that slot end, as in AcceptBasicAuthPassword.
 	Accept(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
