@@ -4,13 +4,18 @@ import (
 	"bytes"
 	"encoding/asn1"
 	"encoding/pem"
+	"strings"
 
 	"github.com/evcorehq/ocpp21messages/certificatesigned"
 	"github.com/evcorehq/ocpp21messages/installcertificate"
 )
 
-// certificateBlock is the type of a PEM block with a certificate.
-const certificateBlock = "CERTIFICATE"
+const (
+	// certificateBlock is the type of a PEM block with a certificate.
+	certificateBlock = "CERTIFICATE"
+	// blockStart is the start of the first line of each PEM block.
+	blockStart = "-----BEGIN "
+)
 
 // signedRules are the rules for a certificate that the CSMS sends after a
 // SignCertificateRequest.
@@ -37,17 +42,23 @@ func installRules() []rule[installcertificate.Request] {
 // other block. It reads no field of a certificate, because Go does not know
 // each curve that the spec allows. The Charging Station verifies them.
 func isPEM(text string) bool {
-	block, rest := pem.Decode([]byte(text))
-	if block == nil {
+	// pem.Decode skips a block that it cannot read, so each start must give a
+	// block.
+	starts := strings.Count(text, blockStart)
+	if starts == none {
 		return false
 	}
 
-	for block != nil {
-		if block.Type != certificateBlock || !isSequence(block.Bytes) {
-			return false
-		}
+	rest := []byte(text)
+
+	for range starts {
+		var block *pem.Block
 
 		block, rest = pem.Decode(rest)
+		if block == nil || block.Type != certificateBlock ||
+			!isSequence(block.Bytes) {
+			return false
+		}
 	}
 
 	return len(bytes.TrimSpace(rest)) == none

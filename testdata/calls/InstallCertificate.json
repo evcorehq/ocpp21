@@ -48,5 +48,15 @@
     "name": "no base64",
     "rule": "A00.FR.507",
     "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN CERTIFICATE-----\n?\n-----END CERTIFICATE-----\n"}
+  },
+  {
+    "name": "no base64 between two certificates",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\n?\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}
+  },
+  {
+    "name": "a private key without base64 before a certificate",
+    "rule": "A00.FR.507",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN PRIVATE KEY-----\n?\n-----END PRIVATE KEY-----\n-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}
   }
 ]
