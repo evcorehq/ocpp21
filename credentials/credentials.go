@@ -80,15 +80,28 @@ type Store interface {
 	// Accept ends a change of the password of SecurityCtrlr that the station
 	// accepted. The old password is no longer right (A01.FR.03), and neither
 	// is the one of the network profile that the station uses now: the
-	// station clears it (B09.FR.27).
+	// station clears it (B09.FR.27). A password that the same CALL sets for a
+	// slot stays open: it has a result of its own, and the station can have
+	// refused it (A01.FR.04).
 	//
 	// For a SetNetworkProfileRequest that the station accepted, Accept ends the
 	// password of a slot that the zero hash takes away: the station has stored
-	// the profile without it (B09.FR.01). A new password of a slot stays open.
+	// the profile without it (B09.FR.01). A new password of a slot stays open,
+	// and the older ones of that slot end, as in AcceptBasicAuthPassword.
 	Accept(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
 		messageId string,
+	) error
+	// AcceptBasicAuthPassword is Accept for the password of one slot. One
+	// SetVariablesRequest can set several Variables, and the station answers
+	// each of them. An older change of the same slot ends, because the station
+	// has stored this password in its place. This one stays open until the
+	// station connects with it (B09.FR.18).
+	AcceptBasicAuthPassword(
+		ctx context.Context,
+		identity ocpp21j.ChargingStationIdentity,
+		messageId, slot string,
 	) error
 	// Discard ends every change of a CALL that the station refused. The old
 	// password (A01.FR.04) and the old profile stay.
@@ -297,12 +310,14 @@ func newProfileText(slot, text string) (change, error) {
 //   - A CALLERROR, or SetNetworkProfile with Rejected or Failed: Store.Discard.
 //   - SetVariables with Accepted for the password of SecurityCtrlr, and
 //     SetNetworkProfile with Accepted: Store.Accept.
+//   - SetVariables with Accepted for the password of a network profile:
+//     Store.AcceptBasicAuthPassword.
 //   - SetVariables with a status that refuses the value:
 //     Store.DiscardBasicAuthPassword or Store.DiscardSecurityProfile.
-//   - SetVariables with RebootRequired or for a network profile, and a response
-//     that breaks the spec: the change stays open.
-//     The station uses a network profile only once it connects with it, so the
-//     old credentials stay right until then.
+//   - SetVariables with RebootRequired, or with Accepted for the security
+//     profile of a network profile, and a response that breaks the spec: the
+//     change stays open. The station uses a network profile only once it
+//     connects with it, so the old credentials stay right until then.
 func Answered(store Store) func(
 	ctx context.Context,
 	identity ocpp21j.ChargingStationIdentity,
@@ -396,6 +411,8 @@ func endOfStatus(
 		return nil
 	case accepted && set.slot == noSlot:
 		return store.Accept
+	case accepted && set.name == basicAuthPassword:
+		return ofSlot(store.AcceptBasicAuthPassword, set.slot)
 	case accepted:
 		return nil
 	case set.name == basicAuthPassword:
@@ -405,9 +422,9 @@ func endOfStatus(
 	}
 }
 
-// ofSlot returns discard for one slot.
+// ofSlot returns end for one slot.
 func ofSlot(
-	discard func(
+	end func(
 		ctx context.Context,
 		identity ocpp21j.ChargingStationIdentity,
 		messageId, slot string,
@@ -419,7 +436,7 @@ func ofSlot(
 		identity ocpp21j.ChargingStationIdentity,
 		messageId string,
 	) error {
-		return discard(ctx, identity, messageId, slot)
+		return end(ctx, identity, messageId, slot)
 	}
 }
 

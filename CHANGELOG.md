@@ -14,6 +14,12 @@ with the section names of Conventional Changelog. The project follows
   it. `Done` is a slice, so Go code can no longer compare two values of
   `Instruction` with `==`.
   ([#45](https://github.com/evcorehq/ocpp21/pull/45))
+- `credentials.Store` has the new method `AcceptBasicAuthPassword`, for a
+  password of a network profile that the station accepted. Before, such a
+  password did not end the older ones. After four of them, the CSMS could change
+  neither the password nor the network profile until the station connected with
+  it.
+  ([#54](https://github.com/evcorehq/ocpp21/pull/54))
 - `chargingstation.Message` has the new field `CertificateType`, and
   `chargingstation.Instruction` has `Connectors`. A store
   must keep them. An instruction that an older version stored still loads.
