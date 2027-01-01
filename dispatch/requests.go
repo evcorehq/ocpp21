@@ -8,7 +8,6 @@ import (
 	"github.com/evcorehq/ocpp21messages/changeavailability"
 	"github.com/evcorehq/ocpp21messages/changetransactiontariff"
 	"github.com/evcorehq/ocpp21messages/clearcache"
-	"github.com/evcorehq/ocpp21messages/cleardercontrol"
 	"github.com/evcorehq/ocpp21messages/cleardisplaymessage"
 	"github.com/evcorehq/ocpp21messages/cleartariffs"
 	"github.com/evcorehq/ocpp21messages/clearvariablemonitoring"
@@ -17,7 +16,6 @@ import (
 	"github.com/evcorehq/ocpp21messages/deletecertificate"
 	"github.com/evcorehq/ocpp21messages/getbasereport"
 	"github.com/evcorehq/ocpp21messages/getcompositeschedule"
-	"github.com/evcorehq/ocpp21messages/getdercontrol"
 	"github.com/evcorehq/ocpp21messages/getdisplaymessages"
 	"github.com/evcorehq/ocpp21messages/getinstalledcertificateids"
 	"github.com/evcorehq/ocpp21messages/getlocallistversion"
@@ -56,7 +54,6 @@ func plainChecks() map[ocpp21j.Action]callCheck {
 		ocpp21j.ActionChangeAvailability:          obeys[changeavailability.Request](),
 		ocpp21j.ActionChangeTransactionTariff:     obeys[changetransactiontariff.Request](),
 		ocpp21j.ActionClearCache:                  obeys[clearcache.Request](),
-		ocpp21j.ActionClearDERControl:             obeys[cleardercontrol.Request](),
 		ocpp21j.ActionClearDisplayMessage:         obeys[cleardisplaymessage.Request](),
 		ocpp21j.ActionClearTariffs:                obeys[cleartariffs.Request](),
 		ocpp21j.ActionClearVariableMonitoring:     obeys[clearvariablemonitoring.Request](),
@@ -65,7 +62,6 @@ func plainChecks() map[ocpp21j.Action]callCheck {
 		ocpp21j.ActionDeleteCertificate:           obeys[deletecertificate.Request](),
 		ocpp21j.ActionGetBaseReport:               obeys[getbasereport.Request](),
 		ocpp21j.ActionGetCompositeSchedule:        obeys[getcompositeschedule.Request](),
-		ocpp21j.ActionGetDERControl:               obeys[getdercontrol.Request](),
 		ocpp21j.ActionGetDisplayMessages:          obeys[getdisplaymessages.Request](),
 		ocpp21j.ActionGetInstalledCertificateIds:  obeys[getinstalledcertificateids.Request](),
 		ocpp21j.ActionGetLocalListVersion:         obeys[getlocallistversion.Request](),

@@ -86,8 +86,10 @@ func callChecks() map[ocpp21j.Action]callCheck {
 	checks := map[ocpp21j.Action]callCheck{
 		ocpp21j.ActionAdjustPeriodicEventStream: obeys(streamRateRules()...),
 		ocpp21j.ActionClearChargingProfile:      obeys(clearingRules()...),
+		ocpp21j.ActionClearDERControl:           obeys(clearControlRules()...),
 		ocpp21j.ActionCustomerInformation:       obeys(customerRules()...),
 		ocpp21j.ActionGetChargingProfiles:       obeys(profileQueryRules()...),
+		ocpp21j.ActionGetDERControl:             obeys(getControlRules()...),
 		ocpp21j.ActionGetLog:                    obeys(uploadRules()...),
 		ocpp21j.ActionRequestStartTransaction:   checked(checkStart),
 		ocpp21j.ActionSendLocalList:             obeys(localListRules()...),

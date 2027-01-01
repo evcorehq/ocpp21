@@ -1,0 +1,17 @@
+[
+  {
+    "name": "every control",
+    "rule": "",
+    "payload": {"isDefault": true}
+  },
+  {
+    "name": "one control",
+    "rule": "",
+    "payload": {"isDefault": true, "controlType": "LimitMaxDischarge"}
+  },
+  {
+    "name": "the curve of LimitMaxDischarge",
+    "rule": "errata 2026-09, item 2.30",
+    "payload": {"isDefault": true, "controlType": "PowerMonitoringMustTrip"}
+  }
+]

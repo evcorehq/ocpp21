@@ -205,6 +205,21 @@
     "payload": {"controlId": "C1", "isDefault": true, "controlType": "LimitMaxDischarge", "limitMaxDischarge": {"priority": 1, "pctMaxDischargePower": 50, "powerMonitoringMustTrip": {"priority": 1, "yUnit": "PctMaxW", "curveData": [{"x": 1, "y": 1}]}}}
   },
   {
+    "name": "default LimitMaxDischarge with a start in its curve",
+    "rule": "R04.FR.12",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LimitMaxDischarge", "limitMaxDischarge": {"priority": 1, "pctMaxDischargePower": 50, "powerMonitoringMustTrip": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}], "startTime": "2026-12-26T00:00:00Z"}}}
+  },
+  {
+    "name": "default LimitMaxDischarge with a duration in its curve",
+    "rule": "R04.FR.12",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "LimitMaxDischarge", "limitMaxDischarge": {"priority": 1, "pctMaxDischargePower": 50, "powerMonitoringMustTrip": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}], "duration": 5}}}
+  },
+  {
+    "name": "scheduled LimitMaxDischarge with times in its curve",
+    "rule": "",
+    "payload": {"controlId": "C1", "isDefault": false, "controlType": "LimitMaxDischarge", "limitMaxDischarge": {"priority": 1, "pctMaxDischargePower": 50, "startTime": "2026-12-26T00:00:00Z", "duration": 60, "powerMonitoringMustTrip": {"priority": 1, "yUnit": "Not_Applicable", "curveData": [{"x": 1, "y": 1}], "startTime": "2026-12-26T00:00:00Z", "duration": 5}}}
+  },
+  {
     "name": "default EnterService",
     "rule": "",
     "payload": {"controlId": "C1", "isDefault": true, "controlType": "EnterService", "enterService": {"priority": 1, "highVoltage": 253, "lowVoltage": 207, "highFreq": 50.2, "lowFreq": 49.8}}

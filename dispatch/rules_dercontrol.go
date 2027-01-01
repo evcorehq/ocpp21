@@ -3,9 +3,42 @@ package dispatch
 import (
 	"slices"
 
+	"github.com/evcorehq/ocpp21messages/cleardercontrol"
+	"github.com/evcorehq/ocpp21messages/getdercontrol"
 	"github.com/evcorehq/ocpp21messages/setdercontrol"
 	types "github.com/evcorehq/ocpp21types"
 )
+
+// notStandAlone is the fault of a CALL for the control PowerMonitoringMustTrip.
+const notStandAlone = "controlType: must not be PowerMonitoringMustTrip, " +
+	"which exists only as part of LimitMaxDischarge (errata 2026-09, item 2.30)"
+
+// getControlRules are the rules for the CALL that reads DER controls.
+func getControlRules() []rule[getdercontrol.Request] {
+	return []rule[getdercontrol.Request]{{
+		func(request getdercontrol.Request) bool {
+			return isNotStandAlone(request.ControlType())
+		},
+		notStandAlone,
+	}}
+}
+
+// clearControlRules are the rules for the CALL that clears DER controls.
+func clearControlRules() []rule[cleardercontrol.Request] {
+	return []rule[cleardercontrol.Request]{{
+		func(request cleardercontrol.Request) bool {
+			return isNotStandAlone(request.ControlType())
+		},
+		notStandAlone,
+	}}
+}
+
+// isNotStandAlone reports whether the value is not a control of its own: "It
+// cannot be defined stand-alone" (errata 2026-09, item 2.30).
+func isNotStandAlone(controlType *types.DERControlEnumType) bool {
+	return controlType != nil &&
+		*controlType == types.DERControlEnumTypePowerMonitoringMustTrip
+}
 
 // controlRules are the rules for a DER control (use case R04).
 func controlRules() []rule[setdercontrol.Request] {
@@ -26,11 +59,9 @@ func controlRules() []rule[setdercontrol.Request] {
 		},
 		{
 			func(request setdercontrol.Request) bool {
-				return request.ControlType() ==
-					types.DERControlEnumTypePowerMonitoringMustTrip
+				return isNotStandAlone(new(request.ControlType()))
 			},
-			"controlType: must not be PowerMonitoringMustTrip, which exists " +
-				"only as part of LimitMaxDischarge (errata 2026-09, item 2.30)",
+			notStandAlone,
 		},
 		{
 			func(request setdercontrol.Request) bool {
@@ -58,7 +89,8 @@ func timingRules() []rule[setdercontrol.Request] {
 	return []rule[setdercontrol.Request]{
 		{
 			func(request setdercontrol.Request) bool {
-				return request.IsDefault() && isScheduled(request)
+				return request.IsDefault() &&
+					(isScheduled(request) || hasScheduledTrip(request))
 			},
 			"isDefault: a default control must not have startTime or " +
 				"duration (R04.FR.12)",
@@ -140,6 +172,19 @@ func isScheduled(request setdercontrol.Request) bool {
 	return slices.ContainsFunc(controlTimes(request), func(given times) bool {
 		return given.start || given.duration
 	})
+}
+
+// hasScheduledTrip reports whether the curve inside LimitMaxDischarge has a
+// startTime or a duration. It is part of the control, so R04.FR.12 covers it.
+func hasScheduledTrip(request setdercontrol.Request) bool {
+	limit := request.LimitMaxDischarge()
+	if limit == nil {
+		return false
+	}
+
+	given := timesOf(limit.PowerMonitoringMustTrip())
+
+	return given.start || given.duration
 }
 
 // isDefaultOnly reports whether the control can only be a default one: "CSMS
