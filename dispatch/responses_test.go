@@ -101,6 +101,19 @@ func TestCheckResponse_unknownField(t *testing.T) {
 	}
 }
 
+// The response to a signed CALL is checked as the one to its normal message
+// (Part 4, section 7.2).
+func TestCheckResponse_signed(t *testing.T) {
+	t.Parallel()
+
+	err := dispatch.CheckResponse("Reset-Signed", json.RawMessage(`{}`))
+
+	_, ok := errors.AsType[*ocpp21j.PayloadError](err)
+	if !ok {
+		t.Errorf("CheckResponse: %v, want a PayloadError", err)
+	}
+}
+
 // The CSMS does not send Heartbeat, so its response is not checked.
 func TestCheckResponse_otherAction(t *testing.T) {
 	t.Parallel()

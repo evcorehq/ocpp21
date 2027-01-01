@@ -132,7 +132,7 @@ Output:
 
 | Field | Type | What it holds |
 | --- | --- | --- |
-| `Store` | `store.Store` | Store keeps what the Charging Stations report, and the events. |
+| `Store` | `store.Store` | Store keeps what the Charging Stations report, and the events. It is required. |
 | `Decider` | `decider.Decider` | Decider gives the business answers of the CSMS. When it is nil, every business answer is the fallback of the spec. |
 | `Now` | `func() time.Time` | Now returns the current time of the CSMS. When it is nil, the Dispatcher uses time.Now. |
 | `ReceivedAt` | `time.Time` | ReceivedAt is when the message arrived, for a Dispatcher that handles one message. Its events carry that time. The answers carry the current time, also when the message had to wait. When ReceivedAt is zero, the events carry the current time too. |

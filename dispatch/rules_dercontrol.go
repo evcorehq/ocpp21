@@ -11,8 +11,9 @@ import (
 func controlRules() []rule[setdercontrol.Request] {
 	return append(timingRules(), []rule[setdercontrol.Request]{
 		{
-			hasOtherControl,
-			"must have only the control field of its controlType (R04.FR.16)",
+			hasWrongControl,
+			"must have the control field of its controlType, and no other " +
+				"(R04.FR.16)",
 		},
 		{
 			func(request setdercontrol.Request) bool {
@@ -179,10 +180,10 @@ func hasTime[T timed](control *T) bool {
 		((*control).StartTime() != nil || (*control).Duration() != nil)
 }
 
-// hasOtherControl reports whether the request has a control field that does not
-// belong to its controlType. The controls without a field of their own have a
-// curve.
-func hasOtherControl(request setdercontrol.Request) bool {
+// hasWrongControl reports whether the request lacks the control field of its
+// controlType, or has the one of another type. The controls without a field of
+// their own have a curve.
+func hasWrongControl(request setdercontrol.Request) bool {
 	const curve = "curve"
 
 	present := map[types.DERControlEnumType]bool{
@@ -200,6 +201,10 @@ func hasOtherControl(request setdercontrol.Request) bool {
 	own := request.ControlType()
 	if _, found := present[own]; !found {
 		own = curve
+	}
+
+	if !present[own] {
+		return true
 	}
 
 	delete(present, own)
