@@ -19,6 +19,8 @@ const (
 		`"triggerReason":"Trigger","seqNo":1,` +
 		`"transactionInfo":{"transactionId":"t1"}%s}`
 	firstEVSE, secondEVSE = 1, 2
+	// eventTrigger asks for the TransactionEventRequest of each transaction.
+	eventTrigger = `"TransactionEvent"`
 )
 
 // bootedStation returns a fixture whose station booted with the status.
@@ -84,10 +86,36 @@ func TestDispatcher_trigger_eventWithoutEVSE(t *testing.T) {
 	const event = ocpp21j.ActionTransactionEvent
 
 	fix := bootedStation(t, bootAccepted)
-	fix.trigger(t, `"TransactionEvent"`)
+	fix.trigger(t, eventTrigger)
 	fix.expect(t, event, fmt.Sprintf(eventOf, `,"evse":{"id":1}`), empty)
 	fix = fix.boots(t, bootPending)
 	fix.expect(t, event, fmt.Sprintf(eventOf, ""), securityError)
+}
+
+// A TransactionEventRequest without evse still says which transaction it is
+// about. So a pending station sends one for each transaction, and no more
+// (B02.FR.09 and F06.FR.11).
+func TestDispatcher_trigger_oneEventForEachTransaction(t *testing.T) {
+	t.Parallel()
+
+	const event = ocpp21j.ActionTransactionEvent
+
+	first := fmt.Sprintf(eventOf, "")
+	withEVSE := fmt.Sprintf(eventOf, `,"evse":{"id":1}`)
+	second := strings.Replace(first, `"t1"`, `"t2"`, oneTime)
+
+	fix := bootedStation(t, bootPending)
+	fix.trigger(t, eventTrigger)
+	fix.expect(t, event, first, empty)
+	fix.expect(t, event, first, securityError)
+	fix.expect(t, event, withEVSE, securityError)
+	fix.expect(t, event, second, empty)
+	fix.expect(t, event, second, securityError)
+
+	fix = bootedStation(t, bootPending)
+	fix.trigger(t, eventTrigger)
+	fix.expect(t, event, withEVSE, empty)
+	fix.expect(t, event, first, securityError)
 }
 
 // The CSMS asked for the message before the reboot, and the station sends it

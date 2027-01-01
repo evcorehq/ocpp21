@@ -90,7 +90,7 @@ func told(
 	return chargingstation.Instruction{
 		MessageId: messageId, Message: about(action, reportId),
 		Once: once, Accepted: false,
-		Done: nil, Connectors: nil,
+		Done: nil, Transactions: nil, Connectors: nil,
 	}
 }
 
@@ -98,7 +98,7 @@ func told(
 func about(action ocpp21j.Action, requestId int32) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: &requestId, EvseId: nil, ConnectorId: nil,
-		CertificateType: "",
+		CertificateType: "", TransactionId: "",
 	}
 }
 
@@ -262,7 +262,7 @@ func TestChargingStation_Sent_beforePending(t *testing.T) {
 	} {
 		sent := chargingstation.Message{
 			Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
-			CertificateType: "",
+			CertificateType: "", TransactionId: "",
 		}
 		asked := everyEVSE()
 		asked.Message = sent
@@ -312,11 +312,11 @@ func TestChargingStation_Sent_everyEVSEWhenAccepted(t *testing.T) {
 func everyEVSE() chargingstation.Instruction {
 	return chargingstation.Instruction{
 		MessageId: callId, Once: false, Accepted: false,
-		Done: nil, Connectors: nil,
+		Done: nil, Transactions: nil, Connectors: nil,
 		Message: chargingstation.Message{
 			Action: ocpp21j.ActionMeterValues, RequestId: nil,
 			EvseId: nil, ConnectorId: nil,
-			CertificateType: "",
+			CertificateType: "", TransactionId: "",
 		},
 	}
 }
@@ -332,11 +332,11 @@ func TestChargingStation_MaySend_statusOfOlderVersion(t *testing.T) {
 		types.RegistrationStatusEnumTypePending)
 	message := chargingstation.Message{
 		Action: ocpp21j.ActionStatusNotification, RequestId: nil,
-		EvseId: nil, ConnectorId: nil, CertificateType: "",
+		EvseId: nil, ConnectorId: nil, CertificateType: "", TransactionId: "",
 	}
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: message, Once: false, Accepted: false,
-		Done: []int32{one}, Connectors: nil,
+		Done: []int32{one}, Transactions: nil, Connectors: nil,
 	})
 
 	message.ConnectorId = new(one)
@@ -366,7 +366,7 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		return chargingstation.Message{
 			Action: connector, RequestId: nil,
 			EvseId: evse, ConnectorId: connectorId,
-			CertificateType: "",
+			CertificateType: "", TransactionId: "",
 		}
 	}
 
@@ -375,12 +375,12 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(new(one), new(two)),
 		Once: true, Accepted: false,
-		Done: nil, Connectors: nil,
+		Done: nil, Transactions: nil, Connectors: nil,
 	})
 	every := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(nil, nil),
 		Once: false, Accepted: false,
-		Done: nil, Connectors: nil,
+		Done: nil, Transactions: nil, Connectors: nil,
 	})
 
 	for name, test := range map[string]struct {
