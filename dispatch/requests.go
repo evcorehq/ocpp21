@@ -36,7 +36,6 @@ import (
 	"github.com/evcorehq/ocpp21messages/setmonitoringlevel"
 	"github.com/evcorehq/ocpp21messages/setnetworkprofile"
 	"github.com/evcorehq/ocpp21messages/unlockconnector"
-	"github.com/evcorehq/ocpp21messages/unpublishfirmware"
 	"github.com/evcorehq/ocpp21messages/useprioritycharging"
 )
 
@@ -78,7 +77,6 @@ func plainChecks() map[ocpp21j.Action]callCheck {
 		ocpp21j.ActionSetMonitoringLevel:          obeys[setmonitoringlevel.Request](),
 		ocpp21j.ActionSetNetworkProfile:           obeys[setnetworkprofile.Request](),
 		ocpp21j.ActionUnlockConnector:             obeys[unlockconnector.Request](),
-		ocpp21j.ActionUnpublishFirmware:           obeys[unpublishfirmware.Request](),
 		ocpp21j.ActionUsePriorityCharging:         obeys[useprioritycharging.Request](),
 	}
 }

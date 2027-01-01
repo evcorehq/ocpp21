@@ -45,7 +45,8 @@
 //   - GetChargingProfiles: K09.FR.03.
 //   - GetLog: N01.FR.27 and N01.FR.28, for an upload over HTTP, and a
 //     remoteLocation that is a URL.
-//   - PublishFirmware: a location that is a URI.
+//   - PublishFirmware: a location that is a URI, and an MD5 checksum of
+//     32 hexadecimal digits.
 //   - RequestStartTransaction: F01.FR.11 and F02.FR.19, and the rules of
 //     SetChargingProfile for its charging profile.
 //   - SendLocalList: D01.FR.18.
@@ -59,11 +60,13 @@
 //     pctMaxDischargePower as required (errata 2026-09, item 2.28), and
 //     controlType must not be PowerMonitoringMustTrip (item 2.30). A scheduled
 //     control must have startTime and duration (Datatypes, section 2.37, and
-//     errata 2026-09, item 6.2.64).
+//     errata 2026-09, item 6.2.64). Only a VoltVar curve has
+//     reactivePowerParams (Datatypes, section 2.82).
 //   - SetVariableMonitoring: N11.FR.09.
 //   - SetVariables: B05.FR.13.
 //   - TriggerMessage: F06.FR.13 and F06.FR.20.
 //   - UpdateDynamicSchedule: V2X.07.
+//   - UnpublishFirmware: an MD5 checksum of 32 hexadecimal digits.
 //   - UpdateFirmware: L01.FR.09 and L01.FR.11, when only one of signature and
 //     signingCertificate is set, and A00.FR.507. Its location is a URI.
 //
