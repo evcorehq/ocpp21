@@ -272,10 +272,12 @@ func (i Instruction) allows(message Message) bool {
 		return false
 	}
 
-	if connector, ok := connectorOf(message); ok {
-		return !slices.Contains(i.Connectors, connector)
+	connector, ok := connectorOf(message)
+	if ok && slices.Contains(i.Connectors, connector) {
+		return false
 	}
 
+	// An older version stored the EVSE of a StatusNotificationRequest here.
 	return message.EvseId == nil || !slices.Contains(i.Done, *message.EvseId)
 }
 

@@ -28,6 +28,8 @@ const (
 		`"variable":{"name":"HeartbeatInterval"}`
 	noInstance = `"component":{"name":"OCPPCommCtrlr","instance":""},` +
 		`"variable":{"name":"HeartbeatInterval"}`
+	instance = `"component":{"name":"OCPPCommCtrlr","instance":"2"},` +
+		`"variable":{"name":"HeartbeatInterval"}`
 	target  = `"attributeType":"Target",`
 	actual  = `"attributeType":"Actual",`
 	nothing = ""
@@ -77,7 +79,10 @@ func variableTests(count, variable, attribute string) map[string]answerTest {
 			[]string{interval}, []string{onEvse}, variable,
 		},
 		"empty instance": {
-			[]string{interval}, []string{noInstance}, variable,
+			[]string{interval}, []string{noInstance}, nothing,
+		},
+		"other instance": {
+			[]string{noInstance}, []string{instance}, variable,
 		},
 		"connector 0": {
 			[]string{onEvse}, []string{onConnector}, variable,

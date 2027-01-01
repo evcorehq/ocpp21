@@ -179,40 +179,21 @@ func (c ChargingStation) Statuses() []StatusReport {
 
 // RecordMeterValues returns the Charging Station after a MeterValuesRequest,
 // which carries meter values outside a transaction (use case J01). It keeps
-// the newest request of each EVSE; EVSE 0 is the main power meter. A request
-// that is older than the kept one does not replace it.
+// the last request of each EVSE; EVSE 0 is the main power meter. The last one
+// that arrives counts, whatever its timestamp, as for
+// [ChargingStation.ReportStatus].
 func (c ChargingStation) RecordMeterValues(
 	request metervalues.Request,
 ) ChargingStation {
-	evseId := request.EvseId().Value()
-
-	kept, found := c.meterValues[evseId]
-	if found && newest(request).Before(newest(kept)) {
-		return c
-	}
-
-	c.meterValues = withEntry(c.meterValues, evseId, request)
+	c.meterValues = withEntry(c.meterValues, request.EvseId().Value(), request)
 
 	return c
 }
 
-// MeterValues returns the newest MeterValuesRequest of each EVSE, ordered by
+// MeterValues returns the last MeterValuesRequest of each EVSE, ordered by
 // EVSE.
 func (c ChargingStation) MeterValues() []metervalues.Request {
 	return inOrder(c.meterValues, cmp.Compare[int32])
-}
-
-// newest returns the time of the newest meter value of the request.
-func newest(request metervalues.Request) time.Time {
-	var last time.Time
-
-	for _, value := range request.MeterValue() {
-		if at := value.Timestamp().Value(); at.After(last) {
-			last = at
-		}
-	}
-
-	return last
 }
 
 // withEntry returns a copy of entries with key set to value, so a

@@ -321,6 +321,37 @@ func everyEVSE() chargingstation.Instruction {
 	}
 }
 
+// An older version kept the EVSE of each StatusNotificationRequest, and not its
+// connector. That EVSE is done.
+func TestChargingStation_MaySend_statusOfOlderVersion(t *testing.T) {
+	t.Parallel()
+
+	const one, two = int32(1), int32(2)
+
+	pending := boot(t, chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending)
+	message := chargingstation.Message{
+		Action: ocpp21j.ActionStatusNotification, RequestId: nil,
+		EvseId: nil, ConnectorId: nil, CertificateType: "",
+	}
+	station := accepted(t, pending, chargingstation.Instruction{
+		MessageId: callId, Message: message, Once: false, Accepted: false,
+		Done: []int32{one}, Connectors: nil,
+	})
+
+	message.ConnectorId = new(one)
+
+	message.EvseId = new(one)
+	if station.MaySend(message) {
+		t.Error("the station may send for EVSE 1 again")
+	}
+
+	message.EvseId = new(two)
+	if !station.MaySend(message) {
+		t.Error("the station may not send for EVSE 2")
+	}
+}
+
 // An instruction for one connector does not cover another one. A message that
 // names no connector can be about the one that the CSMS asked for.
 func TestChargingStation_MaySend_connector(t *testing.T) {
@@ -616,6 +647,8 @@ func meter(t *testing.T, at, evse string) metervalues.Request {
 		`,"meterValue":[{"timestamp":"`+at+`","sampledValue":[{"value":1}]}]}`)
 }
 
+// A station that sets a fast clock back (B01.FR.06, G02.FR.06) sends new meter
+// values with older timestamps. The last ones count.
 func TestChargingStation_RecordMeterValues(t *testing.T) {
 	t.Parallel()
 
@@ -635,7 +668,7 @@ func TestChargingStation_RecordMeterValues(t *testing.T) {
 		}
 	}
 
-	want := []string{grid + gap + early, first + gap + late}
+	want := []string{grid + gap + early, first + gap + early}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}

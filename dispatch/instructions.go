@@ -341,7 +341,8 @@ func everyMessage(action ocpp21j.Action) chargingstation.Message {
 }
 
 // about returns the messages with the Action for evse, or for every one when it
-// is nil, and whether that is one message.
+// is nil, and whether that is one message. A StatusNotificationRequest is about
+// a connector, so an EVSE with several connectors sends several.
 func about(
 	action ocpp21j.Action,
 	evse *types.EVSEType,
@@ -357,5 +358,6 @@ func about(
 		message.ConnectorId = new(connectorId.Value())
 	}
 
-	return message, true
+	return message, message.ConnectorId != nil ||
+		action != ocpp21j.ActionStatusNotification
 }
