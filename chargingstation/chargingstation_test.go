@@ -439,7 +439,7 @@ func TestChargingStation_Triggered_isCopy(t *testing.T) {
 	}
 
 	for _, kept := range station.Triggered() {
-		if *kept.EvseId != asked || slices.Contains(kept.Done, other) {
+		if *kept.EvseId != asked || !slices.Equal(kept.Done, []int32{asked}) {
 			t.Errorf("got EVSE %d, done %d; want %d for both",
 				*kept.EvseId, kept.Done, asked)
 		}

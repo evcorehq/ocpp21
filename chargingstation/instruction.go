@@ -68,7 +68,8 @@ type Instruction struct {
 	// message.
 	Accepted bool `json:"accepted"`
 	// Done holds the EVSEs whose message came, when the CALL asks for one
-	// message of every EVSE.
+	// message of every EVSE. A message that names no EVSE, as a
+	// TransactionEventRequest may (E01.FR.16), is not in it.
 	Done []int32 `json:"done,omitempty"`
 }
 
