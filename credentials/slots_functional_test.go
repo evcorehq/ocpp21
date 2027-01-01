@@ -111,8 +111,8 @@ func TestSending_refusesSlot(t *testing.T) {
 
 // B09.FR.18: the station uses the values of a slot when it connects with it. So
 // an accepted value stays open until then. An accepted password ends the older
-// ones of its slot, which the station no longer has. A refused value ends, and the other
-// one of the same CALL does not.
+// ones of its slot, which the station no longer has. A refused value ends, and
+// the other one of the same CALL does not.
 func TestAnswered_slot(t *testing.T) {
 	t.Parallel()
 
