@@ -14,7 +14,7 @@ import (
 // checks the request and the response of each one that it sends (Part 2,
 // Generic Requirements, FR.06). DataTransfer goes both ways, and
 // NotifyPeriodicEventStream is a SEND.
-func TestDispatcher_everyMessage(t *testing.T) {
+func TestHandlers_everyMessage(t *testing.T) {
 	t.Parallel()
 
 	const messages = 91

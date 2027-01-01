@@ -268,10 +268,10 @@ func isOutOfOrder(schedule types.ChargingScheduleType) bool {
 // isWholeStation reports whether the profile is for the whole Charging Station:
 // EVSE 0.
 func isWholeStation(request setchargingprofile.Request) bool {
-	return request.EvseId().Value() == none
+	return request.EvseId().Value() == wholeStation
 }
 
 // isAtStart reports whether the period starts with its schedule.
 func isAtStart(period types.ChargingSchedulePeriodType) bool {
-	return period.StartPeriod().Value() == none
+	return period.StartPeriod().Value() == scheduleStart
 }

@@ -42,13 +42,17 @@ func (d *Dispatcher) Answered(
 		return err
 	}
 
+	end := station.Refuse
 	if isAccepted(answer) {
-		return d.saveChanged(ctx)(
-			station.Accept(answer.MessageId().String()),
-		)
+		end = station.Accept
 	}
 
-	return d.saveChanged(ctx)(station.Refuse(answer.MessageId().String()))
+	answered, changed := end(answer.MessageId().String())
+	if !changed {
+		return nil
+	}
+
+	return d.save(ctx, answered)
 }
 
 // Discard ends the instruction of a CALL that never went out. No answer can
@@ -68,25 +72,25 @@ func (d *Dispatcher) Discard(
 		return err
 	}
 
-	return d.saveChanged(ctx)(station.Refuse(messageId))
-}
-
-// saveChanged returns the function that saves a Charging Station that changed.
-func (d *Dispatcher) saveChanged(
-	ctx context.Context,
-) func(chargingstation.ChargingStation, bool) error {
-	return func(station chargingstation.ChargingStation, changed bool) error {
-		if !changed {
-			return nil
-		}
-
-		err := d.store.SaveChargingStation(ctx, station)
-		if err != nil {
-			return fmt.Errorf("dispatch: save: %w", err)
-		}
-
+	refused, changed := station.Refuse(messageId)
+	if !changed {
 		return nil
 	}
+
+	return d.save(ctx, refused)
+}
+
+// save saves the Charging Station without an event.
+func (d *Dispatcher) save(
+	ctx context.Context,
+	station chargingstation.ChargingStation,
+) error {
+	err := d.store.SaveChargingStation(ctx, station)
+	if err != nil {
+		return fmt.Errorf("dispatch: save: %w", err)
+	}
+
+	return nil
 }
 
 // run calls the handler of a CALL. A CALL that completes an instruction ends it
@@ -106,7 +110,7 @@ func (d *Dispatcher) run(
 	ask := func(station chargingstation.ChargingStation) (
 		json.RawMessage, error,
 	) {
-		payload, err := handle(ctx, d, station, call.Payload())
+		payload, err := handle(ctx, d, station, call)
 		if err != nil {
 			err = fmt.Errorf(wrapAction, call.Action(), err)
 		}
@@ -119,7 +123,7 @@ func (d *Dispatcher) run(
 		return ask(station)
 	}
 
-	err := d.saveChanged(ctx)(ended, true)
+	err := d.save(ctx, ended)
 	if err != nil {
 		return nil, err
 	}
@@ -152,7 +156,7 @@ func (d *Dispatcher) reopen(
 	)
 	defer cancel()
 
-	return d.saveChanged(ctx)(station, true)
+	return d.save(ctx, station)
 }
 
 // completed returns the station without the instruction that its message

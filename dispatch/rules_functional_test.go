@@ -70,7 +70,7 @@ func readCalls(t *testing.T, file string) []sampleCall {
 	return samples
 }
 
-// checkRule checks that the Dispatcher refuses the CALL for its rule only.
+// checkRule checks that the Dispatcher refuses the CALL for its rule.
 func checkRule(t *testing.T, action ocpp21j.Action, sample sampleCall) {
 	t.Helper()
 

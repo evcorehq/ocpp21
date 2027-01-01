@@ -56,9 +56,8 @@ func isEmpty(criteria types.ClearChargingProfileType) bool {
 // isStationOnly reports whether the CSMS must not clear the profiles with the
 // purpose.
 func isStationOnly(purpose *types.ChargingProfilePurposeEnumType) bool {
-	return purpose != nil && (*purpose == types.
-		ChargingProfilePurposeEnumTypeChargingStationExternalConstraints ||
-		*purpose == types.ChargingProfilePurposeEnumTypeLocalGeneration)
+	return purpose != nil &&
+		(*purpose == purposeConstraints || *purpose == purposeGeneration)
 }
 
 // profileQueryRules are the rules for which charging profiles the CSMS gets.

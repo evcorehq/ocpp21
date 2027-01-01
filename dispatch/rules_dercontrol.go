@@ -137,12 +137,9 @@ type timed interface {
 // isScheduled reports whether a control of the request has a startTime or a
 // duration. EnterService and Gradients have neither.
 func isScheduled(request setdercontrol.Request) bool {
-	return hasTime(request.Curve()) ||
-		hasTime(request.FixedPFAbsorb()) ||
-		hasTime(request.FixedPFInject()) ||
-		hasTime(request.FixedVar()) ||
-		hasTime(request.FreqDroop()) ||
-		hasTime(request.LimitMaxDischarge())
+	return slices.ContainsFunc(controlTimes(request), func(given times) bool {
+		return given.start || given.duration
+	})
 }
 
 // isDefaultOnly reports whether the control can only be a default one: "CSMS
@@ -159,25 +156,36 @@ func isDefaultOnly(request setdercontrol.Request) bool {
 // duration: "Only absent when default is true". A request has one control
 // (R04.FR.16).
 func isTimed(request setdercontrol.Request) bool {
-	return hasBothTimes(request.Curve()) ||
-		hasBothTimes(request.FixedPFAbsorb()) ||
-		hasBothTimes(request.FixedPFInject()) ||
-		hasBothTimes(request.FixedVar()) ||
-		hasBothTimes(request.FreqDroop()) ||
-		hasBothTimes(request.LimitMaxDischarge())
+	return slices.ContainsFunc(controlTimes(request), func(given times) bool {
+		return given.start && given.duration
+	})
 }
 
-// hasBothTimes reports whether the control is there with a startTime and a
-// duration.
-func hasBothTimes[T timed](control *T) bool {
-	return control != nil &&
-		(*control).StartTime() != nil && (*control).Duration() != nil
+// times says which times a control has.
+type times struct{ start, duration bool }
+
+// controlTimes returns the times of each control that can have them.
+func controlTimes(request setdercontrol.Request) []times {
+	return []times{
+		timesOf(request.Curve()),
+		timesOf(request.FixedPFAbsorb()),
+		timesOf(request.FixedPFInject()),
+		timesOf(request.FixedVar()),
+		timesOf(request.FreqDroop()),
+		timesOf(request.LimitMaxDischarge()),
+	}
 }
 
-// hasTime reports whether the control is there with a startTime or a duration.
-func hasTime[T timed](control *T) bool {
-	return control != nil &&
-		((*control).StartTime() != nil || (*control).Duration() != nil)
+// timesOf returns the times of a control. An absent one has none.
+func timesOf[T timed](control *T) times {
+	if control == nil {
+		return times{start: false, duration: false}
+	}
+
+	return times{
+		start:    (*control).StartTime() != nil,
+		duration: (*control).Duration() != nil,
+	}
 }
 
 // hasWrongControl reports whether the request lacks the control field of its

@@ -77,5 +77,9 @@ func (d *Dispatcher) Sending(
 		station, changed = station.Trigger(instruction), true
 	}
 
-	return d.saveChanged(ctx)(station, changed)
+	if !changed {
+		return nil
+	}
+
+	return d.save(ctx, station)
 }

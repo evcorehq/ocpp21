@@ -271,8 +271,8 @@ func chainRules() []rule[chainAnswer] {
 	return []rule[chainAnswer]{{
 		func(done chainAnswer) bool {
 			return !slices.Equal(
-				askedCertificates(done.request),
-				givenCertificates(done.response),
+				certificateKeys(done.request.CertificateStatusRequests()),
+				certificateKeys(done.response.CertificateStatus()),
 			)
 		},
 		"certificateStatus: must have one entry for each certificate of the " +
@@ -280,24 +280,16 @@ func chainRules() []rule[chainAnswer] {
 	}}
 }
 
-// askedCertificates returns the sorted keys of the certificates in a request.
-func askedCertificates(request getcertificatechainstatus.Request) []string {
-	keys := make([]string, none, len(request.CertificateStatusRequests()))
-	for _, each := range request.CertificateStatusRequests() {
-		keys = append(keys, certificateKey(
-			each.Source(), each.CertificateHashData(),
-		))
-	}
-
-	slices.Sort(keys)
-
-	return keys
+// certificate is an entry of the request or of the answer.
+type certificate interface {
+	CertificateHashData() types.CertificateHashDataType
+	Source() types.CertificateStatusSourceEnumType
 }
 
-// givenCertificates returns the sorted keys of the certificates in an answer.
-func givenCertificates(response getcertificatechainstatus.Response) []string {
-	keys := make([]string, none, len(response.CertificateStatus()))
-	for _, each := range response.CertificateStatus() {
+// certificateKeys returns the sorted keys of the certificates.
+func certificateKeys[C certificate](certificates []C) []string {
+	keys := make([]string, none, len(certificates))
+	for _, each := range certificates {
 		keys = append(keys, certificateKey(
 			each.Source(), each.CertificateHashData(),
 		))

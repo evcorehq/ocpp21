@@ -59,15 +59,9 @@ func (d *Dispatcher) HandleSend(
 		return fmt.Errorf(wrapAction, action, err)
 	}
 
-	record := events.Record{
-		Identity: identity,
-		Event: events.MessageReceived{
-			Action: action, Request: received, Response: nil,
-		},
-		ReceivedAt: d.receivedAt(),
-	}
-
-	return d.saveSend(ctx, station, action, record)
+	return d.saveSend(
+		ctx, station, action, d.record(identity, action, received, nil),
+	)
 }
 
 // saveSend saves the event of a SEND message, and the Charging Station when the
