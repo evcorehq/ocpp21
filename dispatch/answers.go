@@ -167,7 +167,7 @@ func answerTransactionEvent(
 	case request.IdToken() == nil:
 		return fallBack(noAnswerNeeded, request, err)
 	case needsNoAuthorization(request):
-		return fallBack(acceptNoAuthorization, answer, err)
+		return fallBack(acceptNoAuthorization, usable(answer), err)
 	default:
 		return answer, err
 	}
@@ -179,6 +179,18 @@ func noAnswerNeeded(
 	transactionevent.Request,
 ) (transactionevent.Response, error) {
 	return transactionevent.Response{}, nil
+}
+
+// usable returns answer, or an empty one when it has no JSON form, for example
+// because of its customData. The idToken needs no answer of the Decider, so a
+// broken one must not refuse it.
+func usable(answer transactionevent.Response) transactionevent.Response {
+	_, err := ocpp21j.EncodeResponse(answer)
+	if err != nil {
+		return transactionevent.Response{}
+	}
+
+	return answer
 }
 
 // acceptNoAuthorization answers that charging is allowed. The other fields of

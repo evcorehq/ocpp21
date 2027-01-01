@@ -44,10 +44,24 @@ type variable struct {
 func (e element) sameVariable(other element) bool {
 	return same(e.Component.Evse, other.Component.Evse, samePlace) &&
 		strings.EqualFold(e.Component.Name, other.Component.Name) &&
-		same(e.Component.Instance, other.Component.Instance,
-			strings.EqualFold) &&
+		sameInstance(e.Component.Instance, other.Component.Instance) &&
 		strings.EqualFold(e.Variable.Name, other.Variable.Name) &&
-		same(e.Variable.Instance, other.Variable.Instance, strings.EqualFold)
+		sameInstance(e.Variable.Instance, other.Variable.Instance)
+}
+
+// sameInstance reports whether both name the same instance. No instance and an
+// empty one are the same: "no value or an empty string is provided for
+// instance" (B06.FR.15). devicemodel.KeyOf follows the same rule.
+func sameInstance(one, other *string) bool {
+	return strings.EqualFold(textOf(one), textOf(other))
+}
+
+func textOf(optional *string) string {
+	if optional == nil {
+		return ""
+	}
+
+	return *optional
 }
 
 // samePlace reports whether both are the same EVSE or connector.

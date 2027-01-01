@@ -50,6 +50,11 @@ type Model struct {
 
 // Report returns the model with the reports. Each one replaces the report
 // kept for the same Variable of the same Component.
+//
+// A report without VariableCharacteristics keeps those that the model has. They
+// are "Fixed read-only parameters of a variable" (Part 2, ReportDataType), and
+// a Charging Station may leave them out, for example in a SummaryInventory
+// (B07.FR.09).
 func (m Model) Report(reports ...types.ReportDataType) Model {
 	variables := maps.Clone(m.variables)
 	if variables == nil {
@@ -57,10 +62,38 @@ func (m Model) Report(reports ...types.ReportDataType) Model {
 	}
 
 	for _, report := range reports {
-		variables[KeyOf(report)] = report
+		key := KeyOf(report)
+		variables[key] = withCharacteristics(
+			report, variables[key].VariableCharacteristics(),
+		)
 	}
 
 	return Model{variables: variables}
+}
+
+// withCharacteristics returns report with the kept characteristics when it has
+// none of its own.
+func withCharacteristics(
+	report types.ReportDataType,
+	kept *types.VariableCharacteristicsType,
+) types.ReportDataType {
+	if report.VariableCharacteristics() != nil || kept == nil {
+		return report
+	}
+
+	complete, err := types.NewReportDataType(types.ReportDataTypeFields{
+		Component:               report.Component(),
+		Variable:                report.Variable(),
+		VariableAttribute:       report.VariableAttribute(),
+		VariableCharacteristics: kept,
+		CustomData:              report.CustomData(),
+	})
+	if err != nil {
+		// Unreachable: every part is from a valid report.
+		return report
+	}
+
+	return complete
 }
 
 // Variables returns the reports in the order of their Keys: those after the

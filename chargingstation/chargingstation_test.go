@@ -545,6 +545,8 @@ func meter(t *testing.T, at, evse string) metervalues.Request {
 		`,"meterValue":[{"timestamp":"`+at+`","sampledValue":[{"value":1}]}]}`)
 }
 
+// A station that sets a fast clock back (B01.FR.06, G02.FR.06) sends new meter
+// values with older timestamps. The last ones count.
 func TestChargingStation_RecordMeterValues(t *testing.T) {
 	t.Parallel()
 
@@ -564,7 +566,7 @@ func TestChargingStation_RecordMeterValues(t *testing.T) {
 		}
 	}
 
-	want := []string{grid + gap + early, first + gap + late}
+	want := []string{grid + gap + early, first + gap + early}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}

@@ -36,6 +36,20 @@ with the section names of Conventional Changelog. The project follows
 - `dispatch.CheckAnswer` and `dispatch.CheckResponse` also check the answer to a
   signed CALL, such as Reset-Signed. Before, they returned nil.
   ([#45](https://github.com/evcorehq/ocpp21/pull/45))
+- A report without characteristics keeps those that an earlier report gave to the
+  variable. Before, a SummaryInventory deleted the data type, the limits and the
+  allowed values of a FullInventory.
+  ([ocpp201#53](https://github.com/evcorehq/ocpp201/issues/53))
+- `dispatch.CheckAnswer` takes an absent instance and an empty one as the same
+  (B06.FR.15). Before, such an answer was for another request.
+  ([ocpp201#54](https://github.com/evcorehq/ocpp201/issues/54))
+- An idToken of type NoAuthorization is accepted also when the answer of the
+  `Decider` has no JSON form (C02.FR.02).
+  ([ocpp201#55](https://github.com/evcorehq/ocpp201/issues/55))
+- `chargingstation.ChargingStation.RecordMeterValues` keeps the last request that
+  arrived, as `ReportStatus` does. Before, a Charging Station that set a fast
+  clock back kept old values until the clock caught up.
+  ([ocpp16#65](https://github.com/evcorehq/ocpp16/issues/65))
 - `chargingstation.ChargingStation.ReportStatus` keeps the last report that
   arrived. Before, it dropped each report with an older timestamp, so a Charging
   Station that set a fast clock back kept an old status until the clock caught
