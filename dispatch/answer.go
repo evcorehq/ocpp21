@@ -8,15 +8,12 @@ import (
 	"strings"
 
 	"github.com/evcorehq/ocpp21j"
+	types "github.com/evcorehq/ocpp21types"
 )
 
 // ErrWrongAnswer reports a CALLRESULT of the Charging Station that does not
 // belong to the request: its elements are not those of the CALL.
 var ErrWrongAnswer = errors.New("dispatch: the answer is for another request")
-
-// actualAttribute is the attributeType of an element that names none: "Default
-// is Actual when omitted" (SetVariableResultType, GetVariableResultType).
-const actualAttribute = "Actual"
 
 // element is the part of an element of a request or a response that says which
 // variable it is about.
@@ -77,9 +74,11 @@ func (e element) sameAttribute(other element) bool {
 	return e.sameVariable(other) && e.attribute() == other.attribute()
 }
 
+// attribute returns the attributeType: "Default is Actual when omitted"
+// (SetVariableResultType, GetVariableResultType).
 func (e element) attribute() string {
 	if e.AttributeType == "" {
-		return actualAttribute
+		return types.AttributeEnumTypeActual.String()
 	}
 
 	return e.AttributeType

@@ -18,5 +18,15 @@
     "name": "two references",
     "rule": "N09.FR.09",
     "payload": {"requestId": 1, "report": true, "clear": false, "idToken": {"idToken": "A", "type": "Central"}, "customerIdentifier": "C1"}
+  },
+  {
+    "name": "certificate",
+    "rule": "",
+    "payload": {"requestId": 1, "report": true, "clear": false, "customerCertificate": {"hashAlgorithm": "SHA256", "issuerNameHash": "a1", "issuerKeyHash": "b2", "serialNumber": "c3"}}
+  },
+  {
+    "name": "certificate and identifier",
+    "rule": "N09.FR.09",
+    "payload": {"requestId": 1, "report": true, "clear": false, "customerCertificate": {"hashAlgorithm": "SHA256", "issuerNameHash": "a1", "issuerKeyHash": "b2", "serialNumber": "c3"}, "customerIdentifier": "C1"}
   }
 ]

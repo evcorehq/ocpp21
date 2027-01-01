@@ -335,43 +335,46 @@ func TestDispatcher_Discard(t *testing.T) {
 	)
 }
 
-// Discard returns the fault of the store.
-func TestDispatcher_Discard_storeFault(t *testing.T) {
+// Sending, Answered and Discard return the fault of the store.
+func TestDispatcher_storeFault(t *testing.T) {
 	t.Parallel()
 
-	dispatcher := dispatch.New(dispatch.Config{
-		Store:   brokenStore{Store: memstore.New(), loadErr: errNoDatabase},
-		Decider: nil, Now: nil, ReceivedAt: time.Time{},
-	})
+	const trigger = ocpp21j.ActionTriggerMessage
 
-	err := dispatcher.Discard(
-		t.Context(), testutil.Identity(t, stationId), "m1",
-	)
-	if !errors.Is(err, errNoDatabase) {
-		t.Errorf("got %v, want the fault of the store", err)
-	}
-}
-
-// Answered returns the fault of the store.
-func TestDispatcher_Answered_storeFault(t *testing.T) {
-	t.Parallel()
-
-	dispatcher := dispatch.New(dispatch.Config{
-		Store:   brokenStore{Store: memstore.New(), loadErr: errNoDatabase},
-		Decider: nil, Now: nil, ReceivedAt: time.Time{},
-	})
+	identity := testutil.Identity(t, stationId)
+	call := newCall(t, trigger, triggerStatus)
 
 	answer, err := ocpp21j.NewCallResult(
 		messageId(t), json.RawMessage(statusAccepted),
 	)
 	testutil.NoError(t, err)
 
-	err = dispatcher.Answered(
-		t.Context(), testutil.Identity(t, stationId),
-		ocpp21j.ActionTriggerMessage, answer,
-	)
-	if !errors.Is(err, errNoDatabase) {
-		t.Errorf("got %v, want the fault of the store", err)
+	for name, run := range map[string]func(
+		context.Context, *dispatch.Dispatcher,
+	) error{
+		"Sending": func(ctx context.Context, with *dispatch.Dispatcher) error {
+			return with.Sending(ctx, identity, call)
+		},
+		"Answered": func(ctx context.Context, with *dispatch.Dispatcher) error {
+			return with.Answered(ctx, identity, trigger, answer)
+		},
+		"Discard": func(ctx context.Context, with *dispatch.Dispatcher) error {
+			return with.Discard(ctx, identity, "m1")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			err := run(t.Context(), dispatch.New(dispatch.Config{
+				Store: brokenStore{
+					Store: memstore.New(), loadErr: errNoDatabase,
+				},
+				Decider: nil, Now: nil, ReceivedAt: time.Time{},
+			}))
+			if !errors.Is(err, errNoDatabase) {
+				t.Errorf("got %v, want the fault of the store", err)
+			}
+		})
 	}
 }
 

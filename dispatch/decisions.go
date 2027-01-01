@@ -32,70 +32,46 @@ type fallbackFunc[Q ocpp21j.RequestPayload, R ocpp21j.ResponsePayload] func(
 ) (R, error)
 
 // decisions returns the handler of each message whose answer comes from the
-// Decider without a change.
+// Decider without a change. A message that only asks something gives no event.
 func decisions() map[ocpp21j.Action]handler {
 	return map[ocpp21j.Action]handler{
-		ocpp21j.ActionGet15118EVCertificate: question(
-			ocpp21j.ActionGet15118EVCertificate,
+		ocpp21j.ActionGet15118EVCertificate: handle(
 			askOr(fitting(
 				decider.Decider.Get15118EVCertificate, contractRules()...,
-			), noContract),
+			), noContract), saveNothing,
 		),
-		ocpp21j.ActionGetCertificateChainStatus: question(
-			ocpp21j.ActionGetCertificateChainStatus, answerChainStatus,
+		ocpp21j.ActionGetCertificateChainStatus: handle(
+			answerChainStatus, saveNothing,
 		),
-		ocpp21j.ActionGetCertificateStatus: question(
-			ocpp21j.ActionGetCertificateStatus,
+		ocpp21j.ActionGetCertificateStatus: handle(
 			askOr(decider.Decider.GetCertificateStatus, noCertificateStatus),
+			saveNothing,
 		),
-		ocpp21j.ActionNotifyEVChargingNeeds: decision(
-			ocpp21j.ActionNotifyEVChargingNeeds,
+		ocpp21j.ActionNotifyEVChargingNeeds: handle(
 			askOr(decider.Decider.NotifyEVChargingNeeds, noChargingProfile),
+			saveEvent,
 		),
-		ocpp21j.ActionNotifyEVChargingSchedule: decision(
-			ocpp21j.ActionNotifyEVChargingSchedule,
-			ask(decider.Decider.NotifyEVChargingSchedule),
+		ocpp21j.ActionNotifyEVChargingSchedule: handle(
+			ask(decider.Decider.NotifyEVChargingSchedule), saveEvent,
 		),
-		ocpp21j.ActionNotifySettlement: decision(
-			ocpp21j.ActionNotifySettlement,
-			askOr(decider.Decider.NotifySettlement, noReceipt),
+		ocpp21j.ActionNotifySettlement: handle(
+			askOr(decider.Decider.NotifySettlement, noReceipt), saveEvent,
 		),
-		ocpp21j.ActionOpenPeriodicEventStream: decision(
-			ocpp21j.ActionOpenPeriodicEventStream,
-			askOr(decider.Decider.OpenPeriodicEventStream, noStream),
+		ocpp21j.ActionOpenPeriodicEventStream: handle(
+			askOr(decider.Decider.OpenPeriodicEventStream, noStream), saveEvent,
 		),
-		ocpp21j.ActionPullDynamicScheduleUpdate: question(
-			ocpp21j.ActionPullDynamicScheduleUpdate,
+		ocpp21j.ActionPullDynamicScheduleUpdate: handle(
 			askOr(fitting(
 				decider.Decider.PullDynamicScheduleUpdate,
 				updateAnswerRules()...,
-			), noScheduleUpdate),
+			), noScheduleUpdate), saveNothing,
 		),
-		ocpp21j.ActionVatNumberValidation: question(
-			ocpp21j.ActionVatNumberValidation,
+		ocpp21j.ActionVatNumberValidation: handle(
 			ask(fitting(
 				decider.Decider.VatNumberValidation, vatRules()...,
-			)),
+			)), saveNothing,
 		),
 	}
-}
-
-// decision returns the handler of a message that reports something to the
-// CSMS, so that it gives an event.
-func decision[Q ocpp21j.RequestPayload, R ocpp21j.ResponsePayload](
-	action ocpp21j.Action,
-	answer answerFunc[Q, R],
-) handler {
-	return handle(action, answer, saveEvent[Q, R])
-}
-
-// question returns the handler of a message that only asks the CSMS
-// something. It gives no event.
-func question[Q ocpp21j.RequestPayload, R ocpp21j.ResponsePayload](
-	action ocpp21j.Action,
-	answer answerFunc[Q, R],
-) handler {
-	return handle(action, answer, saveNothing[Q, R])
 }
 
 // ask answers with the answer of the Decider. Without one the Charging Station

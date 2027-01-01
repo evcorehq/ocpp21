@@ -13,6 +13,10 @@ const (
 	// none and single are the numbers of items that the rules ask for.
 	none   = 0
 	single = 1
+	// wholeStation is the EVSE ID of the whole Charging Station.
+	wholeStation = 0
+	// scheduleStart is the startPeriod of the first period of a schedule.
+	scheduleStart = 0
 )
 
 // rule is a rule that the spec gives to the CSMS for a CALL that it sends, or
