@@ -37,6 +37,11 @@ with the section names of Conventional Changelog. The project follows
   signed CALL, such as Reset-Signed. Before, they returned nil.
   ([#45](https://github.com/evcorehq/ocpp21/pull/45))
 
+### Documentation
+
+- The testing guide names PostgreSQL 16, the oldest version that EVCore supports,
+  in place of 19.
+
 ## [v0.8.1] - 2027-01-01
 
 ### Bug Fixes
