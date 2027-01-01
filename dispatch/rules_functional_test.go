@@ -127,3 +127,35 @@ func TestDispatcher_Sending_notOfTheCSMS(t *testing.T) {
 		})
 	}
 }
+
+// The CSMS writes the certificate. No text makes Sending panic, and no private
+// key passes.
+func FuzzDispatcher_Sending_certificate(f *testing.F) {
+	const (
+		certificate = "-----BEGIN CERTIFICATE-----\nMAA=\n" +
+			"-----END CERTIFICATE-----\n"
+		brokenKey = "-----BEGIN PRIVATE KEY-----\n?\n" +
+			"-----END PRIVATE KEY-----\n"
+	)
+
+	f.Add(certificate)
+	f.Add(certificate + certificate)
+	f.Add("subject=CN=A\n" + certificate)
+	f.Add(brokenKey + certificate)
+	f.Add(certificate + brokenKey)
+	f.Add("3082")
+
+	f.Fuzz(func(t *testing.T, text string) {
+		payload, err := json.Marshal(map[string]string{
+			"certificateChain": text,
+		})
+		testutil.NoError(t, err)
+
+		err = newFixture(nil).dispatcher.Sending(t.Context(),
+			testutil.Identity(t, stationId),
+			newCall(t, ocpp21j.ActionCertificateSigned, string(payload)))
+		if err == nil && strings.Contains("\n"+text, "\n-----BEGIN PRIV") {
+			t.Errorf("a private key passes: %q", text)
+		}
+	})
+}

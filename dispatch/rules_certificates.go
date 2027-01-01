@@ -13,8 +13,8 @@ import (
 const (
 	// certificateBlock is the type of a PEM block with a certificate.
 	certificateBlock = "CERTIFICATE"
-	// blockStart is the start of the first line of each PEM block.
-	blockStart = "-----BEGIN "
+	// blockStart is a new line, and then the start of a PEM block.
+	blockStart = "\n-----BEGIN "
 )
 
 // signedRules are the rules for a certificate that the CSMS sends after a
@@ -42,9 +42,9 @@ func installRules() []rule[installcertificate.Request] {
 // other block. It reads no field of a certificate, because Go does not know
 // each curve that the spec allows. The Charging Station verifies them.
 func isPEM(text string) bool {
-	// pem.Decode skips a block that it cannot read, so each start must give a
-	// block.
-	starts := strings.Count(text, blockStart)
+	// pem.Decode skips a block that it cannot read, so each start of a line
+	// that begins a block must give one.
+	starts := strings.Count("\n"+text, blockStart)
 	if starts == none {
 		return false
 	}

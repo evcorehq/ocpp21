@@ -58,5 +58,10 @@
     "name": "a private key without base64 before a certificate",
     "rule": "A00.FR.507",
     "payload": {"certificateType": "CSMSRootCertificate", "certificate": "-----BEGIN PRIVATE KEY-----\n?\n-----END PRIVATE KEY-----\n-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}
+  },
+  {
+    "name": "a marker in the text before the certificate",
+    "rule": "",
+    "payload": {"certificateType": "CSMSRootCertificate", "certificate": "made with -----BEGIN CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n"}
   }
 ]
