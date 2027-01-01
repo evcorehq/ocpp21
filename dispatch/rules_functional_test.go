@@ -128,8 +128,8 @@ func TestDispatcher_Sending_notOfTheCSMS(t *testing.T) {
 	}
 }
 
-// The CSMS writes the certificate. No text makes Sending panic, and no private
-// key passes.
+// The CSMS writes the certificate. No text makes Sending panic, each error
+// wraps ErrInvalidCall, and no private key passes.
 func FuzzDispatcher_Sending_certificate(f *testing.F) {
 	const (
 		certificate = "-----BEGIN CERTIFICATE-----\nMAA=\n" +
@@ -156,6 +156,10 @@ func FuzzDispatcher_Sending_certificate(f *testing.F) {
 			newCall(t, ocpp21j.ActionCertificateSigned, string(payload)))
 		if err == nil && strings.Contains("\n"+text, "\n-----BEGIN PRIV") {
 			t.Errorf("a private key passes: %q", text)
+		}
+
+		if err != nil && !errors.Is(err, dispatch.ErrInvalidCall) {
+			t.Errorf("got %v, want ErrInvalidCall", err)
 		}
 	})
 }
