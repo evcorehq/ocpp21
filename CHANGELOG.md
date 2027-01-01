@@ -19,6 +19,8 @@ with the section names of Conventional Changelog. The project follows
   password did not end the older ones. After four of them, the CSMS could change
   neither the password nor the network profile until the station connected with
   it.
+  `Accept` changes too: for a network profile it ends the older changes of the
+  passwords of the same slot.
   ([#54](https://github.com/evcorehq/ocpp21/pull/54))
 - `chargingstation.Message` has the new field `CertificateType`, and
   `chargingstation.Instruction` has `Connectors`. A store
