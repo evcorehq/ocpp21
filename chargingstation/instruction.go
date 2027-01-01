@@ -67,6 +67,9 @@ type Instruction struct {
 	// Accepted is true once the Charging Station answered that it will send the
 	// message.
 	Accepted bool `json:"accepted"`
+	// Done holds the EVSEs whose message came, when the CALL asks for one
+	// message of every EVSE.
+	Done []int32 `json:"done,omitempty"`
 }
 
 // clone returns a copy that shares no value with i.
@@ -74,6 +77,7 @@ func (i Instruction) clone() Instruction {
 	i.RequestId = cloned(i.RequestId)
 	i.EvseId = cloned(i.EvseId)
 	i.ConnectorId = cloned(i.ConnectorId)
+	i.Done = slices.Clone(i.Done)
 
 	return i
 }
@@ -156,13 +160,42 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // Charging Station accepted. Call it for a NotifyReportRequest only with the
 // last part of the report. An instruction without a RequestId stands for every
 // report, so it stays.
+//
+// An instruction for every EVSE lets each of them send one message while the
+// status is Pending. In another status the Charging Station needs no
+// instruction to send, so the first message ends it.
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
-	return c.without(func(kept Instruction) bool {
-		ends := kept.Once || kept.RequestId != nil &&
-			message.Action == ocpp21j.ActionNotifyReport
-
-		return kept.Accepted && ends && kept.covers(message)
+	ended, changed := c.without(func(kept Instruction) bool {
+		return kept.allows(message) && c.ends(kept, message)
 	})
+	if changed || message.EvseId == nil {
+		return ended, changed
+	}
+
+	index := slices.IndexFunc(c.triggered, func(kept Instruction) bool {
+		return kept.allows(message)
+	})
+	if index == noIndex {
+		return c, false
+	}
+
+	instruction := c.triggered[index].clone()
+	instruction.Done = append(instruction.Done, *message.EvseId)
+
+	c.triggered = slices.Clone(c.triggered)
+	c.triggered[index] = instruction
+
+	return c, true
+}
+
+// ends reports whether the message completes the instruction.
+func (c ChargingStation) ends(kept Instruction, message Message) bool {
+	if message.Action == ocpp21j.ActionNotifyReport {
+		return kept.Once || kept.RequestId != nil
+	}
+
+	return kept.Once ||
+		c.registration != types.RegistrationStatusEnumTypePending
 }
 
 // without returns c without the oldest instruction that matches, and whether
@@ -194,6 +227,13 @@ func awaits(messageId string) func(Instruction) bool {
 // send the message.
 func (c ChargingStation) instructed(message Message) bool {
 	return slices.ContainsFunc(c.triggered, func(kept Instruction) bool {
-		return kept.Accepted && kept.covers(message)
+		return kept.allows(message)
 	})
+}
+
+// allows reports whether the Charging Station accepted the instruction and may
+// send the message for it: no message of the same EVSE came yet.
+func (i Instruction) allows(message Message) bool {
+	return i.Accepted && i.covers(message) &&
+		(message.EvseId == nil || !slices.Contains(i.Done, *message.EvseId))
 }

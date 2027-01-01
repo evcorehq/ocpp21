@@ -52,7 +52,8 @@ var (
 
 // Config holds what a Dispatcher needs.
 type Config struct {
-	// Store keeps what the Charging Stations report, and the events.
+	// Store keeps what the Charging Stations report, and the events. It is
+	// required.
 	Store store.Store
 	// Decider gives the business answers of the CSMS. When it is nil, every
 	// business answer is the fallback of the spec.
@@ -397,7 +398,7 @@ func newCallError(
 // one. The caller then sends the fallback.
 //
 //nolint:ireturn // A is the answer type of one Decider method.
-func decide[A any](
+func decide[A ocpp21j.ResponsePayload](
 	ctx context.Context,
 	dispatcher *Dispatcher,
 	ask func(ctx context.Context, csms decider.Decider) (A, error),
@@ -412,6 +413,11 @@ func decide[A any](
 	defer cancel()
 
 	answer, err := ask(ctx, dispatcher.decider)
+	if err != nil {
+		return answer, fmt.Errorf("%w: %w", errNoAnswer, err)
+	}
+
+	_, err = ocpp21j.EncodeResponse(answer)
 	if err != nil {
 		return answer, fmt.Errorf("%w: %w", errNoAnswer, err)
 	}

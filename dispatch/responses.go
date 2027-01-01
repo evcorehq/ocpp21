@@ -63,9 +63,10 @@ import (
 
 // CheckResponse returns the faults of payload, the Payload of the CALLRESULT
 // that answers a CALL of the CSMS with the given Action, or nil. It
-// returns nil for an Action that the CSMS does not send.
+// returns nil for an Action that the CSMS does not send. action may be the one of
+// a signed CALL, such as Reset-Signed. The payload is the normal one.
 func CheckResponse(action ocpp21j.Action, payload json.RawMessage) error {
-	check, ok := responseChecks()[action]
+	check, ok := responseChecks()[unsigned(action)]
 	if !ok {
 		return nil
 	}

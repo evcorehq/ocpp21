@@ -207,7 +207,37 @@
   {
     "name": "default EnterService",
     "rule": "",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "EnterService", "enterService": {"priority": 1, "highVoltage": 253, "lowVoltage": 207, "highFreq": 50.2, "lowFreq": 49.8}}
+  },
+  {
+    "name": "EnterService without its field",
+    "rule": "R04.FR.16",
     "payload": {"controlId": "C1", "isDefault": true, "controlType": "EnterService"}
+  },
+  {
+    "name": "Gradients without its field",
+    "rule": "R04.FR.16",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "Gradients"}
+  },
+  {
+    "name": "FixedPFAbsorb without its field",
+    "rule": "R04.FR.16",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FixedPFAbsorb"}
+  },
+  {
+    "name": "FixedPFInject without its field",
+    "rule": "R04.FR.16",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FixedPFInject"}
+  },
+  {
+    "name": "FixedVar without its field",
+    "rule": "R04.FR.16",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FixedVar"}
+  },
+  {
+    "name": "FreqDroop without its field",
+    "rule": "R04.FR.16",
+    "payload": {"controlId": "C1", "isDefault": true, "controlType": "FreqDroop"}
   },
   {
     "name": "scheduled EnterService",

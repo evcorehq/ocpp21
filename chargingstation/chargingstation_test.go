@@ -89,7 +89,7 @@ func told(
 ) chargingstation.Instruction {
 	return chargingstation.Instruction{
 		MessageId: messageId, Message: about(action, reportId),
-		Once: once, Accepted: false,
+		Once: once, Accepted: false, Done: nil,
 	}
 }
 
@@ -199,6 +199,71 @@ func TestChargingStation_Sent(t *testing.T) {
 	}
 }
 
+// A CALL for every EVSE asks each of them for one message (F06.FR.11). A second
+// one is not triggered (B02.FR.09).
+func TestChargingStation_Sent_everyEVSE(t *testing.T) {
+	t.Parallel()
+
+	const one, two = 1, 2
+
+	station := accepted(t, boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending,
+	), everyEVSE())
+
+	sent := everyEVSE().Message
+	sent.EvseId = new(int32(one))
+
+	station, changed := station.Sent(sent)
+	if !changed || station.MaySend(sent) {
+		t.Errorf("EVSE 1 may send again: %+v", station.Triggered())
+	}
+
+	sent.EvseId = new(int32(two))
+	if !station.MaySend(sent) {
+		t.Errorf("EVSE 2 may not send: %+v", station.Triggered())
+	}
+}
+
+// Outside Pending the Charging Station needs no instruction, so one is over
+// with its first message. It does not count in a later Pending (B02.FR.09).
+func TestChargingStation_Sent_beforePending(t *testing.T) {
+	t.Parallel()
+
+	for _, action := range []ocpp21j.Action{
+		ocpp21j.ActionMeterValues, ocpp21j.ActionSignCertificate,
+	} {
+		sent := chargingstation.Message{
+			Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
+		}
+		asked := everyEVSE()
+		asked.Message = sent
+
+		station, changed := accepted(t,
+			chargingstation.New(ocpp21j.ChargingStationIdentity{}), asked,
+		).Sent(sent)
+		if !changed {
+			t.Errorf("%s: the instruction is not over", action)
+		}
+
+		station = boot(t, station, types.RegistrationStatusEnumTypePending)
+		if station.MaySend(sent) {
+			t.Errorf("%s: a pending station may send it again", action)
+		}
+	}
+}
+
+// everyEVSE returns the instruction to send the MeterValues of every EVSE.
+func everyEVSE() chargingstation.Instruction {
+	return chargingstation.Instruction{
+		MessageId: callId, Once: false, Accepted: false, Done: nil,
+		Message: chargingstation.Message{
+			Action: ocpp21j.ActionMeterValues, RequestId: nil,
+			EvseId: nil, ConnectorId: nil,
+		},
+	}
+}
+
 // An instruction for one connector does not cover another one. A message that
 // names no connector can be about the one that the CSMS asked for.
 func TestChargingStation_MaySend_connector(t *testing.T) {
@@ -220,11 +285,11 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		types.RegistrationStatusEnumTypePending)
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(new(one), new(two)),
-		Once: true, Accepted: false,
+		Once: true, Accepted: false, Done: nil,
 	})
 	every := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(nil, nil),
-		Once: false, Accepted: false,
+		Once: false, Accepted: false, Done: nil,
 	})
 
 	for name, test := range map[string]struct {
@@ -360,18 +425,23 @@ func TestChargingStation_Triggered_isCopy(t *testing.T) {
 
 	instruction := told(callId, ocpp21j.ActionMeterValues, true)
 	instruction.EvseId = new(int32(asked))
+	instruction.Done = []int32{asked}
 
 	station := boot(t, chargingstation.New(ocpp21j.ChargingStationIdentity{}),
 		types.RegistrationStatusEnumTypePending).Trigger(instruction)
 
 	*instruction.EvseId = other
+	copy(instruction.Done, []int32{other})
+
 	for _, kept := range station.Triggered() {
 		*kept.EvseId = other
+		copy(kept.Done, []int32{other})
 	}
 
 	for _, kept := range station.Triggered() {
-		if *kept.EvseId != asked {
-			t.Errorf("the EVSE is %d, want %d", *kept.EvseId, asked)
+		if *kept.EvseId != asked || slices.Contains(kept.Done, other) {
+			t.Errorf("got EVSE %d, done %d; want %d for both",
+				*kept.EvseId, kept.Done, asked)
 		}
 	}
 }
