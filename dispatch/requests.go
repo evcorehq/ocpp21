@@ -26,7 +26,6 @@ import (
 	"github.com/evcorehq/ocpp21messages/getvariables"
 	"github.com/evcorehq/ocpp21messages/notifyallowedenergytransfer"
 	"github.com/evcorehq/ocpp21messages/notifywebpaymentstarted"
-	"github.com/evcorehq/ocpp21messages/publishfirmware"
 	"github.com/evcorehq/ocpp21messages/requestbatteryswap"
 	"github.com/evcorehq/ocpp21messages/requeststoptransaction"
 	"github.com/evcorehq/ocpp21messages/reservenow"
@@ -69,7 +68,6 @@ func plainChecks() map[ocpp21j.Action]callCheck {
 		ocpp21j.ActionGetVariables:                obeys[getvariables.Request](),
 		ocpp21j.ActionNotifyAllowedEnergyTransfer: obeys[notifyallowedenergytransfer.Request](),
 		ocpp21j.ActionNotifyWebPaymentStarted:     obeys[notifywebpaymentstarted.Request](),
-		ocpp21j.ActionPublishFirmware:             obeys[publishfirmware.Request](),
 		ocpp21j.ActionRequestBatterySwap:          obeys[requestbatteryswap.Request](),
 		ocpp21j.ActionRequestStopTransaction:      obeys[requeststoptransaction.Request](),
 		ocpp21j.ActionReserveNow:                  obeys[reservenow.Request](),

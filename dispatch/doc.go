@@ -43,7 +43,9 @@
 //     PowerMonitoringMustTrip (errata 2026-09, item 2.30).
 //   - CustomerInformation: N09.FR.04, N09.FR.09 and N10.FR.08.
 //   - GetChargingProfiles: K09.FR.03.
-//   - GetLog: N01.FR.27 and N01.FR.28, for an upload over HTTP.
+//   - GetLog: N01.FR.27 and N01.FR.28, for an upload over HTTP, and a
+//     remoteLocation that is a URL.
+//   - PublishFirmware: a location that is a URI.
 //   - RequestStartTransaction: F01.FR.11 and F02.FR.19, and the rules of
 //     SetChargingProfile for its charging profile.
 //   - SendLocalList: D01.FR.18.
@@ -63,7 +65,7 @@
 //   - TriggerMessage: F06.FR.13 and F06.FR.20.
 //   - UpdateDynamicSchedule: V2X.07.
 //   - UpdateFirmware: L01.FR.09 and L01.FR.11, when only one of signature and
-//     signingCertificate is set, and A00.FR.507.
+//     signingCertificate is set, and A00.FR.507. Its location is a URI.
 //
 // A rule that depends on the state of the station, such as the number of
 // phases or the values of its variables, is the work of the CSMS. Sending lets

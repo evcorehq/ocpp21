@@ -93,6 +93,7 @@ func callChecks() map[ocpp21j.Action]callCheck {
 		ocpp21j.ActionGetDERControl:             obeys(getControlRules()...),
 		ocpp21j.ActionGetLog:                    obeys(uploadRules()...),
 		ocpp21j.ActionInstallCertificate:        obeys(installRules()...),
+		ocpp21j.ActionPublishFirmware:           obeys(publishRules()...),
 		ocpp21j.ActionRequestStartTransaction:   checked(checkStart),
 		ocpp21j.ActionSendLocalList:             obeys(localListRules()...),
 		ocpp21j.ActionSetChargingProfile:        checked(checkSetProfile),

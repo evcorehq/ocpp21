@@ -1,0 +1,12 @@
+[
+  {
+    "name": "URI",
+    "rule": "",
+    "payload": {"requestId": 1, "location": "https://example.com/firmware.bin", "checksum": "00000000000000000000000000000000"}
+  },
+  {
+    "name": "location that is no URI",
+    "rule": "Messages, section 1.60.1",
+    "payload": {"requestId": 1, "location": "firmware.bin", "checksum": "00000000000000000000000000000000"}
+  }
+]
