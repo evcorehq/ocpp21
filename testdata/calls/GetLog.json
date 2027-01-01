@@ -23,5 +23,10 @@
     "name": "query that ends in a slash",
     "rule": "N01.FR.28",
     "payload": {"logType": "SecurityLog", "requestId": 1, "log": {"remoteLocation": "HTTPS://logs.example/a?key=1/"}}
+  },
+  {
+    "name": "location that is no URL",
+    "rule": "Datatypes, section 2.65",
+    "payload": {"logType": "SecurityLog", "requestId": 1, "log": {"remoteLocation": "logs.example/a"}}
   }
 ]

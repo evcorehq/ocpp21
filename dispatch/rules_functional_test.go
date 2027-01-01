@@ -143,6 +143,7 @@ func FuzzDispatcher_Sending_certificate(f *testing.F) {
 	f.Add("subject=CN=A\n" + certificate)
 	f.Add(brokenKey + certificate)
 	f.Add(certificate + brokenKey)
+	f.Add("  " + brokenKey + certificate)
 	f.Add("3082")
 
 	f.Fuzz(func(t *testing.T, text string) {
@@ -154,7 +155,7 @@ func FuzzDispatcher_Sending_certificate(f *testing.F) {
 		err = newFixture(nil).dispatcher.Sending(t.Context(),
 			testutil.Identity(t, stationId),
 			newCall(t, ocpp21j.ActionCertificateSigned, string(payload)))
-		if err == nil && strings.Contains("\n"+text, "\n-----BEGIN PRIV") {
+		if err == nil && hasKey(text) {
 			t.Errorf("a private key passes: %q", text)
 		}
 
@@ -162,4 +163,17 @@ func FuzzDispatcher_Sending_certificate(f *testing.F) {
 			t.Errorf("got %v, want ErrInvalidCall", err)
 		}
 	})
+}
+
+// hasKey reports whether a line of text begins a private key in PEM format.
+func hasKey(text string) bool {
+	for line := range strings.Lines(text) {
+		if strings.HasPrefix(
+			strings.TrimSpace(line), "-----BEGIN PRIVATE KEY",
+		) {
+			return true
+		}
+	}
+
+	return false
 }

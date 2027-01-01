@@ -28,5 +28,30 @@
     "name": "certificate that is not PEM",
     "rule": "A00.FR.507",
     "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signingCertificate": "3082", "signature": "c2lnbmF0dXJl"}}
+  },
+  {
+    "name": "empty certificate without a signature",
+    "rule": "A00.FR.507",
+    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signingCertificate": ""}}
+  },
+  {
+    "name": "certificate after an indented private key",
+    "rule": "A00.FR.507",
+    "payload": {"requestId": 1, "firmware": {"location": "https://example.com/firmware.bin", "retrieveDateTime": "2026-12-26T00:00:00Z", "signingCertificate": "  -----BEGIN PRIVATE KEY-----\n  MAA=\n  -----END PRIVATE KEY-----\n-----BEGIN CERTIFICATE-----\nMAA=\n-----END CERTIFICATE-----\n", "signature": "c2lnbmF0dXJl"}}
+  },
+  {
+    "name": "location that is no URI",
+    "rule": "Datatypes, section 2.48",
+    "payload": {"requestId": 1, "firmware": {"location": "not a url at all", "retrieveDateTime": "2026-12-26T00:00:00Z"}}
+  },
+  {
+    "name": "empty location",
+    "rule": "Datatypes, section 2.48",
+    "payload": {"requestId": 1, "firmware": {"location": "", "retrieveDateTime": "2026-12-26T00:00:00Z"}}
+  },
+  {
+    "name": "location without a scheme",
+    "rule": "Datatypes, section 2.48",
+    "payload": {"requestId": 1, "firmware": {"location": "192.0.2.1:21/fw", "retrieveDateTime": "2026-12-26T00:00:00Z"}}
   }
 ]

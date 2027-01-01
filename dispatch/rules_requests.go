@@ -119,10 +119,16 @@ func count(conditions ...bool) int {
 	return total
 }
 
-// uploadRules are the rules for the URL of a log upload. They are about uploads
-// over HTTP (N01.FR.18).
+// uploadRules are the rules for the URL of a log upload. The last two are about
+// uploads over HTTP (N01.FR.18).
 func uploadRules() []rule[getlog.Request] {
 	return []rule[getlog.Request]{
+		{
+			func(request getlog.Request) bool {
+				return !isURI(request.Log().RemoteLocation().Value())
+			},
+			"log.remoteLocation: must be a URL (Datatypes, section 2.65)",
+		},
 		{
 			func(request getlog.Request) bool {
 				location := request.Log().RemoteLocation().Value()
@@ -224,6 +230,12 @@ func firmwareRules() []rule[updatefirmware.Request] {
 	return []rule[updatefirmware.Request]{
 		{
 			func(request updatefirmware.Request) bool {
+				return !isURI(request.Firmware().Location().Value())
+			},
+			"firmware.location: must be a URI (Datatypes, section 2.48)",
+		},
+		{
+			func(request updatefirmware.Request) bool {
 				firmware := request.Firmware()
 
 				return hasText(firmware.Signature()) &&
@@ -246,7 +258,7 @@ func firmwareRules() []rule[updatefirmware.Request] {
 			func(request updatefirmware.Request) bool {
 				certificate := request.Firmware().SigningCertificate()
 
-				return hasText(certificate) && !isPEM(certificate.Value())
+				return certificate != nil && !isPEM(certificate.Value())
 			},
 			"firmware.signingCertificate: must be PEM encoded (A00.FR.507)",
 		},

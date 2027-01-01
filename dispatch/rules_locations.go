@@ -1,0 +1,34 @@
+package dispatch
+
+import (
+	"strings"
+
+	"github.com/evcorehq/ocpp21messages/publishfirmware"
+)
+
+// publishRules are the rules for a firmware that a Local Controller publishes.
+func publishRules() []rule[publishfirmware.Request] {
+	return []rule[publishfirmware.Request]{{
+		func(request publishfirmware.Request) bool {
+			return !isURI(request.Location().Value())
+		},
+		"location: must be a URI (Messages, section 1.60.1)",
+	}}
+}
+
+// schemeCharacters are the characters of a URI scheme (RFC 3986, section 3.1),
+// and schemeLetters the ones that it can begin with.
+const (
+	schemeLetters    = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	schemeCharacters = schemeLetters + "0123456789+-."
+)
+
+// isURI reports whether text begins with the scheme of a URI and a colon. It
+// checks no more, because the Charging Station reads the rest: an operator can
+// have a server whose path or password is not escaped as RFC 3986 asks.
+func isURI(text string) bool {
+	scheme, _, found := strings.Cut(text, ":")
+
+	return found && strings.TrimLeft(scheme, schemeLetters) != scheme &&
+		strings.Trim(scheme, schemeCharacters) == ""
+}
