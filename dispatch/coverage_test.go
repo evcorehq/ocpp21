@@ -3,6 +3,8 @@
 package dispatch
 
 import (
+	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 	"testing"
@@ -44,5 +46,23 @@ func TestHandlers_everyMessage(t *testing.T) {
 
 	if !slices.Equal(requests, responses) {
 		t.Errorf("requests %v, responses %v", requests, responses)
+	}
+}
+
+// Part 2, Generic Requirements, FR.06: no response of a Charging Station has a
+// field that the spec does not name.
+func TestCheckResponse_unknownField(t *testing.T) {
+	t.Parallel()
+
+	for action := range responseChecks() {
+		err := CheckResponse(
+			action, json.RawMessage(`{"unknownField":1}`),
+		)
+
+		_, ok := errors.AsType[*ocpp21j.PayloadError](err)
+		if !ok {
+			t.Errorf("CheckResponse of %s: %v, want a PayloadError",
+				action, err)
+		}
 	}
 }

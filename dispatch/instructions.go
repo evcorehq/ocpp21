@@ -37,22 +37,15 @@ func (d *Dispatcher) Answered(
 		return nil
 	}
 
-	station, err := d.station(ctx, identity)
-	if err != nil {
-		return err
-	}
+	return d.end(ctx, identity, func(
+		station chargingstation.ChargingStation,
+	) (chargingstation.ChargingStation, bool) {
+		if isAccepted(answer) {
+			return station.Accept(answer.MessageId().String())
+		}
 
-	end := station.Refuse
-	if isAccepted(answer) {
-		end = station.Accept
-	}
-
-	answered, changed := end(answer.MessageId().String())
-	if !changed {
-		return nil
-	}
-
-	return d.save(ctx, answered)
+		return station.Refuse(answer.MessageId().String())
+	})
 }
 
 // Discard ends the instruction of a CALL that never went out. No answer can
@@ -67,17 +60,33 @@ func (d *Dispatcher) Discard(
 	identity ocpp21j.ChargingStationIdentity,
 	messageId string,
 ) error {
+	return d.end(ctx, identity, func(
+		station chargingstation.ChargingStation,
+	) (chargingstation.ChargingStation, bool) {
+		return station.Refuse(messageId)
+	})
+}
+
+// end changes an instruction of the Charging Station, and saves the station
+// when change reports true.
+func (d *Dispatcher) end(
+	ctx context.Context,
+	identity ocpp21j.ChargingStationIdentity,
+	change func(chargingstation.ChargingStation) (
+		chargingstation.ChargingStation, bool,
+	),
+) error {
 	station, err := d.station(ctx, identity)
 	if err != nil {
 		return err
 	}
 
-	refused, changed := station.Refuse(messageId)
-	if !changed {
+	changed, ok := change(station)
+	if !ok {
 		return nil
 	}
 
-	return d.save(ctx, refused)
+	return d.save(ctx, changed)
 }
 
 // save saves the Charging Station without an event.

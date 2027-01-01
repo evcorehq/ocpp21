@@ -1,6 +1,7 @@
 package dispatch
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/evcorehq/ocpp21messages/cleardercontrol"
@@ -256,17 +257,10 @@ func hasWrongControl(request setdercontrol.Request) bool {
 		own = curve
 	}
 
-	if !present[own] {
-		return true
-	}
+	hasOwn := present[own]
 
 	delete(present, own)
 
-	for _, there := range present {
-		if there {
-			return true
-		}
-	}
-
-	return false
+	return !hasOwn ||
+		slices.Contains(slices.Collect(maps.Values(present)), true)
 }

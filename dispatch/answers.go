@@ -7,7 +7,6 @@ import (
 
 	"github.com/evcorehq/ocpp21/decider"
 	"github.com/evcorehq/ocpp21j"
-	"github.com/evcorehq/ocpp21messages/authorize"
 	"github.com/evcorehq/ocpp21messages/bootnotification"
 	"github.com/evcorehq/ocpp21messages/datatransfer"
 	"github.com/evcorehq/ocpp21messages/heartbeat"
@@ -15,19 +14,6 @@ import (
 	"github.com/evcorehq/ocpp21messages/transactionevent"
 	types "github.com/evcorehq/ocpp21types"
 )
-
-// answerAuthorize answers with the answer of the Decider (functional block
-// C). The engine stores no IdToken, so there is no fallback.
-func answerAuthorize(
-	ctx context.Context,
-	dispatcher *Dispatcher,
-	identity ocpp21j.ChargingStationIdentity,
-	request authorize.Request,
-) (authorize.Response, error) {
-	return ask(fitting(decider.Decider.Authorize, authorizeRules()...))(
-		ctx, dispatcher, identity, request,
-	)
-}
 
 // answerBoot answers with the status and the interval of the Decider (use
 // cases B01 to B03), or status Pending with [BootRetryInterval], and with the
@@ -123,20 +109,8 @@ func answerHeartbeat(
 	}), nil
 }
 
-// answerSignCertificate answers with the answer of the Decider, or status
-// Rejected: the CSMS cannot process the request (A02.FR.12, A03.FR.12).
-func answerSignCertificate(
-	ctx context.Context,
-	dispatcher *Dispatcher,
-	identity ocpp21j.ChargingStationIdentity,
-	request signcertificate.Request,
-) (signcertificate.Response, error) {
-	return askOr(decider.Decider.SignCertificate, noSignature)(
-		ctx, dispatcher, identity, request,
-	)
-}
-
-// noSignature answers that the CSMS cannot process the request.
+// noSignature answers that the CSMS cannot process the request (A02.FR.12,
+// A03.FR.12).
 func noSignature(signcertificate.Request) (signcertificate.Response, error) {
 	return signcertificate.NewResponse(signcertificate.ResponseFields{
 		Status:     types.GenericStatusEnumTypeRejected,
