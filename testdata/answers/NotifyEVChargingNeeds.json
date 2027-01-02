@@ -160,5 +160,155 @@
     "reply": {
       "status": "NoChargingProfile"
     }
+  },
+  {
+    "name": "energy transfer of ISO 15118-20 with AC parameters, no profile",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "AC_BPT_DER",
+        "acChargingParameters": {
+          "energyAmount": 10000,
+          "evMinCurrent": 6,
+          "evMaxCurrent": 32,
+          "evMaxVoltage": 400
+        },
+        "derChargingParameters": {
+          "evSupportedDERControl": [
+            "FreqDroop"
+          ]
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "NoChargingProfile"
+    }
+  },
+  {
+    "name": "energy transfer of ISO 15118-20 with DC parameters, no profile",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC_ACDP",
+        "dcChargingParameters": {
+          "evMaxCurrent": 200,
+          "evMaxVoltage": 400
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "NoChargingProfile"
+    }
+  },
+  {
+    "name": "available energy transfers with DC parameters, no profile",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC",
+        "availableEnergyTransfer": [
+          "DC",
+          "DC_BPT"
+        ],
+        "dcChargingParameters": {
+          "evMaxCurrent": 200,
+          "evMaxVoltage": 400
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "NoChargingProfile"
+    }
+  },
+  {
+    "name": "mobility needs mode with DC parameters, no profile",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC",
+        "mobilityNeedsMode": "EVCC",
+        "dcChargingParameters": {
+          "evMaxCurrent": 200,
+          "evMaxVoltage": 400
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "NoChargingProfile"
+    }
+  },
+  {
+    "name": "DER parameters with AC parameters, no profile",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "AC_three_phase",
+        "acChargingParameters": {
+          "energyAmount": 10000,
+          "evMinCurrent": 6,
+          "evMaxCurrent": 32,
+          "evMaxVoltage": 400
+        },
+        "derChargingParameters": {
+          "evSupportedDERControl": [
+            "FreqDroop"
+          ]
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "NoChargingProfile"
+    }
+  },
+  {
+    "name": "energy offer with DC parameters, no profile",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC",
+        "dcChargingParameters": {
+          "evMaxCurrent": 200,
+          "evMaxVoltage": 400
+        },
+        "evEnergyOffer": {
+          "evPowerSchedule": {
+            "timeAnchor": "2026-12-25T10:00:00Z",
+            "evPowerScheduleEntries": [
+              {
+                "duration": 3600,
+                "power": -5000
+              }
+            ]
+          }
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "NoChargingProfile"
+    }
   }
 ]
