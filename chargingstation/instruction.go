@@ -183,9 +183,9 @@ func isUnanswered(kept Instruction) bool {
 }
 
 // Triggered returns the instructions that the Charging Station has not
-// completed, in the order of [ChargingStation.Trigger]. Before them come the
-// ones that a TransactionEventRequest completed. Those stay for a repeat of
-// that event: see [ChargingStation.Sent].
+// completed, in the order of [ChargingStation.Trigger]. The list also has the
+// ones that a TransactionEventRequest completed, in no fixed place. Those stay
+// for a repeat of that event: see [ChargingStation.Sent].
 func (c ChargingStation) Triggered() []Instruction {
 	triggered := slices.Clone(c.triggered)
 	for index, instruction := range triggered {
