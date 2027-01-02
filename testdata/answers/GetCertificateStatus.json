@@ -21,8 +21,29 @@
     }
   },
   {
-    "name": "OCSP response without a body",
+    "name": "Failed with the error of the responder",
     "rule": "",
+    "request": {
+      "ocspRequestData": {
+        "hashAlgorithm": "SHA256",
+        "issuerNameHash": "a1",
+        "issuerKeyHash": "b1",
+        "serialNumber": "c1",
+        "responderURL": "https://example.com"
+      }
+    },
+    "answer": {
+      "status": "Failed",
+      "ocspResult": "MAMKAQY="
+    },
+    "reply": {
+      "status": "Failed",
+      "ocspResult": "MAMKAQY="
+    }
+  },
+  {
+    "name": "Accepted with the error of the responder",
+    "rule": "M06.FR.04",
     "request": {
       "ocspRequestData": {
         "hashAlgorithm": "SHA256",
@@ -37,8 +58,7 @@
       "ocspResult": "MAMKAQY="
     },
     "reply": {
-      "status": "Accepted",
-      "ocspResult": "MAMKAQY="
+      "status": "Failed"
     }
   },
   {
@@ -155,6 +175,86 @@
     "answer": {
       "status": "Accepted",
       "ocspResult": ""
+    },
+    "reply": {
+      "status": "Failed"
+    }
+  },
+  {
+    "name": "status that is not used",
+    "rule": "M06.FR.08",
+    "request": {
+      "ocspRequestData": {
+        "hashAlgorithm": "SHA256",
+        "issuerNameHash": "a1",
+        "issuerKeyHash": "b1",
+        "serialNumber": "c1",
+        "responderURL": "https://example.com"
+      }
+    },
+    "answer": {
+      "status": "Accepted",
+      "ocspResult": "MAMKAQQ="
+    },
+    "reply": {
+      "status": "Failed"
+    }
+  },
+  {
+    "name": "success without a certificate status",
+    "rule": "M06.FR.08",
+    "request": {
+      "ocspRequestData": {
+        "hashAlgorithm": "SHA256",
+        "issuerNameHash": "a1",
+        "issuerKeyHash": "b1",
+        "serialNumber": "c1",
+        "responderURL": "https://example.com"
+      }
+    },
+    "answer": {
+      "status": "Accepted",
+      "ocspResult": "MAMKAQA="
+    },
+    "reply": {
+      "status": "Failed"
+    }
+  },
+  {
+    "name": "one more field in the sequence",
+    "rule": "M06.FR.08",
+    "request": {
+      "ocspRequestData": {
+        "hashAlgorithm": "SHA256",
+        "issuerNameHash": "a1",
+        "issuerKeyHash": "b1",
+        "serialNumber": "c1",
+        "responderURL": "https://example.com"
+      }
+    },
+    "answer": {
+      "status": "Accepted",
+      "ocspResult": "MBEKAQCgCjAIBgMqAwQEAQAFAA=="
+    },
+    "reply": {
+      "status": "Failed"
+    }
+  },
+  {
+    "name": "one more field in an error",
+    "rule": "M06.FR.08",
+    "request": {
+      "ocspRequestData": {
+        "hashAlgorithm": "SHA256",
+        "issuerNameHash": "a1",
+        "issuerKeyHash": "b1",
+        "serialNumber": "c1",
+        "responderURL": "https://example.com"
+      }
+    },
+    "answer": {
+      "status": "Accepted",
+      "ocspResult": "MAgKAQEwAwIBAQ=="
     },
     "reply": {
       "status": "Failed"

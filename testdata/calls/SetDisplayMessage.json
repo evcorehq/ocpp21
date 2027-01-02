@@ -25,9 +25,34 @@
     "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "zh-Hant"}}}
   },
   {
+    "name": "language zh-yue",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "zh-yue"}}}
+  },
+  {
+    "name": "language sl-rozaj",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "sl-rozaj"}}}
+  },
+  {
+    "name": "language de-1901",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "de-1901"}}}
+  },
+  {
+    "name": "language en-u-nu",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-u-nu"}}}
+  },
+  {
     "name": "language en-x-a",
     "rule": "",
     "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-x-a"}}}
+  },
+  {
+    "name": "language x-a",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "x-a"}}}
   },
   {
     "name": "language i-lux",
@@ -63,6 +88,21 @@
     "name": "language 1a",
     "rule": "O01.FR.17",
     "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "1a"}}}
+  },
+  {
+    "name": "language en-12",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-12"}}}
+  },
+  {
+    "name": "language en-US-US",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-US-US"}}}
+  },
+  {
+    "name": "language i-foo",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "i-foo"}}}
   },
   {
     "name": "URI",

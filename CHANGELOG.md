@@ -40,7 +40,8 @@ with the section names of Conventional Changelog. The project follows
   ([#72](https://github.com/evcorehq/ocpp21/issues/72))
 - An answer to GetCertificateStatus whose `ocspResult` is no OCSPResponse, DER
   and then base64 encoded, counts as no answer. The Charging Station gets
-  status Failed (M06.FR.08 and M06.FR.09).
+  status Failed (M06.FR.08 and M06.FR.09). The same holds for status Accepted
+  with an OCSPResponse that is only an error (M06.FR.04).
   ([#73](https://github.com/evcorehq/ocpp21/issues/73))
 - `Dispatcher.Sending` refuses an `ocppCsmsUrl` without the scheme of a URL, and
   a firmware signature that is not base64 encoded (Datatypes, sections 2.71 and

@@ -106,7 +106,8 @@
 //     with its certificateHashData and source (M07.FR.08). Source CRL has no
 //     status Unknown (M07.FR.05 to M07.FR.07).
 //   - GetCertificateStatus: the ocspResult is an OCSPResponse (M06.FR.08 and
-//     M06.FR.09). The Dispatcher does not verify its content.
+//     M06.FR.09). Status Accepted needs one with a certificate status
+//     (M06.FR.04). The Dispatcher does not verify its content.
 //   - NotifySettlement: a receiptUrl that is a URL.
 //   - PullDynamicScheduleUpdate: status Accepted needs a limit or a setpoint
 //     (K28.FR.07), and a value of L2 or L3 needs the one of L1 (V2X.07).

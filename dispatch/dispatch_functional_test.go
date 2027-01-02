@@ -228,7 +228,7 @@ func accepting() csms {
 			"Good", "2026-12-26T00:00:00Z",
 		),
 		ocpp21j.ActionGetCertificateStatus: acceptedWith +
-			`"ocspResult":"MAMKAQY="}`,
+			`"ocspResult":"MA8KAQCgCjAIBgMqAwQEAQA="}`,
 		ocpp21j.ActionNotifyEVChargingNeeds:    statusAccepted,
 		ocpp21j.ActionNotifyEVChargingSchedule: statusAccepted,
 		ocpp21j.ActionNotifySettlement:         `{"receiptId":"R1"}`,

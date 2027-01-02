@@ -405,13 +405,35 @@ type statusAnswer = answered[
 
 // ocspRules are the rules for the answer to a GetCertificateStatusRequest.
 func ocspRules() []rule[statusAnswer] {
-	return []rule[statusAnswer]{{
-		func(done statusAnswer) bool {
-			result := done.response.OcspResult()
+	return []rule[statusAnswer]{
+		{
+			func(done statusAnswer) bool {
+				result := done.response.OcspResult()
+				if result == nil {
+					return false
+				}
 
-			return result != nil && !isOCSPResponse(result.Value())
+				_, isResponse := ocspStatus(result.Value())
+
+				return !isResponse
+			},
+			"ocspResult: must be an OCSPResponse, DER and then base64 " +
+				"encoded (M06.FR.08 and M06.FR.09)",
 		},
-		"ocspResult: must be an OCSPResponse, DER and then base64 encoded " +
-			"(M06.FR.08 and M06.FR.09)",
-	}}
+		{
+			func(done statusAnswer) bool {
+				result := done.response.OcspResult()
+				if result == nil || done.response.Status() !=
+					types.GetCertificateStatusEnumTypeAccepted {
+					return false
+				}
+
+				status, _ := ocspStatus(result.Value())
+
+				return status != successful
+			},
+			"status: must be Failed when the OCSPResponse has no " +
+				"certificate status (M06.FR.04)",
+		},
+	}
 }
