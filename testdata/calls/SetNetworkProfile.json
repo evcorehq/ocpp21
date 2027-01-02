@@ -35,6 +35,26 @@
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com:443/a%20b/?c=d&e", "securityProfile": 2}}
   },
   {
+    "name": "empty port",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com:/", "securityProfile": 2}}
+  },
+  {
+    "name": "IPv6 address with a zone",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "ws://[fe80::1%25eth0]:80/", "securityProfile": 2}}
+  },
+  {
+    "name": "address of a future version",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://[v1.a:b]/", "securityProfile": 2}}
+  },
+  {
+    "name": "escaped letter in the host",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://%65xample.com/", "securityProfile": 2}}
+  },
+  {
     "name": "user and password",
     "rule": "",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://user:p%40ss@csms.example.com", "securityProfile": 2}}
@@ -68,6 +88,21 @@
     "name": "brackets without an IPv6 address",
     "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://[bad]/ocpp", "securityProfile": 2}}
+  },
+  {
+    "name": "only a port",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://:443/ocpp", "securityProfile": 2}}
+  },
+  {
+    "name": "IPv6 address with two gaps",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://[2001::db8::1]/ocpp", "securityProfile": 2}}
+  },
+  {
+    "name": "IPv4 address in brackets",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://[192.0.2.1]/ocpp", "securityProfile": 2}}
   },
   {
     "name": "space in the path",

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/asn1"
 	"encoding/base64"
-	"net/url"
+	"net/netip"
 	"regexp"
 	"strings"
 	"unicode"
@@ -45,37 +45,42 @@ var urn = regexp.MustCompile(
 		`(#(` + urnCharacter + `|[/?])*)?$`,
 )
 
-// authorityPart has the characters of the user and of the host of a URL.
-// Package url reads their order, the port and the address in brackets.
-const authorityPart = `[A-Za-z0-9._~!$&'()*+,;=:%\[\]-]*`
+// The characters of a URL, each one plain or escaped (RFC 3986, section 2).
+const (
+	hostCharacter = `([A-Za-z0-9._~!$&'()*+,;=-]|%[0-9A-Fa-f]{2})`
+	userCharacter = `(` + hostCharacter + `|:)`
+	pathCharacter = `(` + hostCharacter + `|[:@/])`
+)
 
-// urlCharacter is a character of a path, or an escaped one.
-const urlCharacter = `([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})`
-
-// urlForm is the form of a URL: a scheme, an authority, a path, a query and a
-// fragment (RFC 3986, appendix A).
+// urlForm is the form of a URL with a host: a scheme, an authority, a path, a
+// query and a fragment (RFC 3986, appendix A). Its group address is the IPv6
+// address of the host, which can have a zone (RFC 6874, section 2).
 var urlForm = regexp.MustCompile(
-	`^[A-Za-z][A-Za-z0-9+.-]*://(` + authorityPart + `@)?` + authorityPart +
-		`(/(` + urlCharacter + `|/)*)?` +
-		`(\?(` + urlCharacter + `|[/?])*)?` +
-		`(#(` + urlCharacter + `|[/?])*)?$`,
+	`^[A-Za-z][A-Za-z0-9+.-]*://(` + userCharacter + `*@)?` +
+		`(` + hostCharacter + `+` +
+		`|\[(?P<address>[0-9A-Fa-f:.]+)(%25` + hostCharacter + `+)?\]` +
+		`|\[[Vv][0-9A-Fa-f]+\.[A-Za-z0-9._~!$&'()*+,;=:-]+\])(:[0-9]*)?` +
+		`(/` + pathCharacter + `*)?(\?(` + pathCharacter + `|\?)*)?` +
+		`(#(` + pathCharacter + `|\?)*)?$`,
 )
 
 // isURL reports whether text is a URL with a host (RFC 3986, section 3).
 func isURL(text string) bool {
-	address, err := url.Parse(text)
+	parts := urlForm.FindStringSubmatch(text)
+	if parts == nil {
+		return false
+	}
 
-	return err == nil && hasHost(address) && urlForm.MatchString(text)
+	address := parts[urlForm.SubexpIndex("address")]
+
+	return address == "" || isIPv6(address)
 }
 
-// hasHost reports whether the URL names a host. Only an address in brackets can
-// have a colon. Package url also takes one without them, and reads its end as
-// the port.
-func hasHost(address *url.URL) bool {
-	host := address.Hostname()
+// isIPv6 reports whether text is an IPv6 address.
+func isIPv6(text string) bool {
+	address, err := netip.ParseAddr(text)
 
-	return host != "" && (strings.HasPrefix(address.Host, "[") ||
-		!strings.Contains(host, ":"))
+	return err == nil && address.Is6()
 }
 
 // isWebSocketURL reports whether text is an OCPP-J endpoint URL, which "can be
