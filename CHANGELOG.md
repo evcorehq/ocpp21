@@ -33,6 +33,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses a SetNetworkProfile whose `preferredNetwork` is
+  not a mobile country code and a mobile network code, such as `20404`
+  (Datatypes, section 2.6).
+  ([#85](https://github.com/evcorehq/ocpp21/issues/85))
 - `Dispatcher.Sending` refuses an identity that no Charging Station can connect
   with, such as `CS:1`: in SetVariables and in
   SetNetworkProfile (Part 4, section 3.1.1).

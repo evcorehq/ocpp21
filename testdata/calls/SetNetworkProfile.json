@@ -98,5 +98,40 @@
     "name": "identity with a slash",
     "rule": "Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "identity": "CS/1"}}
+  },
+  {
+    "name": "APN without a preferred network",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wireless0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "apn": {"apn": "internet", "apnAuthentication": "AUTO"}}}
+  },
+  {
+    "name": "preferred network",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wireless0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "apn": {"apn": "internet", "apnAuthentication": "AUTO", "preferredNetwork": "20404"}}}
+  },
+  {
+    "name": "preferred network with a long MNC",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wireless0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "apn": {"apn": "internet", "apnAuthentication": "AUTO", "preferredNetwork": "310410"}}}
+  },
+  {
+    "name": "name of the preferred network",
+    "rule": "Datatypes, section 2.6",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wireless0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "apn": {"apn": "internet", "apnAuthentication": "AUTO", "preferredNetwork": "KPN"}}}
+  },
+  {
+    "name": "preferred network without MNC",
+    "rule": "Datatypes, section 2.6",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wireless0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "apn": {"apn": "internet", "apnAuthentication": "AUTO", "preferredNetwork": "204"}}}
+  },
+  {
+    "name": "preferred network with a separator",
+    "rule": "Datatypes, section 2.6",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wireless0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "apn": {"apn": "internet", "apnAuthentication": "AUTO", "preferredNetwork": "204-04"}}}
+  },
+  {
+    "name": "empty preferred network",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wireless0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "apn": {"apn": "internet", "apnAuthentication": "AUTO", "preferredNetwork": ""}}}
   }
 ]
