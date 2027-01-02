@@ -33,6 +33,11 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses an `ocppCsmsUrl` without a host, such as `wss:`,
+  or with a scheme other than `ws` and `wss` (Datatypes, section 2.71; Part 4,
+  section 3.1.1). A
+  `receiptUrl` without a host counts as no answer.
+  ([#81](https://github.com/evcorehq/ocpp21/issues/81))
 - `Dispatcher.Sending` refuses a charging schedule with an
   `absolutePriceSchedule` and a `priceLevelSchedule`. The CSMS may send one of
   them (K17.FR.19, K18.FR.07 and K19.FR.07).

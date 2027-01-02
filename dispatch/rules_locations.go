@@ -28,12 +28,24 @@ func publishRules() []rule[publishfirmware.Request] {
 
 // networkRules are the rules for a network profile of the Charging Station.
 func networkRules() []rule[setnetworkprofile.Request] {
-	return []rule[setnetworkprofile.Request]{{
-		func(request setnetworkprofile.Request) bool {
-			return !isURI(request.ConnectionData().OcppCsmsUrl().Value())
+	return []rule[setnetworkprofile.Request]{
+		{
+			func(request setnetworkprofile.Request) bool {
+				return !isURL(request.ConnectionData().OcppCsmsUrl().Value())
+			},
+			"connectionData.ocppCsmsUrl: must be a URL with a host " +
+				"(Datatypes, section 2.71)",
 		},
-		"connectionData.ocppCsmsUrl: must be a URL (Datatypes, section 2.71)",
-	}}
+		{
+			func(request setnetworkprofile.Request) bool {
+				return !isWebSocket(
+					request.ConnectionData().OcppCsmsUrl().Value(),
+				)
+			},
+			"connectionData.ocppCsmsUrl: must have the scheme ws or wss " +
+				"(Part 4, section 3.1.1)",
+		},
+	}
 }
 
 // schemeCharacters are the characters of a URI scheme (RFC 3986, section 3.1),
@@ -51,4 +63,28 @@ func isURI(text string) bool {
 
 	return found && strings.TrimLeft(scheme, schemeLetters) != scheme &&
 		strings.Trim(scheme, schemeCharacters) == ""
+}
+
+// isURL reports whether text is a URI that names a host, such as
+// "https://example.com/a". It reads as little of the rest as isURI.
+func isURL(text string) bool {
+	_, rest, found := strings.Cut(text, "://")
+	authority := rest
+
+	if end := strings.IndexAny(rest, "/?#"); end >= 0 {
+		authority = rest[:end]
+	}
+
+	host := authority[strings.LastIndex(authority, "@")+1:]
+
+	return found && isURI(text) && host != "" && host[0] != ':'
+}
+
+// isWebSocket reports whether text has the scheme of a WebSocket: "This OCPP-J
+// endpoint URL can be any URL with a "ws" or "wss" scheme" (Part 4, section
+// 3.1.1). Upper-case letters count too (RFC 3986, section 3.1).
+func isWebSocket(text string) bool {
+	scheme, _, _ := strings.Cut(text, ":")
+
+	return strings.EqualFold(scheme, "ws") || strings.EqualFold(scheme, "wss")
 }

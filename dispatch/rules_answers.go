@@ -392,9 +392,9 @@ func receiptRules() []rule[settlementAnswer] {
 		func(done settlementAnswer) bool {
 			receipt := done.response.ReceiptUrl()
 
-			return receipt != nil && !isURI(receipt.Value())
+			return receipt != nil && !isURL(receipt.Value())
 		},
-		"receiptUrl: must be a URL (Messages, section 1.57.2)",
+		"receiptUrl: must be a URL with a host (Messages, section 1.57.2)",
 	}}
 }
 
