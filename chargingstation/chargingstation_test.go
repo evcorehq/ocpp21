@@ -90,7 +90,7 @@ func told(
 	return chargingstation.Instruction{
 		MessageId: messageId, Message: about(action, reportId),
 		Once: once, Accepted: false,
-		Done: nil, Transactions: nil, Connectors: nil,
+		Done: nil, Transactions: nil, Events: nil, Connectors: nil,
 	}
 }
 
@@ -312,7 +312,7 @@ func TestChargingStation_Sent_everyEVSEWhenAccepted(t *testing.T) {
 func everyEVSE() chargingstation.Instruction {
 	return chargingstation.Instruction{
 		MessageId: callId, Once: false, Accepted: false,
-		Done: nil, Transactions: nil, Connectors: nil,
+		Done: nil, Transactions: nil, Events: nil, Connectors: nil,
 		Message: chargingstation.Message{
 			Action: ocpp21j.ActionMeterValues, RequestId: nil,
 			EvseId: nil, ConnectorId: nil,
@@ -336,7 +336,7 @@ func TestChargingStation_MaySend_statusOfOlderVersion(t *testing.T) {
 	}
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: message, Once: false, Accepted: false,
-		Done: []int32{one}, Transactions: nil, Connectors: nil,
+		Done: []int32{one}, Transactions: nil, Events: nil, Connectors: nil,
 	})
 
 	message.ConnectorId = new(one)
@@ -375,12 +375,12 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(new(one), new(two)),
 		Once: true, Accepted: false,
-		Done: nil, Transactions: nil, Connectors: nil,
+		Done: nil, Transactions: nil, Events: nil, Connectors: nil,
 	})
 	every := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(nil, nil),
 		Once: false, Accepted: false,
-		Done: nil, Transactions: nil, Connectors: nil,
+		Done: nil, Transactions: nil, Events: nil, Connectors: nil,
 	})
 
 	for name, test := range map[string]struct {
@@ -788,6 +788,76 @@ func TestChargingStation_Sent_triggerAfterEventWithoutEVSE(t *testing.T) {
 	}
 }
 
+// An event without its EVSE leaves open which trigger is over, and the Charging
+// Station may send the events of the other ones only. An event of an EVSE that
+// no open trigger names was not requested (B02.FR.09).
+func TestChargingStation_MaySend_eventOfOtherEVSE(t *testing.T) {
+	t.Parallel()
+
+	const (
+		event1, event2            = "T1", "T2"
+		firstId, secondId, lastId = 1, 2, 3
+	)
+
+	one, two := new(int32(firstId)), new(int32(secondId))
+	three := new(int32(lastId))
+
+	// The station accepted the triggers asked, sent an event without its EVSE,
+	// accepted the triggers later, and sent the event of then. want says
+	// whether EVSE 1, 2 and 3 may send another event, and an event without its
+	// EVSE.
+	for name, test := range map[string]struct {
+		asked, later []*int32
+		then         *int32
+		want         []bool
+	}{
+		"an EVSE without a trigger": {
+			asked: []*int32{one, one, two}, later: nil, then: one,
+			want: []bool{true, true, false, true},
+		},
+		"the second event of an EVSE with one trigger": {
+			asked: []*int32{one, two, one}, later: nil, then: two,
+			want: []bool{true, false, false, true},
+		},
+		"both triggers of the time of the event are over": {
+			asked: []*int32{one, two}, later: []*int32{three}, then: one,
+			want: []bool{false, false, true, true},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			station := sendsAll(t,
+				askedForEvents(t, test.asked),
+				[]chargingstation.Message{event(event1, nil)},
+			)
+			station = asksForEvents(t, station, test.later)
+			station = sendsAll(t, station,
+				[]chargingstation.Message{event(event2, test.then)})
+
+			got := maySendEvents(station, []*int32{one, two, three, nil})
+			if !slices.Equal(got, test.want) {
+				t.Errorf("got %v, want %v: %+v",
+					got, test.want, station.Triggered())
+			}
+		})
+	}
+}
+
+// maySendEvents returns whether the Charging Station may send an event of each
+// EVSE.
+func maySendEvents(
+	station chargingstation.ChargingStation,
+	evses []*int32,
+) []bool {
+	allowed := make([]bool, len(evses))
+	for index, evseId := range evses {
+		allowed[index] = station.MaySend(event("T3", evseId))
+	}
+
+	return allowed
+}
+
 // askedForEvents returns a pending Charging Station that accepted one trigger
 // for a TransactionEventRequest of each EVSE. Nil stands for every EVSE.
 func askedForEvents(
@@ -816,7 +886,7 @@ func asksForEvents(
 			Message:   event("", evseId),
 			MessageId: strconv.Itoa(index),
 			Once:      evseId != nil, Accepted: false,
-			Done: nil, Transactions: nil, Connectors: nil,
+			Done: nil, Transactions: nil, Events: nil, Connectors: nil,
 		})
 	}
 

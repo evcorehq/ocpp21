@@ -91,6 +91,10 @@ type Instruction struct {
 	// Transactions holds the transactions whose TransactionEventRequest came.
 	// That message may leave out its EVSE (E01.FR.16).
 	Transactions []string `json:"transactions,omitempty"`
+	// Events holds the numbers of the TransactionEventRequests that may have
+	// completed the instruction. Each of them completed one of the instructions
+	// that hold its number. It is for an instruction with Once.
+	Events []int `json:"events,omitempty"`
 	// Connectors holds the connectors whose StatusNotification came. That
 	// message is about a connector, so its EVSE is not in Done.
 	Connectors []Connector `json:"connectors,omitempty"`
@@ -112,6 +116,7 @@ func (i Instruction) clone() Instruction {
 	i.TransactionId = cloned(i.TransactionId)
 	i.Done = slices.Clone(i.Done)
 	i.Transactions = slices.Clone(i.Transactions)
+	i.Events = slices.Clone(i.Events)
 	i.Connectors = slices.Clone(i.Connectors)
 
 	return i
@@ -204,7 +209,8 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // only a message that names no EVSE does so.
 //
 // A TransactionEventRequest names its EVSE only once (E01.FR.16). One that
-// names none can count for the instruction of any EVSE: see [widened].
+// names none can count for the instruction of any EVSE: see
+// [ChargingStation.sentOnce].
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 	if c.registration == types.RegistrationStatusEnumTypePending &&
 		message.TransactionId != nil {
@@ -218,14 +224,12 @@ func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 // status is Pending. The event counts for the first of these instructions, so
 // that the ones that stay allow every event that can still come:
 //
-//   - an instruction for the EVSE that the event names;
+//   - an instruction for one event of the EVSE that the event names;
 //   - one for every EVSE, which allows one event of each transaction;
 //   - any other one.
 func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
 	if message.EvseId != nil {
-		ended, changed := c.without(func(kept Instruction) bool {
-			return kept.Once && kept.EvseId != nil && kept.allows(message)
-		})
+		ended, changed := c.sentOnce(message)
 		if changed {
 			return ended, true
 		}
@@ -238,14 +242,20 @@ func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
 		return c.note(index, message), true
 	}
 
-	return c.widened(message).without(func(kept Instruction) bool {
-		return kept.allows(message)
-	})
+	return c.sentOnce(message)
 }
 
 // complete ends the oldest instruction that the message completes. Without one,
 // it notes the message in the oldest instruction that allows it.
 func (c ChargingStation) complete(message Message) (ChargingStation, bool) {
+	index := slices.IndexFunc(c.triggered, func(kept Instruction) bool {
+		return kept.allows(message) && c.ends(kept, message)
+	})
+	if index != noIndex && c.triggered[index].Once &&
+		message.TransactionId != nil {
+		return c.sentOnce(message)
+	}
+
 	ended, changed := c.without(func(kept Instruction) bool {
 		return kept.allows(message) && c.ends(kept, message)
 	})
@@ -253,7 +263,7 @@ func (c ChargingStation) complete(message Message) (ChargingStation, bool) {
 		return ended, changed
 	}
 
-	index := slices.IndexFunc(c.triggered, func(kept Instruction) bool {
+	index = slices.IndexFunc(c.triggered, func(kept Instruction) bool {
 		return kept.allows(message)
 	})
 	if index == noIndex {
@@ -269,45 +279,6 @@ func (c ChargingStation) note(index int, message Message) ChargingStation {
 	c.triggered[index] = c.triggered[index].after(message)
 
 	return c
-}
-
-// widened returns c before one of the instructions for the message ends. When
-// they are for different EVSEs, nobody can tell which one the message
-// completes. So each of them then counts for any EVSE. Their number stays the
-// same, and the station can send as many messages as before.
-func (c ChargingStation) widened(message Message) ChargingStation {
-	allows := func(kept Instruction) bool { return kept.allows(message) }
-
-	oldest := slices.IndexFunc(c.triggered, allows)
-	if oldest == noIndex {
-		return c
-	}
-
-	evseId := c.triggered[oldest].EvseId
-	if !slices.ContainsFunc(c.triggered, func(kept Instruction) bool {
-		return allows(kept) && !isSame(kept.EvseId, evseId)
-	}) {
-		return c
-	}
-
-	c.triggered = slices.Clone(c.triggered)
-	for index, kept := range c.triggered {
-		if allows(kept) {
-			c.triggered[index].EvseId = nil
-			c.triggered[index].ConnectorId = nil
-		}
-	}
-
-	return c
-}
-
-// isSame reports whether two optional values are both absent or equal.
-func isSame(one, other *int32) bool {
-	if one == nil || other == nil {
-		return one == other
-	}
-
-	return *one == *other
 }
 
 // after returns the instruction after the message came for it. Another message
