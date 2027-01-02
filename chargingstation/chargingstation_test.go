@@ -673,3 +673,187 @@ func TestChargingStation_RecordMeterValues(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+// A TransactionEventRequest names its EVSE only once (E01.FR.16). So an event
+// without one can be for a trigger of one EVSE or for a trigger of every EVSE.
+// The Charging Station may send all events that the triggers asked for, in any
+// order, and no other one (B02.FR.02 and B02.FR.09).
+func TestChargingStation_Sent_eventWithoutEVSE(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvent, secondEvent = "T1", "T2"
+		firstId, secondId       = 1, 2
+	)
+
+	one, two := new(int32(firstId)), new(int32(secondId))
+
+	for name, test := range map[string]struct {
+		asked []*int32
+		sent  []chargingstation.Message
+	}{
+		"every EVSE, then one": {
+			asked: []*int32{nil, two},
+			sent: []chargingstation.Message{
+				event(firstEvent, nil), event(secondEvent, two),
+				event(secondEvent, nil),
+			},
+		},
+		"one EVSE, then every one": {
+			asked: []*int32{two, nil},
+			sent: []chargingstation.Message{
+				event(firstEvent, nil), event(secondEvent, nil),
+				event(secondEvent, two),
+			},
+		},
+		"two EVSEs, the last one first": {
+			asked: []*int32{one, two},
+			sent: []chargingstation.Message{
+				event(secondEvent, nil), event(firstEvent, one),
+			},
+		},
+		"one EVSE twice": {
+			asked: []*int32{two, two},
+			sent: []chargingstation.Message{
+				event(secondEvent, nil), event(secondEvent, two),
+			},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			station := sendsAll(t, askedForEvents(t, test.asked), test.sent)
+
+			if slices.ContainsFunc(test.sent, station.MaySend) {
+				t.Errorf("one more may go: %+v", station.Triggered())
+			}
+		})
+	}
+}
+
+// An event without its EVSE leaves it open which trigger is over. A trigger
+// that comes after it must not change that: the Charging Station may still send
+// every event that the triggers asked for, and no other one (B02.FR.02 and
+// B02.FR.09).
+func TestChargingStation_Sent_triggerAfterEventWithoutEVSE(t *testing.T) {
+	t.Parallel()
+
+	const (
+		event1, event2, event3    = "T1", "T2", "T3"
+		firstId, secondId, lastId = 1, 2, 3
+	)
+
+	one, two := new(int32(firstId)), new(int32(secondId))
+	three := new(int32(lastId))
+
+	// The station accepted triggers for EVSE 1 and 2, and sent an event of EVSE
+	// 1 that did not name it.
+	for name, test := range map[string]struct {
+		asked *int32
+		sent  []chargingstation.Message
+	}{
+		"the EVSE of the new trigger comes first": {
+			asked: three,
+			sent: []chargingstation.Message{
+				event(event3, three), event(event2, two),
+			},
+		},
+		"the event of the new trigger names no EVSE": {
+			asked: three,
+			sent: []chargingstation.Message{
+				event(event3, nil), event(event2, two),
+			},
+		},
+		"the new trigger is for every EVSE": {
+			asked: nil,
+			sent: []chargingstation.Message{
+				event(event3, three), event(event2, nil), event(event2, two),
+			},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			station := sendsAll(t,
+				askedForEvents(t, []*int32{one, two}),
+				[]chargingstation.Message{event(event1, nil)},
+			)
+			station = asksForEvents(t, station, []*int32{test.asked})
+			station = sendsAll(t, station, test.sent)
+
+			if slices.ContainsFunc(test.sent, station.MaySend) {
+				t.Errorf("one more may go: %+v", station.Triggered())
+			}
+		})
+	}
+}
+
+// askedForEvents returns a pending Charging Station that accepted one trigger
+// for a TransactionEventRequest of each EVSE. Nil stands for every EVSE.
+func askedForEvents(
+	t *testing.T,
+	evses []*int32,
+) chargingstation.ChargingStation {
+	t.Helper()
+
+	return asksForEvents(t, boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending,
+	), evses)
+}
+
+// asksForEvents returns the Charging Station after it accepted the triggers of
+// askedForEvents.
+func asksForEvents(
+	t *testing.T,
+	station chargingstation.ChargingStation,
+	evses []*int32,
+) chargingstation.ChargingStation {
+	t.Helper()
+
+	for index, evseId := range evses {
+		station = accepted(t, station, chargingstation.Instruction{
+			Message:   event("", evseId),
+			MessageId: strconv.Itoa(index),
+			Once:      evseId != nil, Accepted: false,
+			Done: nil, Transactions: nil, Connectors: nil,
+		})
+	}
+
+	return station
+}
+
+// sendsAll returns the Charging Station after it sent the messages. Each of
+// them must be allowed.
+func sendsAll(
+	t *testing.T,
+	station chargingstation.ChargingStation,
+	messages []chargingstation.Message,
+) chargingstation.ChargingStation {
+	t.Helper()
+
+	for index, message := range messages {
+		if !station.MaySend(message) {
+			t.Fatalf("message %d may not go: %+v", index, station.Triggered())
+		}
+
+		station, _ = station.Sent(message)
+	}
+
+	return station
+}
+
+// event returns a TransactionEventRequest. It has no transactionId when
+// transactionId is empty, as in an instruction.
+func event(transactionId string, evseId *int32) chargingstation.Message {
+	message := chargingstation.Message{
+		Action: ocpp21j.ActionTransactionEvent, RequestId: nil,
+		EvseId: evseId, ConnectorId: nil,
+		CertificateType: "", TransactionId: nil,
+	}
+	if transactionId != "" {
+		message.TransactionId = &transactionId
+	}
+
+	return message
+}
