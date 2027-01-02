@@ -476,18 +476,29 @@ func credentialOf(
 
 	owner, name := component.Name().Value(), variable.Name().Value()
 	isPassword := strings.EqualFold(name, basicAuthPassword)
-	slot := component.Instance()
+	slot := slotOf(component)
 
 	switch {
 	case strings.EqualFold(owner, securityCtrlr) && isPassword:
 		return credential{name: basicAuthPassword, slot: noSlot}
-	case !strings.EqualFold(owner, networkConfiguration) || slot == nil:
+	case !strings.EqualFold(owner, networkConfiguration) || slot == noSlot:
 		return other
 	case isPassword:
-		return credential{name: basicAuthPassword, slot: slot.Value()}
+		return credential{name: basicAuthPassword, slot: slot}
 	case strings.EqualFold(name, securityProfile):
-		return credential{name: securityProfile, slot: slot.Value()}
+		return credential{name: securityProfile, slot: slot}
 	default:
 		return other
 	}
+}
+
+// slotOf returns the instance of a component. An empty string is no instance
+// (B06.FR.15).
+func slotOf(component types.ComponentType) string {
+	instance := component.Instance()
+	if instance == nil {
+		return noSlot
+	}
+
+	return instance.Value()
 }

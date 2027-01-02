@@ -173,6 +173,10 @@ with the section names of Conventional Changelog. The project follows
   not go out (errata 2026-09, item 2.30). Neither does a default control with a
   startTime or a duration in the curve of its LimitMaxDischarge (R04.FR.12).
   ([#53](https://github.com/evcorehq/ocpp21/pull/53))
+- `credentials.Sending` and `credentials.Answered` ignore the component
+  `NetworkConfiguration` with an empty instance, as they do without one
+  (B06.FR.15). Before, its password counted as the one of SecurityCtrlr.
+  ([#89](https://github.com/evcorehq/ocpp21/issues/89))
 
 ### Documentation
 
