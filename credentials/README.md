@@ -13,7 +13,9 @@ of the Component SecurityCtrlr. It sets a higher security profile with
 SetNetworkProfile, which the station uses once it connects with the new network
 profile. That network profile can also hold a password of its own (B09.FR.14).
 SetVariables can set both values of a network profile too, on the Component
-NetworkConfiguration, whose instance is the configurationSlot. So the [Store]
+NetworkConfiguration, whose instance is the configurationSlot. Only these
+Variables count: one of the same name with an instance, in a Component of an
+EVSE, or in SecurityCtrlr with an instance, is another value. So the [Store]
 keeps a password for each slot. A SetNetworkProfile without a password takes the
 one of its slot away.
 

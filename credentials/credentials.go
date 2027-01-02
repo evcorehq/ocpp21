@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -131,8 +132,9 @@ type Store interface {
 // each CALL of the CSMS, before the CALL goes out. For a signed CALL, call it
 // with the normal message in it, from ocpp21j.ExtractSigned. It returns
 // [ErrInvalidValue], so that the CALL is not sent, for a password that is not
-// a passwordString of 16 to 64 characters (A00.FR.205), and for a security
-// profile that is not 0 to 3. It then opens no change.
+// a passwordString of 16 to 64 characters (A00.FR.205), for a security profile
+// that is not 0 to 3, and for a request that sets one of them twice for a slot
+// (B05.FR.13). It then opens no change.
 func Sending(store Store) func(
 	ctx context.Context,
 	identity ocpp21j.ChargingStationIdentity,
@@ -234,7 +236,29 @@ func changesOfVariables(payload json.RawMessage) ([]change, error) {
 		changes = append(changes, each)
 	}
 
-	return changes, nil
+	return changes, once(changes)
+}
+
+// once returns an error when two changes are for the same value of the same
+// slot. A request has each Variable once (B05.FR.13).
+func once(changes []change) error {
+	for index, each := range changes {
+		if slices.ContainsFunc(changes[:index], each.isFor) {
+			return fmt.Errorf(
+				"%w: slot %q: a password or a security profile must be "+
+					"there once (B05.FR.13)", ErrInvalidValue, each.slot,
+			)
+		}
+	}
+
+	return nil
+}
+
+// isFor reports whether the other change is for the same value of the same
+// slot.
+func (c change) isFor(other change) bool {
+	return c.slot == other.slot &&
+		(c.password == nil) == (other.password == nil)
 }
 
 // changesOfProfile returns the changes of a SetNetworkProfileRequest.
@@ -463,39 +487,52 @@ type credential struct{ name, slot string }
 // credentialOf returns the credential in a Variable. SecurityCtrlr holds a
 // password for every network profile that has none (B09.FR.16). The instance of
 // NetworkConfiguration is the configurationSlot. attributeType is Actual when
-// it is absent.
+// it is absent. A Variable with an instance, one of an EVSE, and one of
+// SecurityCtrlr with an instance are other values.
 func credentialOf(
 	component types.ComponentType,
 	variable types.VariableType,
 	attribute *types.AttributeEnumType,
 ) credential {
 	other := credential{name: "", slot: noSlot}
-	if attribute != nil && *attribute != types.AttributeEnumTypeActual {
+	if attribute != nil && *attribute != types.AttributeEnumTypeActual ||
+		component.Evse() != nil ||
+		instanceOf(variable.Instance()) != noSlot {
 		return other
 	}
 
-	owner, name := component.Name().Value(), variable.Name().Value()
-	isPassword := strings.EqualFold(name, basicAuthPassword)
-	slot := slotOf(component)
+	slot := instanceOf(component.Instance())
+	name := nameOf(variable)
 
 	switch {
-	case strings.EqualFold(owner, securityCtrlr) && isPassword:
-		return credential{name: basicAuthPassword, slot: noSlot}
-	case !strings.EqualFold(owner, networkConfiguration) || slot == noSlot:
+	case strings.EqualFold(component.Name().Value(), securityCtrlr):
+		if name != basicAuthPassword || slot != noSlot {
+			return other
+		}
+	case !strings.EqualFold(component.Name().Value(), networkConfiguration),
+		slot == noSlot, name == "":
 		return other
-	case isPassword:
-		return credential{name: basicAuthPassword, slot: slot}
-	case strings.EqualFold(name, securityProfile):
-		return credential{name: securityProfile, slot: slot}
 	default:
-		return other
 	}
+
+	return credential{name: name, slot: slot}
 }
 
-// slotOf returns the instance of a component. An empty string is no instance
-// (B06.FR.15).
-func slotOf(component types.ComponentType) string {
-	instance := component.Instance()
+// nameOf returns basicAuthPassword or securityProfile when the Variable has
+// that name, and an empty string for another one.
+func nameOf(variable types.VariableType) string {
+	for _, name := range []string{basicAuthPassword, securityProfile} {
+		if strings.EqualFold(variable.Name().Value(), name) {
+			return name
+		}
+	}
+
+	return ""
+}
+
+// instanceOf returns the text of the instance of a Component or a Variable. An
+// empty string is no instance (B06.FR.15).
+func instanceOf(instance *types.IdentifierString50) string {
 	if instance == nil {
 		return noSlot
 	}
