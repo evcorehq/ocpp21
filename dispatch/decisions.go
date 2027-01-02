@@ -50,8 +50,9 @@ func decisions() map[ocpp21j.Action]handler {
 			saveNothing,
 		),
 		ocpp21j.ActionNotifyEVChargingNeeds: handle(
-			askOr(decider.Decider.NotifyEVChargingNeeds, noChargingProfile),
-			saveEvent,
+			askOr(fitting(
+				decider.Decider.NotifyEVChargingNeeds, needsRules()...,
+			), noChargingProfile), saveEvent,
 		),
 		ocpp21j.ActionNotifyEVChargingSchedule: handle(
 			ask(decider.Decider.NotifyEVChargingSchedule), saveEvent,
