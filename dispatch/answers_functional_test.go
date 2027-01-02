@@ -33,6 +33,8 @@ func TestDispatcher_answerRules(t *testing.T) {
 		ocpp21j.ActionAuthorize,
 		ocpp21j.ActionGet15118EVCertificate,
 		ocpp21j.ActionGetCertificateChainStatus,
+		ocpp21j.ActionGetCertificateStatus,
+		ocpp21j.ActionNotifySettlement,
 		ocpp21j.ActionPullDynamicScheduleUpdate,
 		ocpp21j.ActionTransactionEvent,
 		ocpp21j.ActionVatNumberValidation,

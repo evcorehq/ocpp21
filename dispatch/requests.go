@@ -5,7 +5,6 @@ import (
 	"github.com/evcorehq/ocpp21messages/afrrsignal"
 	"github.com/evcorehq/ocpp21messages/cancelreservation"
 	"github.com/evcorehq/ocpp21messages/changeavailability"
-	"github.com/evcorehq/ocpp21messages/changetransactiontariff"
 	"github.com/evcorehq/ocpp21messages/clearcache"
 	"github.com/evcorehq/ocpp21messages/cleardisplaymessage"
 	"github.com/evcorehq/ocpp21messages/cleartariffs"
@@ -30,11 +29,8 @@ import (
 	"github.com/evcorehq/ocpp21messages/requeststoptransaction"
 	"github.com/evcorehq/ocpp21messages/reservenow"
 	"github.com/evcorehq/ocpp21messages/reset"
-	"github.com/evcorehq/ocpp21messages/setdefaulttariff"
-	"github.com/evcorehq/ocpp21messages/setdisplaymessage"
 	"github.com/evcorehq/ocpp21messages/setmonitoringbase"
 	"github.com/evcorehq/ocpp21messages/setmonitoringlevel"
-	"github.com/evcorehq/ocpp21messages/setnetworkprofile"
 	"github.com/evcorehq/ocpp21messages/unlockconnector"
 	"github.com/evcorehq/ocpp21messages/useprioritycharging"
 )
@@ -46,7 +42,6 @@ func plainChecks() map[ocpp21j.Action]callCheck {
 		ocpp21j.ActionAFRRSignal:                  obeys[afrrsignal.Request](),
 		ocpp21j.ActionCancelReservation:           obeys[cancelreservation.Request](),
 		ocpp21j.ActionChangeAvailability:          obeys[changeavailability.Request](),
-		ocpp21j.ActionChangeTransactionTariff:     obeys[changetransactiontariff.Request](),
 		ocpp21j.ActionClearCache:                  obeys[clearcache.Request](),
 		ocpp21j.ActionClearDisplayMessage:         obeys[cleardisplaymessage.Request](),
 		ocpp21j.ActionClearTariffs:                obeys[cleartariffs.Request](),
@@ -71,11 +66,8 @@ func plainChecks() map[ocpp21j.Action]callCheck {
 		ocpp21j.ActionRequestStopTransaction:      obeys[requeststoptransaction.Request](),
 		ocpp21j.ActionReserveNow:                  obeys[reservenow.Request](),
 		ocpp21j.ActionReset:                       obeys[reset.Request](),
-		ocpp21j.ActionSetDefaultTariff:            obeys[setdefaulttariff.Request](),
-		ocpp21j.ActionSetDisplayMessage:           obeys[setdisplaymessage.Request](),
 		ocpp21j.ActionSetMonitoringBase:           obeys[setmonitoringbase.Request](),
 		ocpp21j.ActionSetMonitoringLevel:          obeys[setmonitoringlevel.Request](),
-		ocpp21j.ActionSetNetworkProfile:           obeys[setnetworkprofile.Request](),
 		ocpp21j.ActionUnlockConnector:             obeys[unlockconnector.Request](),
 		ocpp21j.ActionUsePriorityCharging:         obeys[useprioritycharging.Request](),
 	}

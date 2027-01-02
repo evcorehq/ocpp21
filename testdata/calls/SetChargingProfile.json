@@ -303,5 +303,30 @@
     "name": "recurring without start",
     "rule": "K01.FR.40",
     "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Recurring", "recurrencyKind": "Daily", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "prices",
+    "rule": "",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "startSchedule": "2026-12-26T00:00:00Z", "chargingRateUnit": "W", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 1000}], "absolutePriceSchedule": {"timeAnchor": "2026-12-26T00:00:00Z", "priceScheduleID": 1, "currency": "EUR", "language": "en", "priceAlgorithm": "urn:iso:std:iso:15118:-20:PriceAlgorithm:1-Power", "priceRuleStacks": [{"duration": 60, "priceRule": [{"energyFee": {"exponent": 0, "value": 1}, "powerRangeStart": {"exponent": 0, "value": 0}}]}]}, "digestValue": "c2hhMjU2"}]}}
+  },
+  {
+    "name": "price language en_US",
+    "rule": "Datatypes, section 2.1",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "startSchedule": "2026-12-26T00:00:00Z", "chargingRateUnit": "W", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 1000}], "absolutePriceSchedule": {"timeAnchor": "2026-12-26T00:00:00Z", "priceScheduleID": 1, "currency": "EUR", "language": "en_US", "priceAlgorithm": "urn:iso:std:iso:15118:-20:PriceAlgorithm:1-Power", "priceRuleStacks": [{"duration": 60, "priceRule": [{"energyFee": {"exponent": 0, "value": 1}, "powerRangeStart": {"exponent": 0, "value": 0}}]}]}}]}}
+  },
+  {
+    "name": "price currency in lower case",
+    "rule": "Datatypes, section 2.1",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "startSchedule": "2026-12-26T00:00:00Z", "chargingRateUnit": "W", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 1000}], "absolutePriceSchedule": {"timeAnchor": "2026-12-26T00:00:00Z", "priceScheduleID": 1, "currency": "eur", "language": "en", "priceAlgorithm": "urn:iso:std:iso:15118:-20:PriceAlgorithm:1-Power", "priceRuleStacks": [{"duration": 60, "priceRule": [{"energyFee": {"exponent": 0, "value": 1}, "powerRangeStart": {"exponent": 0, "value": 0}}]}]}}]}}
+  },
+  {
+    "name": "price algorithm that is no URN",
+    "rule": "Datatypes, section 2.1",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "startSchedule": "2026-12-26T00:00:00Z", "chargingRateUnit": "W", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 1000}], "absolutePriceSchedule": {"timeAnchor": "2026-12-26T00:00:00Z", "priceScheduleID": 1, "currency": "EUR", "language": "en", "priceAlgorithm": "1-Power", "priceRuleStacks": [{"duration": 60, "priceRule": [{"energyFee": {"exponent": 0, "value": 1}, "powerRangeStart": {"exponent": 0, "value": 0}}]}]}}]}}
+  },
+  {
+    "name": "digest that is not base64",
+    "rule": "Datatypes, section 2.19",
+    "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "startSchedule": "2026-12-26T00:00:00Z", "chargingRateUnit": "W", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 1000}], "absolutePriceSchedule": {"timeAnchor": "2026-12-26T00:00:00Z", "priceScheduleID": 1, "currency": "EUR", "language": "en", "priceAlgorithm": "urn:iso:std:iso:15118:-20:PriceAlgorithm:1-Power", "priceRuleStacks": [{"duration": 60, "priceRule": [{"energyFee": {"exponent": 0, "value": 1}, "powerRangeStart": {"exponent": 0, "value": 0}}]}]}, "digestValue": "!!"}]}}
   }
 ]

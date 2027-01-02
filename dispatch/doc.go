@@ -36,6 +36,8 @@
 // It then returns [ErrInvalidCall] with the field and the ID of the rule:
 //
 //   - AdjustPeriodicEventStream: N14.FR.01.
+//   - ChangeTransactionTariff and SetDefaultTariff: a currency code of ISO
+//     4217, and a description that obeys the rules of SetDisplayMessage.
 //   - CertificateSigned and InstallCertificate: A00.FR.507. The certificate
 //     must be PEM encoded. The Charging Station verifies its content.
 //   - ClearChargingProfile: K10.FR.02 and K10.FR.06.
@@ -49,26 +51,33 @@
 //     32 hexadecimal digits.
 //   - RequestStartTransaction: F01.FR.11 and F02.FR.19, and the rules of
 //     SetChargingProfile for its charging profile.
-//   - SendLocalList: D01.FR.18.
+//   - SendLocalList: D01.FR.18, and C01.FR.17 for the languages and the
+//     personal message of an idTokenInfo.
 //   - SetChargingProfile: K01.FR.03, 16, 22, 31, 35, 38, 40, 41, 60, 63, 73,
 //     111, 122, 126, 143 and 145, K04.FR.03, K28.FR.01 and K28.FR.04. For
 //     bidirectional charging also Q03.FR.02, Q07.FR.02, Q07.FR.03, Q08.FR.01,
 //     Q08.FR.02, Q10.FR.01 and the limits per operation mode of section Q 2.2
 //     (V2X.05, V2X.07 and V2X.09). Only a TxProfile has a transactionId
-//     (Datatypes, section 2.17).
+//     (Datatypes, section 2.17). An absolutePriceSchedule has a currency code
+//     of ISO 4217, a language code and a URN as priceAlgorithm. A digestValue
+//     is base64 encoded (Datatypes, sections 2.1 and 2.19).
 //   - SetDERControl: R04.FR.12, 14, 16 and 50 to 56. The spec treats
 //     pctMaxDischargePower as required (errata 2026-09, item 2.28), and
 //     controlType must not be PowerMonitoringMustTrip (item 2.30). A scheduled
 //     control must have startTime and duration (Datatypes, section 2.37, and
 //     errata 2026-09, item 6.2.64). Only a VoltVar curve has
 //     reactivePowerParams (Datatypes, section 2.82).
+//   - SetDisplayMessage: O01.FR.17 and O02.FR.12. The language is a tag of RFC
+//     5646, such as "en-US". A message with format URI has a URI as content.
+//   - SetNetworkProfile: an ocppCsmsUrl that is a URL.
 //   - SetVariableMonitoring: N11.FR.09.
 //   - SetVariables: B05.FR.13.
 //   - TriggerMessage: F06.FR.13 and F06.FR.20.
 //   - UpdateDynamicSchedule: V2X.07.
 //   - UnpublishFirmware: an MD5 checksum of 32 hexadecimal digits.
 //   - UpdateFirmware: L01.FR.09 and L01.FR.11, when only one of signature and
-//     signingCertificate is set, and A00.FR.507. Its location is a URI.
+//     signingCertificate is set, and A00.FR.507. Its location is a URI, and
+//     its signature is base64 encoded.
 //
 // A rule that depends on the state of the station, such as the number of
 // phases or the values of its variables, is the work of the CSMS. Sending lets
@@ -88,15 +97,22 @@
 //   - Authorize: for a request with a contract certificate, certificateStatus
 //     and idTokenInfo.status must go together (C07.FR.13 to C07.FR.17). Status
 //     NotAtThisLocation has no evseId (C01.FR.22). A tariff has no validFrom
-//     (I08.FR.09).
+//     (I08.FR.09). The languages, the personal message and the tariff obey
+//     the rules of SendLocalList and SetDefaultTariff.
 //   - Get15118EVCertificate: status Accepted needs remainingContracts for a
-//     request with maximumContractCertificateChains (M01.FR.04).
+//     request with maximumContractCertificateChains (M01.FR.04). The
+//     exiResponse is base64 encoded.
 //   - GetCertificateChainStatus: one entry for each certificate of the request,
-//     with its certificateHashData and source (M07.FR.08).
+//     with its certificateHashData and source (M07.FR.08). Source CRL has no
+//     status Unknown (M07.FR.05 to M07.FR.07).
+//   - GetCertificateStatus: the ocspResult is an OCSPResponse (M06.FR.08 and
+//     M06.FR.09). The Dispatcher does not verify its content.
+//   - NotifySettlement: a receiptUrl that is a URL.
 //   - PullDynamicScheduleUpdate: status Accepted needs a limit or a setpoint
 //     (K28.FR.07), and a value of L2 or L3 needs the one of L1 (V2X.07).
 //   - TransactionEvent: a request with an idToken needs an idTokenInfo
 //     (E01.FR.12), with status Accepted for type NoAuthorization (C02.FR.02).
+//     Its texts obey the rules of Authorize.
 //   - VatNumberValidation: the vatNumber and the evseId of the request
 //     (C18.FR.10).
 //

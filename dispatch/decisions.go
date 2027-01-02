@@ -44,7 +44,9 @@ func decisions() map[ocpp21j.Action]handler {
 			answerChainStatus, saveNothing,
 		),
 		ocpp21j.ActionGetCertificateStatus: handle(
-			askOr(decider.Decider.GetCertificateStatus, noCertificateStatus),
+			askOr(fitting(
+				decider.Decider.GetCertificateStatus, ocspRules()...,
+			), noCertificateStatus),
 			saveNothing,
 		),
 		ocpp21j.ActionNotifyEVChargingNeeds: handle(
@@ -55,7 +57,9 @@ func decisions() map[ocpp21j.Action]handler {
 			ask(decider.Decider.NotifyEVChargingSchedule), saveEvent,
 		),
 		ocpp21j.ActionNotifySettlement: handle(
-			askOr(decider.Decider.NotifySettlement, noReceipt), saveEvent,
+			askOr(fitting(
+				decider.Decider.NotifySettlement, receiptRules()...,
+			), noReceipt), saveEvent,
 		),
 		ocpp21j.ActionOpenPeriodicEventStream: handle(
 			askOr(decider.Decider.OpenPeriodicEventStream, noStream), saveEvent,

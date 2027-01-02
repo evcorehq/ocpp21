@@ -11,6 +11,8 @@ import (
 	"github.com/evcorehq/ocpp21messages/authorize"
 	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
 	"github.com/evcorehq/ocpp21messages/getcertificatechainstatus"
+	"github.com/evcorehq/ocpp21messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp21messages/notifysettlement"
 	"github.com/evcorehq/ocpp21messages/transactionevent"
 	"github.com/evcorehq/ocpp21messages/vatnumbervalidation"
 	types "github.com/evcorehq/ocpp21types"
@@ -53,7 +55,7 @@ type authorization = answered[authorize.Request, authorize.Response]
 
 // authorizeRules are the rules for the answer to an AuthorizeRequest.
 func authorizeRules() []rule[authorization] {
-	return append(certificateRules(),
+	return append(slices.Concat(certificateRules(), shownRules()),
 		rule[authorization]{
 			func(done authorization) bool {
 				info := done.response.IdTokenInfo()
@@ -73,6 +75,19 @@ func authorizeRules() []rule[authorization] {
 			},
 			"tariff.validFrom: must be absent (I08.FR.09)",
 		},
+	)
+}
+
+// shownRules are the rules for the texts of the answer, which the Charging
+// Station shows.
+func shownRules() []rule[authorization] {
+	return slices.Concat(
+		infoRules(func(done authorization) []types.IdTokenInfoType {
+			return []types.IdTokenInfoType{done.response.IdTokenInfo()}
+		}),
+		tariffRules(func(done authorization) []types.TariffType {
+			return oneOrNone(done.response.Tariff())
+		}),
 	)
 }
 
@@ -185,6 +200,28 @@ type transactionAnswer = answered[
 
 // transactionRules are the rules for the answer to a TransactionEventRequest.
 func transactionRules() []rule[transactionAnswer] {
+	return slices.Concat(tokenRules(), updatedRules())
+}
+
+// updatedRules are the rules for the texts of the answer.
+func updatedRules() []rule[transactionAnswer] {
+	return append(
+		contentRules("updatedPersonalMessage", "Datatypes, section 2.66",
+			func(done transactionAnswer) []types.MessageContentType {
+				return append(
+					done.response.UpdatedPersonalMessageExtra(),
+					oneOrNone(done.response.UpdatedPersonalMessage())...,
+				)
+			},
+		),
+		infoRules(func(done transactionAnswer) []types.IdTokenInfoType {
+			return oneOrNone(done.response.IdTokenInfo())
+		})...,
+	)
+}
+
+// tokenRules are the rules for the idTokenInfo of the answer.
+func tokenRules() []rule[transactionAnswer] {
 	return []rule[transactionAnswer]{
 		{
 			func(done transactionAnswer) bool {
@@ -248,16 +285,24 @@ type contractAnswer = answered[
 // contractRules are the rules for the answer to a Get15118EVCertificateRequest.
 // Only an EV with ISO 15118-20 asks for a number of contracts.
 func contractRules() []rule[contractAnswer] {
-	return []rule[contractAnswer]{{
-		func(done contractAnswer) bool {
-			return done.request.MaximumContractCertificateChains() != nil &&
-				done.response.RemainingContracts() == nil &&
-				done.response.Status() ==
-					types.Iso15118EVCertificateStatusEnumTypeAccepted
+	return []rule[contractAnswer]{
+		{
+			func(done contractAnswer) bool {
+				return done.request.MaximumContractCertificateChains() != nil &&
+					done.response.RemainingContracts() == nil &&
+					done.response.Status() ==
+						types.Iso15118EVCertificateStatusEnumTypeAccepted
+			},
+			"remainingContracts: must be there for a request with " +
+				"maximumContractCertificateChains (M01.FR.04)",
 		},
-		"remainingContracts: must be there for a request with " +
-			"maximumContractCertificateChains (M01.FR.04)",
-	}}
+		{
+			func(done contractAnswer) bool {
+				return !isBase64(done.response.ExiResponse().Value())
+			},
+			"exiResponse: must be base64 encoded (Messages, section 1.23.2)",
+		},
+	}
 }
 
 // chainAnswer is a GetCertificateChainStatusRequest with its answer.
@@ -268,16 +313,36 @@ type chainAnswer = answered[
 // chainRules are the rules for the answer to a
 // GetCertificateChainStatusRequest.
 func chainRules() []rule[chainAnswer] {
-	return []rule[chainAnswer]{{
-		func(done chainAnswer) bool {
-			return !slices.Equal(
-				certificateKeys(done.request.CertificateStatusRequests()),
-				certificateKeys(done.response.CertificateStatus()),
-			)
+	return []rule[chainAnswer]{
+		{
+			func(done chainAnswer) bool {
+				return !slices.Equal(
+					certificateKeys(done.request.CertificateStatusRequests()),
+					certificateKeys(done.response.CertificateStatus()),
+				)
+			},
+			"certificateStatus: must have one entry for each certificate of " +
+				"the request, with its certificateHashData and source " +
+				"(M07.FR.08)",
 		},
-		"certificateStatus: must have one entry for each certificate of the " +
-			"request, with its certificateHashData and source (M07.FR.08)",
-	}}
+		{
+			func(done chainAnswer) bool {
+				return slices.ContainsFunc(
+					done.response.CertificateStatus(), isUnknownToList,
+				)
+			},
+			"certificateStatus.status: must be Good, Revoked or Failed with " +
+				"source CRL (M07.FR.05, M07.FR.06 and M07.FR.07)",
+		},
+	}
+}
+
+// isUnknownToList reports whether the status is Unknown for a CRL. Only an OCSP
+// responder can answer that it does not know a certificate.
+func isUnknownToList(certificate types.CertificateStatusType) bool {
+	return certificate.Source() ==
+		types.CertificateStatusSourceEnumTypeCRL &&
+		certificate.Status() == types.CertificateStatusEnumTypeUnknown
 }
 
 // certificate is an entry of the request or of the answer.
@@ -314,4 +379,39 @@ func certificateKey(
 		hash.IssuerKeyHash().Value(),
 		strings.ToLower(hash.SerialNumber().Value()),
 	}, "\x00")
+}
+
+// settlementAnswer is a NotifySettlementRequest with its answer.
+type settlementAnswer = answered[
+	notifysettlement.Request, notifysettlement.Response,
+]
+
+// receiptRules are the rules for the answer to a NotifySettlementRequest.
+func receiptRules() []rule[settlementAnswer] {
+	return []rule[settlementAnswer]{{
+		func(done settlementAnswer) bool {
+			receipt := done.response.ReceiptUrl()
+
+			return receipt != nil && !isURI(receipt.Value())
+		},
+		"receiptUrl: must be a URL (Messages, section 1.57.2)",
+	}}
+}
+
+// statusAnswer is a GetCertificateStatusRequest with its answer.
+type statusAnswer = answered[
+	getcertificatestatus.Request, getcertificatestatus.Response,
+]
+
+// ocspRules are the rules for the answer to a GetCertificateStatusRequest.
+func ocspRules() []rule[statusAnswer] {
+	return []rule[statusAnswer]{{
+		func(done statusAnswer) bool {
+			result := done.response.OcspResult()
+
+			return result != nil && !isOCSPResponse(result.Value())
+		},
+		"ocspResult: must be an OCSPResponse, DER and then base64 encoded " +
+			"(M06.FR.08 and M06.FR.09)",
+	}}
 }

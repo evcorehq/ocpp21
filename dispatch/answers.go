@@ -156,7 +156,8 @@ func noAnswerNeeded(
 }
 
 // acceptUsable is acceptNoAuthorization without the other fields of answer when
-// these have no JSON form, for example because of their customData. The idToken
+// these break a rule, or have no JSON form, for example because of their
+// customData. The idToken
 // needs no answer of the Decider, so a broken one must not refuse it.
 func acceptUsable(
 	answer transactionevent.Response,
@@ -167,7 +168,9 @@ func acceptUsable(
 	}
 
 	_, err = ocpp21j.EncodeResponse(accepted)
-	if err != nil {
+	if err != nil || faults(transactionAnswer{
+		request: transactionevent.Request{}, response: accepted,
+	}, updatedRules()) != nil {
 		return acceptNoAuthorization(transactionevent.Response{})
 	}
 

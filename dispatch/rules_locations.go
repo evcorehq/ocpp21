@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/evcorehq/ocpp21messages/publishfirmware"
+	"github.com/evcorehq/ocpp21messages/setnetworkprofile"
 )
 
 // publishRules are the rules for a firmware that a Local Controller publishes.
@@ -23,6 +24,16 @@ func publishRules() []rule[publishfirmware.Request] {
 				"1.60.1)",
 		},
 	}
+}
+
+// networkRules are the rules for a network profile of the Charging Station.
+func networkRules() []rule[setnetworkprofile.Request] {
+	return []rule[setnetworkprofile.Request]{{
+		func(request setnetworkprofile.Request) bool {
+			return !isURI(request.ConnectionData().OcppCsmsUrl().Value())
+		},
+		"connectionData.ocppCsmsUrl: must be a URL (Datatypes, section 2.71)",
+	}}
 }
 
 // schemeCharacters are the characters of a URI scheme (RFC 3986, section 3.1),

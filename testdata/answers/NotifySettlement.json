@@ -1,0 +1,50 @@
+[
+  {
+    "name": "URL of the receipt",
+    "rule": "",
+    "request": {
+      "pspRef": "P",
+      "status": "Settled",
+      "settlementAmount": 1,
+      "settlementTime": "2026-12-26T00:00:00Z"
+    },
+    "answer": {
+      "receiptUrl": "https://example.com/r/1",
+      "receiptId": "1"
+    },
+    "reply": {
+      "receiptUrl": "https://example.com/r/1",
+      "receiptId": "1"
+    }
+  },
+  {
+    "name": "receipt without a URL",
+    "rule": "",
+    "request": {
+      "pspRef": "P",
+      "status": "Settled",
+      "settlementAmount": 1,
+      "settlementTime": "2026-12-26T00:00:00Z"
+    },
+    "answer": {
+      "receiptId": "1"
+    },
+    "reply": {
+      "receiptId": "1"
+    }
+  },
+  {
+    "name": "URL without a scheme",
+    "rule": "Messages, section 1.57.2",
+    "request": {
+      "pspRef": "P",
+      "status": "Settled",
+      "settlementAmount": 1,
+      "settlementTime": "2026-12-26T00:00:00Z"
+    },
+    "answer": {
+      "receiptUrl": "example.com/r/1"
+    },
+    "reply": {}
+  }
+]

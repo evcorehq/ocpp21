@@ -1,0 +1,12 @@
+[
+  {
+    "name": "URL",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2}}
+  },
+  {
+    "name": "URL without a scheme",
+    "rule": "Datatypes, section 2.71",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "csms.example.com/ocpp", "securityProfile": 2}}
+  }
+]
