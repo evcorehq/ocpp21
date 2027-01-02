@@ -905,6 +905,32 @@ func TestChargingStation_MaySend_repeatedEvent(t *testing.T) {
 	}
 }
 
+// A repeat that names an EVSE for the first time says something new about the
+// transaction. It is no repeat, so that EVSE needs a trigger (B02.FR.09).
+func TestChargingStation_MaySend_repeatNamesNewEVSE(t *testing.T) {
+	t.Parallel()
+
+	const firstEvse, secondEvse, otherEvse, seqNo = 1, 2, 3, 4
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	sent := event("T7", nil)
+	sent.SeqNo = new(int32(seqNo))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{one, two}),
+		[]chargingstation.Message{sent})
+
+	other := sent
+	other.EvseId = new(int32(otherEvse))
+
+	if station.MaySend(other) {
+		t.Errorf("EVSE 3 may send: %+v", station.Triggered())
+	}
+
+	if !station.MaySend(sent) {
+		t.Errorf("the repeat may not go: %+v", station.Triggered())
+	}
+}
+
 // The trigger that the last event completed stays for a repeat of that event.
 // It asks for nothing more: the next event ends a trigger for every EVSE, as
 // without it, so that trigger does not count in a later Pending (B02.FR.09).
