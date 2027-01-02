@@ -10,6 +10,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### ⚠ BREAKING CHANGES
 
+- `chargingstation.Instruction` has the new field `Transactions`, and
+  `chargingstation.Message` has `TransactionId`. A store must keep them. An
+  instruction that an older version stored still loads.
+  ([#65](https://github.com/evcorehq/ocpp21/issues/65))
 - `chargingstation.Instruction` has the new field `Done`, and a store must keep
   it. `Done` is a slice, so Go code can no longer compare two values of
   `Instruction` with `==`.
@@ -29,6 +33,11 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- A trigger for the TransactionEvent of every EVSE lets a pending station send
+  each transaction only once, also when the event has no `evse`. Before, it
+  could send the events of one transaction without end (B02.FR.09). Each EVSE
+  still sends one event, and a trigger for one EVSE still ends with it.
+  ([#65](https://github.com/evcorehq/ocpp21/issues/65))
 - `Dispatcher.Sending` refuses a checksum that is not 32 hexadecimal digits in
   PublishFirmwareRequest and UnpublishFirmwareRequest (Messages, sections
   1.60.1 and 1.87.1).

@@ -2,6 +2,7 @@ package chargingstation
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/evcorehq/ocpp21j"
 	types "github.com/evcorehq/ocpp21types"
@@ -35,6 +36,9 @@ type Message struct {
 	// CertificateType is the certificateType of a SignCertificateRequest. It is
 	// empty when the message does not name it.
 	CertificateType certificateType `json:"certificateType,omitempty"`
+	// TransactionId is the transactionId of a TransactionEventRequest. It is
+	// nil when the message has none.
+	TransactionId *string `json:"transactionId,omitempty"`
 }
 
 // certificateType is the purpose of a certificate.
@@ -49,6 +53,12 @@ func (m Message) covers(other Message) bool {
 		fits(m.ConnectorId, other.ConnectorId) &&
 		(m.CertificateType == "" || other.CertificateType == "" ||
 			m.CertificateType == other.CertificateType)
+}
+
+// isAnonymous reports whether m says neither which EVSE nor which transaction
+// it is about.
+func (m Message) isAnonymous() bool {
+	return m.EvseId == nil && m.TransactionId == nil
 }
 
 // fits reports whether the value of a message is the one that the instruction
@@ -76,9 +86,11 @@ type Instruction struct {
 	// message.
 	Accepted bool `json:"accepted"`
 	// Done holds the EVSEs whose message came, when the CALL asks for one
-	// message of every EVSE. A message that names no EVSE, as a
-	// TransactionEventRequest may (E01.FR.16), is not in it.
+	// message of every EVSE. A message that names no EVSE is not in it.
 	Done []int32 `json:"done,omitempty"`
+	// Transactions holds the transactions whose TransactionEventRequest came.
+	// That message may leave out its EVSE (E01.FR.16).
+	Transactions []string `json:"transactions,omitempty"`
 	// Connectors holds the connectors whose StatusNotification came. That
 	// message is about a connector, so its EVSE is not in Done.
 	Connectors []Connector `json:"connectors,omitempty"`
@@ -97,7 +109,9 @@ func (i Instruction) clone() Instruction {
 	i.RequestId = cloned(i.RequestId)
 	i.EvseId = cloned(i.EvseId)
 	i.ConnectorId = cloned(i.ConnectorId)
+	i.TransactionId = cloned(i.TransactionId)
 	i.Done = slices.Clone(i.Done)
+	i.Transactions = slices.Clone(i.Transactions)
 	i.Connectors = slices.Clone(i.Connectors)
 
 	return i
@@ -131,7 +145,7 @@ func (c ChargingStation) Trigger(instruction Instruction) ChargingStation {
 }
 
 // cloned returns a pointer to a copy of the value, or nil when there is none.
-func cloned(value *int32) *int32 {
+func cloned[T any](value *T) *T {
 	if value == nil {
 		return nil
 	}
@@ -192,7 +206,7 @@ func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 	ended, changed := c.without(func(kept Instruction) bool {
 		return kept.allows(message) && c.ends(kept, message)
 	})
-	if changed || message.EvseId == nil {
+	if changed || message.isAnonymous() {
 		return ended, changed
 	}
 
@@ -203,18 +217,32 @@ func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 		return c, false
 	}
 
-	instruction := c.triggered[index].clone()
-
-	if connector, ok := connectorOf(message); ok {
-		instruction.Connectors = append(instruction.Connectors, connector)
-	} else {
-		instruction.Done = append(instruction.Done, *message.EvseId)
-	}
-
 	c.triggered = slices.Clone(c.triggered)
-	c.triggered[index] = instruction
+	c.triggered[index] = c.triggered[index].after(message)
 
 	return c, true
+}
+
+// after returns the instruction after the message came for it. Another message
+// of the same connector, EVSE or transaction is not for it.
+func (i Instruction) after(message Message) Instruction {
+	i = i.clone()
+
+	connector, ok := connectorOf(message)
+
+	switch {
+	case ok:
+		i.Connectors = append(i.Connectors, connector)
+	case message.EvseId != nil:
+		i.Done = append(i.Done, *message.EvseId)
+	default:
+	}
+
+	if message.TransactionId != nil {
+		i.Transactions = append(i.Transactions, *message.TransactionId)
+	}
+
+	return i
 }
 
 // ends reports whether the message completes the instruction.
@@ -264,16 +292,26 @@ func (c ChargingStation) instructed(message Message) bool {
 	})
 }
 
+// has reports whether the event of the transaction came. The case of a
+// transactionId does not count (Part 2, 2.1.4).
+func (i Instruction) has(transactionId *string) bool {
+	return transactionId != nil &&
+		slices.ContainsFunc(i.Transactions, func(came string) bool {
+			return strings.EqualFold(came, *transactionId)
+		})
+}
+
 // allows reports whether the Charging Station accepted the instruction and may
 // send the message for it: no message of the same EVSE came yet, or of the same
-// connector for a StatusNotificationRequest.
+// connector for a StatusNotificationRequest, or of the same transaction.
 func (i Instruction) allows(message Message) bool {
 	if !i.Accepted || !i.covers(message) {
 		return false
 	}
 
 	connector, ok := connectorOf(message)
-	if ok && slices.Contains(i.Connectors, connector) {
+	if ok && slices.Contains(i.Connectors, connector) ||
+		i.has(message.TransactionId) {
 		return false
 	}
 

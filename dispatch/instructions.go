@@ -192,6 +192,10 @@ func messageOf(call ocpp21j.Call) (chargingstation.Message, bool) {
 		ConnectorId *int32 `json:"connectorId"`
 	}
 
+	type transaction struct {
+		Id *string `json:"transactionId"`
+	}
+
 	var fields struct {
 		RequestId   *int32 `json:"requestId"`
 		EvseId      *int32 `json:"evseId"`
@@ -200,6 +204,7 @@ func messageOf(call ocpp21j.Call) (chargingstation.Message, bool) {
 		Tbc         bool   `json:"tbc"`
 
 		CertificateType certificateType `json:"certificateType"`
+		TransactionInfo transaction     `json:"transactionInfo"`
 	}
 
 	_ = json.Unmarshal(call.Payload(), &fields)
@@ -211,6 +216,7 @@ func messageOf(call ocpp21j.Call) (chargingstation.Message, bool) {
 		ConnectorId: cmp.Or(fields.ConnectorId, fields.Evse.ConnectorId),
 
 		CertificateType: fields.CertificateType,
+		TransactionId:   fields.TransactionInfo.Id,
 	}, !fields.Tbc
 }
 
@@ -250,7 +256,7 @@ func askedFor(call ocpp21j.Call) (chargingstation.Instruction, bool) {
 		Message:   everyMessage(ocpp21j.ActionNotifyReport),
 		Once:      false,
 		Accepted:  false,
-		Done:      nil, Connectors: nil,
+		Done:      nil, Transactions: nil, Connectors: nil,
 	}
 
 	//nolint:exhaustive // Every other Action asks for no message.
@@ -345,7 +351,7 @@ func certificateOf(trigger types.MessageTriggerEnumType) (
 func everyMessage(action ocpp21j.Action) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
-		CertificateType: "",
+		CertificateType: "", TransactionId: nil,
 	}
 }
 

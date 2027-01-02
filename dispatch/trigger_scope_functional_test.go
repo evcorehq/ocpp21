@@ -3,6 +3,7 @@
 package dispatch_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -19,6 +20,8 @@ const (
 		`"triggerReason":"Trigger","seqNo":1,` +
 		`"transactionInfo":{"transactionId":"t1"}%s}`
 	firstEVSE, secondEVSE = 1, 2
+	// eventTrigger asks for the TransactionEventRequest of each transaction.
+	eventTrigger = `"TransactionEvent"`
 )
 
 // bootedStation returns a fixture whose station booted with the status.
@@ -84,10 +87,44 @@ func TestDispatcher_trigger_eventWithoutEVSE(t *testing.T) {
 	const event = ocpp21j.ActionTransactionEvent
 
 	fix := bootedStation(t, bootAccepted)
-	fix.trigger(t, `"TransactionEvent"`)
+	fix.trigger(t, eventTrigger)
 	fix.expect(t, event, fmt.Sprintf(eventOf, `,"evse":{"id":1}`), empty)
 	fix = fix.boots(t, bootPending)
 	fix.expect(t, event, fmt.Sprintf(eventOf, ""), securityError)
+}
+
+// A TransactionEventRequest without evse still says which transaction it is
+// about. So a pending station sends one for each transaction, and no more
+// (B02.FR.09 and F06.FR.11).
+func TestDispatcher_trigger_oneEventForEachTransaction(t *testing.T) {
+	t.Parallel()
+
+	const event = ocpp21j.ActionTransactionEvent
+
+	first := fmt.Sprintf(eventOf, "")
+	withEVSE := fmt.Sprintf(eventOf, `,"evse":{"id":1}`)
+	second := strings.Replace(first, `"t1"`, `"t2"`, oneTime)
+
+	fix := bootedStation(t, bootPending)
+	fix.trigger(t, eventTrigger)
+	fix.expect(t, event, first, empty)
+	fix.expect(t, event, first, securityError)
+	fix.expect(t, event, withEVSE, securityError)
+	fix.expect(t, event, second, empty)
+	fix.expect(t, event, second, securityError)
+	// The case of a transactionId does not count.
+	fix.expect(t, event, strings.Replace(first, `:"t1"`, `:"T1"`, oneTime),
+		securityError)
+
+	// An empty transactionId is a valid one.
+	noId := strings.Replace(second, `"t2"`, `""`, oneTime)
+	fix.expect(t, event, noId, empty)
+	fix.expect(t, event, noId, securityError)
+
+	fix = bootedStation(t, bootPending)
+	fix.trigger(t, eventTrigger)
+	fix.expect(t, event, withEVSE, empty)
+	fix.expect(t, event, first, securityError)
 }
 
 // The CSMS asked for the message before the reboot, and the station sends it
@@ -220,4 +257,38 @@ func TestDispatcher_trigger_certificateType(t *testing.T) {
 			fix.expect(t, sign, request, test.want)
 		})
 	}
+}
+
+// A trigger never lets a pending station send the same event twice, whatever
+// the transactionInfo holds (F06.FR.11).
+func FuzzDispatcher_Handle_transactionInfo(f *testing.F) {
+	f.Add(`{"transactionId":"t1"}`)
+	f.Add(`{"transactionId":"T1","chargingState":"Charging"}`)
+	f.Add(`{"transactionId":""}`)
+	f.Add(`{"transactionId":1}`)
+	f.Add(`{}`)
+	f.Add(`[]`)
+	f.Add(`null`)
+
+	f.Fuzz(func(t *testing.T, info string) {
+		const event = ocpp21j.ActionTransactionEvent
+
+		payload := strings.Replace(fmt.Sprintf(eventOf, ""),
+			`{"transactionId":"t1"}`, info, oneTime)
+
+		_, err := ocpp21j.NewCall(messageId(t), event, json.RawMessage(payload))
+		if err != nil {
+			t.Skip("not an OCPP-J payload")
+		}
+
+		fix := bootedStation(t, bootPending)
+		fix.trigger(t, eventTrigger)
+		// The first event may break a rule. Only the second one counts.
+		_, _ = fix.handle(t, event, payload)
+
+		answer, err := fix.handle(t, event, payload)
+		if err == nil && answer == empty {
+			t.Errorf("the station sent %s twice", payload)
+		}
+	})
 }
