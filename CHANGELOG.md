@@ -33,6 +33,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses an `ocppCsmsUrl` with a user or a password, such
+  as `wss://user:password@csms.example.com`. A WebSocket URL has no place for
+  them (RFC 6455, section 3).
+  ([#93](https://github.com/evcorehq/ocpp21/issues/93))
 - `Dispatcher.Sending` refuses an `ocppCsmsUrl` that is no URL of RFC 3986, such
   as `wss://csms.example.com:notaport/ocpp`, or that has a fragment (Datatypes,
   section 2.71; Part 4, section 3.1.1). Before, it checked only the scheme and

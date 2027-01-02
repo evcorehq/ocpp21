@@ -73,8 +73,9 @@
 //     5646, such as "en-US". A message with format URI has a URI as content.
 //   - SetNetworkProfile: an ocppCsmsUrl that is a URL of RFC 3986 with a host
 //     and the scheme ws or wss, and an identity that a station can connect with
-//     (Part 4, section 3.1.1). A preferred network has five or
-//     six digits (Datatypes, section 2.6).
+//     (Part 4, section 3.1.1). The URL has no user and no fragment (RFC 6455,
+//     section 3). A preferred network has five or six digits (Datatypes,
+//     section 2.6).
 //   - SetVariableMonitoring: N11.FR.09.
 //   - SetVariables: B05.FR.13. An Identity is one that a station can connect
 //     with (Part 4, section 3.1.1).

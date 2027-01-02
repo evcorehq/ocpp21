@@ -16,8 +16,18 @@
   },
   {
     "name": "URL with a user",
-    "rule": "",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://user:p@csms.example.com", "securityProfile": 2}}
+  },
+  {
+    "name": "empty user",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://@csms.example.com/ocpp", "securityProfile": 2}}
+  },
+  {
+    "name": "at sign in the path and the query",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/a@b?c=d@e", "securityProfile": 2}}
   },
   {
     "name": "URL without a scheme",
@@ -56,7 +66,7 @@
   },
   {
     "name": "user and password",
-    "rule": "",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://user:p%40ss@csms.example.com", "securityProfile": 2}}
   },
   {

@@ -18,6 +18,24 @@
     }
   },
   {
+    "name": "URL of the receipt with a user",
+    "rule": "",
+    "request": {
+      "pspRef": "P",
+      "status": "Settled",
+      "settlementAmount": 1,
+      "settlementTime": "2026-12-26T00:00:00Z"
+    },
+    "answer": {
+      "receiptUrl": "https://user@example.com/r/1",
+      "receiptId": "1"
+    },
+    "reply": {
+      "receiptUrl": "https://user@example.com/r/1",
+      "receiptId": "1"
+    }
+  },
+  {
     "name": "receipt without a URL",
     "rule": "",
     "request": {
