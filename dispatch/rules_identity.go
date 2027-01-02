@@ -10,28 +10,35 @@ import (
 )
 
 // setsForbiddenIdentity reports whether the request sets an identity that no
-// Charging Station can connect with.
+// Charging Station can connect with: in SecurityCtrlr, or for a network profile
+// in NetworkConfiguration. Other components have an Identity of another kind.
+//
+// An empty one is no identity. Only a network profile can have none of its own:
+// the Charging Station then uses the one of SecurityCtrlr (B09.FR.16).
 func setsForbiddenIdentity(request setvariables.Request) bool {
 	return slices.ContainsFunc(request.SetVariableData(),
 		func(data types.SetVariableDataType) bool {
-			return setsIdentity(data) &&
-				!isIdentity(data.AttributeValue().Value())
+			value := data.AttributeValue().Value()
+
+			return setsVariable(data, "SecurityCtrlr", "Identity") &&
+				(value == "" || !isIdentity(value)) ||
+				setsVariable(data, "NetworkConfiguration", "Identity") &&
+					!isIdentity(value)
 		})
 }
 
-// setsIdentity reports whether an entry sets the identity that the Charging
-// Station connects with: the one of SecurityCtrlr, or of a network profile in
-// NetworkConfiguration. Other components have an Identity of another kind.
-func setsIdentity(data types.SetVariableDataType) bool {
-	component := data.Component().Name().Value()
-
-	return (strings.EqualFold(component, "SecurityCtrlr") ||
-		strings.EqualFold(component, "NetworkConfiguration")) &&
-		strings.EqualFold(data.Variable().Name().Value(), "Identity")
+// setsVariable reports whether an entry sets the variable of the component.
+// Names are case insensitive.
+func setsVariable(
+	data types.SetVariableDataType,
+	component, variable string,
+) bool {
+	return strings.EqualFold(data.Component().Name().Value(), component) &&
+		strings.EqualFold(data.Variable().Name().Value(), variable)
 }
 
-// isIdentity reports whether text can be the identity of a Charging Station
-// (Part 4, section 3.1.1).
+// isIdentity reports whether text has the characters and the length of the
+// identity of a Charging Station (Part 4, section 3.1.1).
 func isIdentity(text string) bool {
 	_, err := ocpp21j.NewChargingStationIdentity(text)
 
