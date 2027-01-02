@@ -33,9 +33,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
-- A trigger for TransactionEvent lets a pending station send one message for each
-  transaction. Before, it could send the events of one transaction without end,
-  when they had no `evse` (B02.FR.09).
+- A trigger for the TransactionEvent of every EVSE lets a pending station send
+  each transaction only once, also when the event has no `evse`. Before, it
+  could send the events of one transaction without end (B02.FR.09). Each EVSE
+  still sends one event, and a trigger for one EVSE still ends with it.
   ([#65](https://github.com/evcorehq/ocpp21/issues/65))
 - `Dispatcher.Sending` refuses a checksum that is not 32 hexadecimal digits in
   PublishFirmwareRequest and UnpublishFirmwareRequest (Messages, sections
