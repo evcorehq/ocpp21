@@ -13,6 +13,7 @@ with the section names of Conventional Changelog. The project follows
 - `chargingstation.Instruction` has the new field `Events`, a slice of
   `chargingstation.Event`, and `chargingstation.Message` has `TransactionId`. A
   store must keep them. An instruction that an older version stored still loads.
+  `Events` replaces the field `Transactions`, which no release has.
   ([#65](https://github.com/evcorehq/ocpp21/issues/65),
   [#101](https://github.com/evcorehq/ocpp21/issues/101))
 - `chargingstation.Instruction` has the new field `Done`, and a store must keep

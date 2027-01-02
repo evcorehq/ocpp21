@@ -191,11 +191,11 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // report, so it stays.
 //
 // An instruction for every EVSE lets each of them send one message, and each
-// connector one StatusNotificationRequest, also when
-// the status becomes Pending after the first one. An accepted Charging Station
-// needs no instruction to send, so its first message ends the instruction. It
-// then does not count in a later Pending (B02.FR.09). Before the first boot,
-// only a message that names no EVSE does so.
+// connector one StatusNotificationRequest, also when the status becomes Pending
+// after the first one. An accepted Charging Station needs no instruction to
+// send, so its first message ends the instruction. It then does not count in a
+// later Pending (B02.FR.09). Before the first boot, only a message that names
+// no EVSE does so.
 //
 // A TransactionEventRequest names its EVSE only once (E01.FR.16). One that
 // names none can count for the instruction of any EVSE: see
