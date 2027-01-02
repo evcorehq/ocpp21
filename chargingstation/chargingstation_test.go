@@ -945,6 +945,90 @@ func TestChargingStation_Sent_endedTriggerKeepsLimit(t *testing.T) {
 	}
 }
 
+// An instruction keeps an event only when it can be the one that asked for
+// it. The place of a transaction in an instruction for every EVSE never gets
+// free once its event has no other place. So the events of later triggers do
+// not add up in the older instructions.
+func TestChargingStation_Sent_keepsEventWhereItFits(t *testing.T) {
+	t.Parallel()
+
+	const polls = 3
+
+	station := boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending,
+	)
+
+	for poll := range polls {
+		sent := event("T13", nil)
+		sent.SeqNo = new(int32(poll))
+
+		station = sendsAll(t, accepted(t, station, chargingstation.Instruction{
+			Message: event("", nil), MessageId: strconv.Itoa(poll),
+			Once: false, Accepted: false,
+			Done: nil, Events: nil, Connectors: nil,
+		}), []chargingstation.Message{sent})
+	}
+
+	// each is the number of events that each instruction asked for.
+	const each = 1
+
+	for _, kept := range station.Triggered() {
+		if len(kept.Events) != each {
+			t.Errorf("instruction %s keeps %+v", kept.MessageId, kept.Events)
+		}
+	}
+
+	next := event("T13", nil)
+	next.SeqNo = new(int32(polls))
+
+	if station.MaySend(next) {
+		t.Errorf("a fourth event may go: %+v", station.Triggered())
+	}
+}
+
+// A Charging Station can send an event of each transaction for an instruction
+// for every EVSE, and the CSMS does not know how many it has. The instructions
+// keep the last events only, so that a Charging Station that is not accepted
+// cannot make the CSMS keep more with each event. None is refused for it.
+func TestChargingStation_Sent_keepsLastEvents(t *testing.T) {
+	t.Parallel()
+
+	const (
+		limit, seqNo = 256, 1
+		// sent is more than the events that the instructions keep.
+		sent = 300
+		// oldest and newest are the first and the last event.
+		oldest, newest = 0, sent - 1
+		// firstKept and lastKept are the transactions of the first and the
+		// last event that the instruction still keeps, and last is the index of
+		// the latter.
+		firstKept, lastKept, last = "T44", "T299", limit - 1
+	)
+
+	messages := make([]chargingstation.Message, sent)
+	for index := range messages {
+		messages[index] = event("T"+strconv.Itoa(index), nil)
+		messages[index].SeqNo = new(int32(seqNo))
+	}
+
+	station := sendsAll(t, askedForEvents(t, []*int32{nil}), messages)
+
+	for _, kept := range station.Triggered() {
+		if len(kept.Events) != limit ||
+			kept.Events[oldest].TransactionId != firstKept ||
+			kept.Events[last].TransactionId != lastKept {
+			t.Errorf("kept %d events, want the last %d: %+v",
+				len(kept.Events), limit, kept.Events)
+		}
+	}
+
+	if !station.MaySend(messages[oldest]) ||
+		!station.MaySend(messages[newest]) {
+		t.Errorf("an event may not go again: %+v", station.Triggered())
+	}
+}
+
 // When there are too many instructions, the oldest one that is over goes
 // first. The Charging Station can still send the later event again.
 func TestChargingStation_Trigger_fullKeepsLaterRepeat(t *testing.T) {

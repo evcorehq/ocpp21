@@ -35,6 +35,14 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- A pending Charging Station no longer costs more with each
+  TransactionEventRequest that a trigger asked for. An instruction keeps an
+  event only when it can be the one that asked for it, and the instructions
+  that are not over keep the last 256 events. Before, 64 triggers for the
+  events of 4 transactions cost 350 ms for each message and 395 KB for the
+  Charging Station. Now they cost less than 2 ms and 17 KB. A Charging Station
+  that sends only what the CSMS asked for gets the same answers.
+  ([#105](https://github.com/evcorehq/ocpp21/issues/105))
 - `chargingstation.ChargingStation.MaySend` allows a repeat of a
   TransactionEventRequest that a trigger asked for. A pending Charging Station
   sends it again when the answer got lost (E13.FR.02), also after other
