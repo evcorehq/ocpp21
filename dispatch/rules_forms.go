@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/asn1"
 	"encoding/base64"
+	"net/netip"
 	"regexp"
 	"strings"
 	"unicode"
@@ -44,23 +45,53 @@ var urn = regexp.MustCompile(
 		`(#(` + urnCharacter + `|[/?])*)?$`,
 )
 
-// authority is the part of a URL with the host: a user may come before it,
-// and a port after it (RFC 3986, section 3.2). The rest of the URL can have
-// characters that are not escaped, and the Charging Station reads it.
-const authority = `://([^/?#]*@)?` +
-	`(\[[^]` + noHost + `]+\]|[^:\[` + noHost + `][^` + noHost + `]*)` +
-	`(:[0-9]*)?([/?#]|$)`
+// The characters of a URL, each one plain or escaped (RFC 3986, section 2).
+const (
+	hostCharacter = `([A-Za-z0-9._~!$&'()*+,;=-]|%[0-9A-Fa-f]{2})`
+	userCharacter = `(` + hostCharacter + `|:)`
+	pathCharacter = `(` + hostCharacter + `|[:@/])`
+)
 
-// noHost are the characters that end a host, and the blank and control
-// characters, which it cannot have.
-const noHost = `/?#@\p{Z}\p{Cc}`
+// urlForm is the form of a URL with a host: a scheme, an authority, a path, a
+// query and a fragment (RFC 3986, appendix A). Its group address is the IPv6
+// address of the host, which can have a zone (RFC 6874, section 2).
+var urlForm = regexp.MustCompile(
+	`^[A-Za-z][A-Za-z0-9+.-]*://(` + userCharacter + `*@)?` +
+		`(` + hostCharacter + `+` +
+		`|\[(?P<address>[0-9A-Fa-f:.]+)(%25` + hostCharacter + `+)?\]` +
+		`|\[[Vv][0-9A-Fa-f]+\.[A-Za-z0-9._~!$&'()*+,;=:-]+\])(:[0-9]*)?` +
+		`(/` + pathCharacter + `*)?(\?(` + pathCharacter + `|\?)*)?` +
+		`(#(` + pathCharacter + `|\?)*)?$`,
+)
 
-// webSocketURL is the begin of an OCPP-J endpoint URL, which "can be any URL
-// with a "ws" or "wss" scheme" (Part 4, section 3.1.1).
-var webSocketURL = regexp.MustCompile(`^[Ww][Ss]{1,2}` + authority)
+// isURL reports whether text is a URL with a host (RFC 3986, section 3).
+func isURL(text string) bool {
+	parts := urlForm.FindStringSubmatch(text)
+	if parts == nil {
+		return false
+	}
 
-// anyURL is the begin of a URL that names a host.
-var anyURL = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*` + authority)
+	address := parts[urlForm.SubexpIndex("address")]
+
+	return address == "" || isIPv6(address)
+}
+
+// isIPv6 reports whether text is an IPv6 address.
+func isIPv6(text string) bool {
+	address, err := netip.ParseAddr(text)
+
+	return err == nil && address.Is6()
+}
+
+// isWebSocketURL reports whether text is an OCPP-J endpoint URL, which "can be
+// any URL with a "ws" or "wss" scheme" (Part 4, section 3.1.1). It has no
+// fragment, which a WebSocket URL must not have (RFC 6455, section 3).
+func isWebSocketURL(text string) bool {
+	scheme, _, _ := strings.Cut(text, ":")
+
+	return isURL(text) && !strings.Contains(text, "#") &&
+		(strings.EqualFold(scheme, "ws") || strings.EqualFold(scheme, "wss"))
+}
 
 // hasForm reports whether text has the form. The forms take both cases, and
 // then Go also takes two letters outside ASCII for an s and a k. So it refuses
