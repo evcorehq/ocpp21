@@ -33,6 +33,11 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- An answer to TransactionEvent with `updatedPersonalMessageExtra` and without
+  `updatedPersonalMessage` counts as no answer. The CSMS must give the text in
+  the default language (I06.FR.02). Before, the Charging Station got the text in
+  other languages only.
+  ([#95](https://github.com/evcorehq/ocpp21/issues/95))
 - `Dispatcher.Sending` refuses an `ocppCsmsUrl` with a user or a password, such
   as `wss://user:password@csms.example.com`. A WebSocket URL has no place for
   them (RFC 6455, section 3).

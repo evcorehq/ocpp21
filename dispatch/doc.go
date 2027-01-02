@@ -120,7 +120,9 @@
 //     (K28.FR.07), and a value of L2 or L3 needs the one of L1 (V2X.07).
 //   - TransactionEvent: a request with an idToken needs an idTokenInfo
 //     (E01.FR.12), with status Accepted for type NoAuthorization (C02.FR.02).
-//     Its texts obey the rules of Authorize.
+//     Its texts obey the rules of Authorize. An updatedPersonalMessageExtra
+//     needs an updatedPersonalMessage, which has the default language
+//     (I06.FR.02).
 //   - VatNumberValidation: the vatNumber and the evseId of the request
 //     (C18.FR.10).
 //

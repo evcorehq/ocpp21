@@ -205,7 +205,16 @@ func transactionRules() []rule[transactionAnswer] {
 
 // updatedRules are the rules for the texts of the answer.
 func updatedRules() []rule[transactionAnswer] {
-	return append(
+	return slices.Concat(
+		[]rule[transactionAnswer]{{
+			func(done transactionAnswer) bool {
+				return len(done.response.UpdatedPersonalMessageExtra()) !=
+					none && done.response.UpdatedPersonalMessage() == nil
+			},
+			"updatedPersonalMessage: must have the text in the default " +
+				"language when updatedPersonalMessageExtra has other " +
+				"languages (I06.FR.02)",
+		}},
 		contentRules("updatedPersonalMessage", "Datatypes, section 2.66",
 			func(done transactionAnswer) []types.MessageContentType {
 				return append(
@@ -216,7 +225,7 @@ func updatedRules() []rule[transactionAnswer] {
 		),
 		infoRules(func(done transactionAnswer) []types.IdTokenInfoType {
 			return oneOrNone(done.response.IdTokenInfo())
-		})...,
+		}),
 	)
 }
 
