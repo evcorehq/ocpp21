@@ -10,10 +10,11 @@ with the section names of Conventional Changelog. The project follows
 
 ### ⚠ BREAKING CHANGES
 
-- `chargingstation.Instruction` has the new fields `Transactions` and `Events`,
-  and `chargingstation.Message` has `TransactionId`. A store must keep them. An
-  instruction that an older version stored still loads.
-  ([#65](https://github.com/evcorehq/ocpp21/issues/65))
+- `chargingstation.Instruction` has the new field `Events`, a slice of
+  `chargingstation.Event`, and `chargingstation.Message` has `TransactionId`. A
+  store must keep them. An instruction that an older version stored still loads.
+  ([#65](https://github.com/evcorehq/ocpp21/issues/65),
+  [#101](https://github.com/evcorehq/ocpp21/issues/101))
 - `chargingstation.Instruction` has the new field `Done`, and a store must keep
   it. `Done` is a slice, so Go code can no longer compare two values of
   `Instruction` with `==`.
@@ -36,7 +37,8 @@ with the section names of Conventional Changelog. The project follows
 - `chargingstation.ChargingStation.MaySend` refuses an event of an EVSE that no
   trigger named (B02.FR.09). Before, a pending Charging Station with triggers
   for EVSE 1 and 2 could send an event of EVSE 3, after an event without its
-  EVSE. `Sent` keeps which triggers each event may have completed.
+  EVSE. `Sent` now keeps every trigger that an event may have completed, so a
+  requested event is never refused (B02.FR.02).
   ([#101](https://github.com/evcorehq/ocpp21/issues/101))
 - A pending Charging Station can send every TransactionEventRequest that two
   triggers asked for (B02.FR.02). Before, an event without its EVSE could count
