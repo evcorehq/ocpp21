@@ -12,6 +12,11 @@ import (
 // currencyCode is the form of a currency code of ISO 4217.
 var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
 
+// networkCode is the form of a preferred cellular network: a mobile country
+// code of three digits and a mobile network code of two or three. The data type
+// allows an empty text, which names no network (Datatypes, section 2.6).
+var networkCode = regexp.MustCompile(`^([0-9]{5,6})?$`)
+
 // languageTag is the form of a language tag (RFC 5646, section 2.1). It checks
 // the subtags and their order, and not whether a language or a region exists,
 // because those lists change.
