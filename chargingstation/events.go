@@ -17,6 +17,8 @@ type Event struct {
 	// EvseId is the EVSE of the transaction. It is nil as long as no event of
 	// the transaction named it, which only one of them does (E01.FR.16).
 	EvseId *int32 `json:"evseId,omitempty"`
+	// SeqNo is the seqNo of the event, or nil when it has none.
+	SeqNo *int32 `json:"seqNo,omitempty"`
 }
 
 // isOf reports whether the event is of the transaction. The case of a
@@ -25,22 +27,35 @@ func (e Event) isOf(transactionId string) bool {
 	return strings.EqualFold(e.TransactionId, transactionId)
 }
 
+// isRepeated reports whether the message is an event that the Charging Station
+// sent before for an instruction that it still has.
+func (c ChargingStation) isRepeated(message Message) bool {
+	return message.TransactionId != nil && message.SeqNo != nil &&
+		slices.ContainsFunc(eventsOf(c.triggered), func(event Event) bool {
+			return event.isOf(*message.TransactionId) &&
+				event.SeqNo != nil && *event.SeqNo == *message.SeqNo
+		})
+}
+
 // sentEvent returns c after an event of a transaction, and whether an
 // instruction asked for it.
 //
 // The event can leave out its EVSE, so more than one instruction can ask for
 // it, and nobody can tell which one it completes. So each of them keeps the
 // event. An instruction is over when the other ones are not enough for all the
-// events that they keep.
+// events that they keep. One that is over since this event stays until the next
+// one, so that the Charging Station can send the event again.
 func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
+	before := openOf(c.triggered)
 	event := Event{
-		Number:        nextNumber(c.triggered),
+		Number:        nextNumber(before),
 		TransactionId: *message.TransactionId,
 		EvseId: cmp.Or(
 			message.EvseId, evseOf(c.triggered, *message.TransactionId),
 		),
+		SeqNo: message.SeqNo,
 	}
-	triggered := withEVSE(c.triggered, event)
+	triggered := withEVSE(before, event)
 
 	for index := range triggered {
 		kept := &triggered[index]
@@ -53,12 +68,12 @@ func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
 		return kept.holds(event)
 	})
 
-	owners, enough := ownersOf(triggered, eventsOf(triggered))
+	_, enough := ownersOf(triggered, eventsOf(triggered))
 	if !asked || !enough {
 		return c, false
 	}
 
-	c.triggered = owners.open()
+	c.triggered = triggered
 
 	return c, true
 }
@@ -204,6 +219,13 @@ func (i Instruction) placeOf(event Event, index int) place {
 			index: index, of: " " + strings.ToLower(event.TransactionId),
 		}
 	}
+}
+
+// openOf returns the instructions that are not over.
+func openOf(triggered []Instruction) []Instruction {
+	owners, _ := ownersOf(triggered, eventsOf(triggered))
+
+	return owners.open()
 }
 
 // open returns the instructions that are not over. The event of an instruction

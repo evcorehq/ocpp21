@@ -98,7 +98,7 @@ func told(
 func about(action ocpp21j.Action, requestId int32) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: &requestId, EvseId: nil, ConnectorId: nil,
-		CertificateType: "", TransactionId: nil,
+		CertificateType: "", TransactionId: nil, SeqNo: nil,
 	}
 }
 
@@ -262,7 +262,7 @@ func TestChargingStation_Sent_beforePending(t *testing.T) {
 	} {
 		sent := chargingstation.Message{
 			Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
-			CertificateType: "", TransactionId: nil,
+			CertificateType: "", TransactionId: nil, SeqNo: nil,
 		}
 		asked := everyEVSE()
 		asked.Message = sent
@@ -316,7 +316,7 @@ func everyEVSE() chargingstation.Instruction {
 		Message: chargingstation.Message{
 			Action: ocpp21j.ActionMeterValues, RequestId: nil,
 			EvseId: nil, ConnectorId: nil,
-			CertificateType: "", TransactionId: nil,
+			CertificateType: "", TransactionId: nil, SeqNo: nil,
 		},
 	}
 }
@@ -333,6 +333,7 @@ func TestChargingStation_MaySend_statusOfOlderVersion(t *testing.T) {
 	message := chargingstation.Message{
 		Action: ocpp21j.ActionStatusNotification, RequestId: nil,
 		EvseId: nil, ConnectorId: nil, CertificateType: "", TransactionId: nil,
+		SeqNo: nil,
 	}
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: message, Once: false, Accepted: false,
@@ -366,7 +367,7 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		return chargingstation.Message{
 			Action: connector, RequestId: nil,
 			EvseId: evse, ConnectorId: connectorId,
-			CertificateType: "", TransactionId: nil,
+			CertificateType: "", TransactionId: nil, SeqNo: nil,
 		}
 	}
 
@@ -869,6 +870,36 @@ func TestChargingStation_Trigger_fullAfterEventWithoutEVSE(t *testing.T) {
 	}
 }
 
+// A Charging Station that gets no answer to a TransactionEventRequest sends it
+// again (E13.FR.02), with the same seqNo. The CSMS asked for that event, so it
+// passes again (B02.FR.09). It is no second event.
+func TestChargingStation_MaySend_repeatedEvent(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, seqNo, nextSeqNo = 1, 2, 4, 5
+		event1, event2                          = "T1", "T2"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	sent, next := event(event1, one), event(event1, nil)
+	sent.SeqNo, next.SeqNo = new(int32(seqNo)), new(int32(nextSeqNo))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{one, two}),
+		[]chargingstation.Message{sent, sent})
+
+	if station.MaySend(next) {
+		t.Errorf("another event may go: %+v", station.Triggered())
+	}
+
+	station = sendsAll(t, station,
+		[]chargingstation.Message{event(event2, two)})
+
+	if station.MaySend(event(event2, two)) {
+		t.Errorf("a second event may go: %+v", station.Triggered())
+	}
+}
+
 // maySendEvents returns whether the Charging Station may send an event of each
 // EVSE.
 func maySendEvents(
@@ -944,7 +975,7 @@ func event(transactionId string, evseId *int32) chargingstation.Message {
 	message := chargingstation.Message{
 		Action: ocpp21j.ActionTransactionEvent, RequestId: nil,
 		EvseId: evseId, ConnectorId: nil,
-		CertificateType: "", TransactionId: nil,
+		CertificateType: "", TransactionId: nil, SeqNo: nil,
 	}
 	if transactionId != "" {
 		message.TransactionId = &transactionId
