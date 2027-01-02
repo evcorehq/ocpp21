@@ -35,6 +35,14 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- Only `SecurityCtrlr.BasicAuthPassword`, and `BasicAuthPassword` and
+  `SecurityProfile` of a slot of `NetworkConfiguration`, are credentials of the
+  Charging Station. Before, a Variable of those names with an instance, in a
+  Component of an EVSE, or in `SecurityCtrlr` with an instance counted too. So
+  the CSMS could keep the old password after the Charging Station accepted the
+  new one (A01.FR.03). `credentials.Sending` also refuses a request that sets a
+  password or a security profile twice for a slot (B05.FR.13).
+  ([#109](https://github.com/evcorehq/ocpp21/issues/109))
 - A NotifyEVChargingNeedsRequest of an ISO 15118-20 session without a
   `controlMode` gets `NoChargingProfile` when the CSMS sends no charging
   schedule (K18.FR.04 and K19.FR.04). Before, the Charging Station got
