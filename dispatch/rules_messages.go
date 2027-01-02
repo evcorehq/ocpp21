@@ -103,7 +103,7 @@ func hasNoLanguageTag(message types.MessageContentType) bool {
 
 // isNoLanguageTag reports whether the language is no language tag.
 func isNoLanguageTag(language types.String8) bool {
-	return !languageTag.MatchString(language.Value())
+	return !hasForm(languageTag, language.Value())
 }
 
 // hasNoURI reports whether the message must have a URI, and has none.
