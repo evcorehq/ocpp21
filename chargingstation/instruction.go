@@ -12,6 +12,11 @@ const (
 	// CSMS has one CALL in flight, so only instructions that got no answer add
 	// up, and those that stay for a repeat: see [ChargingStation.Sent].
 	maxInstructions = 64
+	// maxEvents bounds the events that the instructions keep that are not over.
+	// An instruction for every EVSE keeps one of each transaction, and the CSMS
+	// does not know how many transactions a Charging Station has. Each event
+	// is stored, and compared for each message.
+	maxEvents = 256
 	// first is the index of the oldest instruction, one the length of one
 	// instruction in a slice, and noIndex what slices.IndexFunc returns when it
 	// finds none.
@@ -92,7 +97,8 @@ type Instruction struct {
 	Done []int32 `json:"done,omitempty"`
 	// Events holds the TransactionEventRequests that the CALL may have asked
 	// for. Such a message can leave out its EVSE (E01.FR.16), so more than one
-	// instruction can hold it.
+	// instruction can hold it. The instructions that are not over hold the
+	// last 256 events only.
 	Events []Event `json:"events,omitempty"`
 	// Connectors holds the connectors whose StatusNotification came. That
 	// message is about a connector, so its EVSE is not in Done.
@@ -238,6 +244,9 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // allows it. So an instruction that an event completed stays with that event.
 // It ends with the others when a BootNotificationRequest gets another status
 // than Pending, and before them when there are too many.
+//
+// The other instructions keep the last 256 events. An older one counts as not
+// sent, so no event is refused for that limit.
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 	if c.isRepeated(message) {
 		return c, false
