@@ -308,6 +308,10 @@ func variableRules() []rule[setvariables.Request] {
 		},
 		"setVariableData: must not have the same component, variable and " +
 			"attributeType twice (B05.FR.13)",
+	}, {
+		setsForbiddenIdentity,
+		"setVariableData: Identity must have at most 48 characters of " +
+			"identifierString and no colon (Part 4, section 3.1.1)",
 	}}
 }
 
