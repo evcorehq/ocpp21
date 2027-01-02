@@ -204,23 +204,43 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // only a message that names no EVSE does so.
 //
 // A TransactionEventRequest names its EVSE only once (E01.FR.16). One that
-// names none counts for an instruction for every EVSE first. When only
-// instructions for different EVSEs are left, nobody can tell which one it
-// completes. So it ends the oldest, and each other one then lets any EVSE send
-// its message.
+// names none can count for the instruction of any EVSE: see [widened].
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
-	if !c.isUncertain(message) {
-		return c.complete(message)
+	if c.registration == types.RegistrationStatusEnumTypePending &&
+		message.TransactionId != nil {
+		return c.sentEvent(message)
+	}
+
+	return c.complete(message)
+}
+
+// sentEvent is Sent for an event of a transaction, while the registration
+// status is Pending. The event counts for the first of these instructions, so
+// that the ones that stay allow every event that can still come:
+//
+//   - an instruction for the EVSE that the event names;
+//   - one for every EVSE, which allows one event of each transaction;
+//   - any other one.
+func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
+	if message.EvseId != nil {
+		ended, changed := c.without(func(kept Instruction) bool {
+			return kept.Once && kept.EvseId != nil && kept.allows(message)
+		})
+		if changed {
+			return ended, true
+		}
 	}
 
 	index := slices.IndexFunc(c.triggered, func(kept Instruction) bool {
-		return kept.EvseId == nil && !kept.Once && kept.allows(message)
+		return !kept.Once && kept.allows(message)
 	})
 	if index != noIndex {
 		return c.note(index, message), true
 	}
 
-	return c.widened(message).complete(message)
+	return c.widened(message).without(func(kept Instruction) bool {
+		return kept.allows(message)
+	})
 }
 
 // complete ends the oldest instruction that the message completes. Without one,
@@ -251,41 +271,43 @@ func (c ChargingStation) note(index int, message Message) ChargingStation {
 	return c
 }
 
-// isUncertain reports whether a pending Charging Station sent an event of a
-// transaction without its EVSE.
-func (c ChargingStation) isUncertain(message Message) bool {
-	return c.registration == types.RegistrationStatusEnumTypePending &&
-		message.EvseId == nil && message.TransactionId != nil
-}
-
-// widened returns c before the oldest instruction for the message ends. When
-// another one is for another EVSE, every later one counts for any EVSE. Their
-// number stays the same, so the station can send as many messages as before.
+// widened returns c before one of the instructions for the message ends. When
+// they are for different EVSEs, nobody can tell which one the message
+// completes. So each of them then counts for any EVSE. Their number stays the
+// same, and the station can send as many messages as before.
 func (c ChargingStation) widened(message Message) ChargingStation {
-	oldest := slices.IndexFunc(c.triggered, func(kept Instruction) bool {
-		return kept.allows(message)
-	})
+	allows := func(kept Instruction) bool { return kept.allows(message) }
+
+	oldest := slices.IndexFunc(c.triggered, allows)
 	if oldest == noIndex {
 		return c
 	}
 
-	later := c.triggered[oldest+one:]
-	if !slices.ContainsFunc(later, func(kept Instruction) bool {
-		return kept.allows(message) &&
-			!fits(c.triggered[oldest].EvseId, kept.EvseId)
+	evseId := c.triggered[oldest].EvseId
+	if !slices.ContainsFunc(c.triggered, func(kept Instruction) bool {
+		return allows(kept) && !isSame(kept.EvseId, evseId)
 	}) {
 		return c
 	}
 
 	c.triggered = slices.Clone(c.triggered)
-	for index, kept := range c.triggered[oldest+one:] {
-		if kept.allows(message) {
-			c.triggered[oldest+one+index].EvseId = nil
-			c.triggered[oldest+one+index].ConnectorId = nil
+	for index, kept := range c.triggered {
+		if allows(kept) {
+			c.triggered[index].EvseId = nil
+			c.triggered[index].ConnectorId = nil
 		}
 	}
 
 	return c
+}
+
+// isSame reports whether two optional values are both absent or equal.
+func isSame(one, other *int32) bool {
+	if one == nil || other == nil {
+		return one == other
+	}
+
+	return *one == *other
 }
 
 // after returns the instruction after the message came for it. Another message

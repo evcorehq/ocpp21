@@ -731,6 +731,63 @@ func TestChargingStation_Sent_eventWithoutEVSE(t *testing.T) {
 	}
 }
 
+// An event without its EVSE leaves it open which trigger is over. A trigger
+// that comes after it must not change that: the Charging Station may still send
+// every event that the triggers asked for, and no other one (B02.FR.02 and
+// B02.FR.09).
+func TestChargingStation_Sent_triggerAfterEventWithoutEVSE(t *testing.T) {
+	t.Parallel()
+
+	const (
+		event1, event2, event3    = "T1", "T2", "T3"
+		firstId, secondId, lastId = 1, 2, 3
+	)
+
+	one, two := new(int32(firstId)), new(int32(secondId))
+	three := new(int32(lastId))
+
+	// The station accepted triggers for EVSE 1 and 2, and sent an event of EVSE
+	// 1 that did not name it.
+	for name, test := range map[string]struct {
+		asked *int32
+		sent  []chargingstation.Message
+	}{
+		"the EVSE of the new trigger comes first": {
+			asked: three,
+			sent: []chargingstation.Message{
+				event(event3, three), event(event2, two),
+			},
+		},
+		"the event of the new trigger names no EVSE": {
+			asked: three,
+			sent: []chargingstation.Message{
+				event(event3, nil), event(event2, two),
+			},
+		},
+		"the new trigger is for every EVSE": {
+			asked: nil,
+			sent: []chargingstation.Message{
+				event(event3, three), event(event2, nil), event(event2, two),
+			},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			station := sendsAll(t,
+				askedForEvents(t, []*int32{one, two}),
+				[]chargingstation.Message{event(event1, nil)},
+			)
+			station = asksForEvents(t, station, []*int32{test.asked})
+			station = sendsAll(t, station, test.sent)
+
+			if slices.ContainsFunc(test.sent, station.MaySend) {
+				t.Errorf("one more may go: %+v", station.Triggered())
+			}
+		})
+	}
+}
+
 // askedForEvents returns a pending Charging Station that accepted one trigger
 // for a TransactionEventRequest of each EVSE. Nil stands for every EVSE.
 func askedForEvents(
@@ -739,10 +796,20 @@ func askedForEvents(
 ) chargingstation.ChargingStation {
 	t.Helper()
 
-	station := boot(t,
+	return asksForEvents(t, boot(t,
 		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
 		types.RegistrationStatusEnumTypePending,
-	)
+	), evses)
+}
+
+// asksForEvents returns the Charging Station after it accepted the triggers of
+// askedForEvents.
+func asksForEvents(
+	t *testing.T,
+	station chargingstation.ChargingStation,
+	evses []*int32,
+) chargingstation.ChargingStation {
+	t.Helper()
 
 	for index, evseId := range evses {
 		station = accepted(t, station, chargingstation.Instruction{
