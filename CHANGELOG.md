@@ -33,6 +33,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses an identity that no Charging Station can connect
+  with, such as `CS:1`: in SetVariables and in
+  SetNetworkProfile (Part 4, section 3.1.1).
+  ([#83](https://github.com/evcorehq/ocpp21/issues/83))
 - `Dispatcher.Sending` refuses an `ocppCsmsUrl` without a host, such as `wss:`,
   or with a scheme other than `ws` and `wss` (Datatypes, section 2.71; Part 4,
   section 3.1.1). A

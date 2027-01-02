@@ -78,5 +78,25 @@
     "name": "URL of a web page",
     "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "https://csms.example.com/ocpp", "securityProfile": 2}}
+  },
+  {
+    "name": "identity",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "identity": "RDAM|123"}}
+  },
+  {
+    "name": "empty identity",
+    "rule": "",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "identity": ""}}
+  },
+  {
+    "name": "identity with a colon",
+    "rule": "Part 4, section 3.1.1",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "identity": "CS:1"}}
+  },
+  {
+    "name": "identity with a slash",
+    "rule": "Part 4, section 3.1.1",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://csms.example.com/ocpp", "securityProfile": 2, "identity": "CS/1"}}
   }
 ]

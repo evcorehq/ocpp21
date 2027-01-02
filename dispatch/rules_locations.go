@@ -36,6 +36,14 @@ func networkRules() []rule[setnetworkprofile.Request] {
 		},
 		"connectionData.ocppCsmsUrl: must begin with ws:// or wss:// and a " +
 			"host (Datatypes, section 2.71; Part 4, section 3.1.1)",
+	}, {
+		func(request setnetworkprofile.Request) bool {
+			identity := request.ConnectionData().Identity()
+
+			return identity != nil && !isIdentity(identity.Value())
+		},
+		"connectionData.identity: must have at most 48 characters of " +
+			"identifierString and no colon (Part 4, section 3.1.1)",
 	}}
 }
 

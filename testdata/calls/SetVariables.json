@@ -28,5 +28,50 @@
     "name": "same, with an empty instance of the variable",
     "rule": "B05.FR.13",
     "payload": {"setVariableData": [{"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval", "instance": ""}}, {"attributeValue": "1", "component": {"name": "OCPPCommCtrlr"}, "variable": {"name": "HeartbeatInterval"}}]}
+  },
+  {
+    "name": "identity",
+    "rule": "",
+    "payload": {"setVariableData": [{"attributeValue": "RDAM|123*-_=+@.q", "component": {"name": "SecurityCtrlr"}, "variable": {"name": "Identity"}}]}
+  },
+  {
+    "name": "identity of 48 characters",
+    "rule": "",
+    "payload": {"setVariableData": [{"attributeValue": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "component": {"name": "SecurityCtrlr"}, "variable": {"name": "Identity"}}]}
+  },
+  {
+    "name": "identity with a colon",
+    "rule": "Part 4, section 3.1.1",
+    "payload": {"setVariableData": [{"attributeValue": "CS:1", "component": {"name": "SecurityCtrlr"}, "variable": {"name": "Identity"}}]}
+  },
+  {
+    "name": "identity in another case of the names",
+    "rule": "Part 4, section 3.1.1",
+    "payload": {"setVariableData": [{"attributeValue": "CS 1", "component": {"name": "securityctrlr"}, "variable": {"name": "identity"}}]}
+  },
+  {
+    "name": "identity with a letter outside ASCII",
+    "rule": "Part 4, section 3.1.1",
+    "payload": {"setVariableData": [{"attributeValue": "\u00e91", "component": {"name": "SecurityCtrlr"}, "variable": {"name": "Identity"}}]}
+  },
+  {
+    "name": "identity of 49 characters",
+    "rule": "Part 4, section 3.1.1",
+    "payload": {"setVariableData": [{"attributeValue": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "component": {"name": "SecurityCtrlr"}, "variable": {"name": "Identity"}}]}
+  },
+  {
+    "name": "name of another component",
+    "rule": "",
+    "payload": {"setVariableData": [{"attributeValue": "CS:1", "component": {"name": "LocalController"}, "variable": {"name": "Identity"}}]}
+  },
+  {
+    "name": "identity of a network profile",
+    "rule": "",
+    "payload": {"setVariableData": [{"attributeValue": "CS001", "component": {"name": "NetworkConfiguration", "instance": "1"}, "variable": {"name": "Identity"}}]}
+  },
+  {
+    "name": "identity of a network profile with a colon",
+    "rule": "Part 4, section 3.1.1",
+    "payload": {"setVariableData": [{"attributeValue": "CS:1", "component": {"name": "NetworkConfiguration", "instance": "1"}, "variable": {"name": "Identity"}}]}
   }
 ]
