@@ -71,5 +71,39 @@
       "status": "Failed",
       "exiResponse": ""
     }
+  },
+  {
+    "name": "base64",
+    "rule": "",
+    "request": {
+      "iso15118SchemaVersion": "urn:iso:15118:2:2013:MsgDef",
+      "action": "Install",
+      "exiRequest": "AA=="
+    },
+    "answer": {
+      "status": "Accepted",
+      "exiResponse": "gAA="
+    },
+    "reply": {
+      "status": "Accepted",
+      "exiResponse": "gAA="
+    }
+  },
+  {
+    "name": "not base64",
+    "rule": "Messages, section 1.23.2",
+    "request": {
+      "iso15118SchemaVersion": "urn:iso:15118:2:2013:MsgDef",
+      "action": "Install",
+      "exiRequest": "AA=="
+    },
+    "answer": {
+      "status": "Accepted",
+      "exiResponse": "!!"
+    },
+    "reply": {
+      "status": "Failed",
+      "exiResponse": ""
+    }
   }
 ]

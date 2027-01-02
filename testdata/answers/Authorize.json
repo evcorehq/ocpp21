@@ -410,5 +410,205 @@
       }
     },
     "reply": null
+  },
+  {
+    "name": "languages",
+    "rule": "",
+    "request": {
+      "idToken": {
+        "idToken": "A",
+        "type": "Central"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted",
+        "language1": "en-US",
+        "language2": "fr",
+        "personalMessage": {
+          "format": "UTF8",
+          "content": "Hi",
+          "language": "es"
+        }
+      }
+    },
+    "reply": {
+      "idTokenInfo": {
+        "status": "Accepted",
+        "language1": "en-US",
+        "language2": "fr",
+        "personalMessage": {
+          "format": "UTF8",
+          "content": "Hi",
+          "language": "es"
+        }
+      }
+    }
+  },
+  {
+    "name": "first language en_US",
+    "rule": "C01.FR.17",
+    "request": {
+      "idToken": {
+        "idToken": "A",
+        "type": "Central"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted",
+        "language1": "en_US"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "second language en_US",
+    "rule": "C01.FR.17",
+    "request": {
+      "idToken": {
+        "idToken": "A",
+        "type": "Central"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted",
+        "language1": "en",
+        "language2": "en_US"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "personal message in en_US",
+    "rule": "C01.FR.17",
+    "request": {
+      "idToken": {
+        "idToken": "A",
+        "type": "Central"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted",
+        "personalMessage": {
+          "format": "UTF8",
+          "content": "Hi",
+          "language": "en_US"
+        }
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "personal message that is no URI",
+    "rule": "Enumerations, section 3.60",
+    "request": {
+      "idToken": {
+        "idToken": "A",
+        "type": "Central"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted",
+        "personalMessage": {
+          "format": "URI",
+          "content": "Hi",
+          "language": "en-US"
+        }
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "tariff",
+    "rule": "",
+    "request": {
+      "idToken": {
+        "idToken": "A",
+        "type": "Central"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      },
+      "tariff": {
+        "tariffId": "T",
+        "currency": "EUR",
+        "description": [
+          {
+            "format": "UTF8",
+            "content": "Hi",
+            "language": "en-US"
+          }
+        ]
+      }
+    },
+    "reply": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      },
+      "tariff": {
+        "tariffId": "T",
+        "currency": "EUR",
+        "description": [
+          {
+            "format": "UTF8",
+            "content": "Hi",
+            "language": "en-US"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "tariff in en_US",
+    "rule": "Datatypes, section 2.66",
+    "request": {
+      "idToken": {
+        "idToken": "A",
+        "type": "Central"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      },
+      "tariff": {
+        "tariffId": "T",
+        "currency": "EUR",
+        "description": [
+          {
+            "format": "UTF8",
+            "content": "Hi",
+            "language": "en_US"
+          }
+        ]
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "currency in lower case",
+    "rule": "Datatypes, section 2.104",
+    "request": {
+      "idToken": {
+        "idToken": "A",
+        "type": "Central"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      },
+      "tariff": {
+        "tariffId": "T",
+        "currency": "eur"
+      }
+    },
+    "reply": null
   }
 ]

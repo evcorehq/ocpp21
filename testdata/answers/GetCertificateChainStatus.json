@@ -586,5 +586,105 @@
         }
       ]
     }
+  },
+  {
+    "name": "unknown to OCSP",
+    "rule": "",
+    "request": {
+      "certificateStatusRequests": [
+        {
+          "source": "OCSP",
+          "urls": [
+            "https://example.com"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a1",
+            "issuerKeyHash": "b1",
+            "serialNumber": "c1"
+          }
+        }
+      ]
+    },
+    "answer": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Unknown",
+          "nextUpdate": "2027-01-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a1",
+            "issuerKeyHash": "b1",
+            "serialNumber": "c1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "certificateStatus": [
+        {
+          "source": "OCSP",
+          "status": "Unknown",
+          "nextUpdate": "2027-01-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a1",
+            "issuerKeyHash": "b1",
+            "serialNumber": "c1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "unknown to a CRL",
+    "rule": "M07.FR.07",
+    "request": {
+      "certificateStatusRequests": [
+        {
+          "source": "CRL",
+          "urls": [
+            "https://example.com"
+          ],
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a1",
+            "issuerKeyHash": "b1",
+            "serialNumber": "c1"
+          }
+        }
+      ]
+    },
+    "answer": {
+      "certificateStatus": [
+        {
+          "source": "CRL",
+          "status": "Unknown",
+          "nextUpdate": "2027-01-26T00:00:00Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a1",
+            "issuerKeyHash": "b1",
+            "serialNumber": "c1"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "certificateStatus": [
+        {
+          "source": "CRL",
+          "status": "Failed",
+          "nextUpdate": "2026-12-25T10:00:01Z",
+          "certificateHashData": {
+            "hashAlgorithm": "SHA256",
+            "issuerNameHash": "a1",
+            "issuerKeyHash": "b1",
+            "serialNumber": "c1"
+          }
+        }
+      ]
+    }
   }
 ]

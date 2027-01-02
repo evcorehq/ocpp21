@@ -1,0 +1,132 @@
+[
+  {
+    "name": "no language",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi"}}}
+  },
+  {
+    "name": "language en",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en"}}}
+  },
+  {
+    "name": "language en-US",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-US"}}}
+  },
+  {
+    "name": "language es-419",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "es-419"}}}
+  },
+  {
+    "name": "language zh-Hant",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "zh-Hant"}}}
+  },
+  {
+    "name": "language zh-yue",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "zh-yue"}}}
+  },
+  {
+    "name": "language sl-rozaj",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "sl-rozaj"}}}
+  },
+  {
+    "name": "language de-1901",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "de-1901"}}}
+  },
+  {
+    "name": "language en-u-nu",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-u-nu"}}}
+  },
+  {
+    "name": "language en-x-a",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-x-a"}}}
+  },
+  {
+    "name": "language x-a",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "x-a"}}}
+  },
+  {
+    "name": "language i-lux",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "i-lux"}}}
+  },
+  {
+    "name": "language en_US",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en_US"}}}
+  },
+  {
+    "name": "language !!",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "!!"}}}
+  },
+  {
+    "name": "empty language",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": ""}}}
+  },
+  {
+    "name": "language e",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "e"}}}
+  },
+  {
+    "name": "language en-",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-"}}}
+  },
+  {
+    "name": "language 1a",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "1a"}}}
+  },
+  {
+    "name": "language en-12",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-12"}}}
+  },
+  {
+    "name": "language en-US-US",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-US-US"}}}
+  },
+  {
+    "name": "language i-foo",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "i-foo"}}}
+  },
+  {
+    "name": "URI",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "URI", "content": "https://example.com/a.html", "language": "en-US"}}}
+  },
+  {
+    "name": "content that is no URI",
+    "rule": "Enumerations, section 3.60",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "URI", "content": "Hi", "language": "en-US"}}}
+  },
+  {
+    "name": "extra language",
+    "rule": "",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-US"}, "messageExtra": [{"format": "UTF8", "content": "Hi", "language": "fr"}]}}
+  },
+  {
+    "name": "extra language en_US",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-US"}, "messageExtra": [{"format": "UTF8", "content": "Hi", "language": "en_US"}]}}
+  },
+  {
+    "name": "extra content that is no URI",
+    "rule": "Enumerations, section 3.60",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-US"}, "messageExtra": [{"format": "URI", "content": "Hi", "language": "en-US"}]}}
+  }
+]

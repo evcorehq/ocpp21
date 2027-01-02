@@ -223,12 +223,12 @@ func accepting() csms {
 		ocpp21j.ActionTransactionEvent: accepted,
 
 		ocpp21j.ActionGet15118EVCertificate: acceptedWith +
-			`"exiResponse":"x","remainingContracts":0}`,
+			`"exiResponse":"gAA=","remainingContracts":0}`,
 		ocpp21j.ActionGetCertificateChainStatus: chainStatus(
 			"Good", "2026-12-26T00:00:00Z",
 		),
 		ocpp21j.ActionGetCertificateStatus: acceptedWith +
-			`"ocspResult":"x"}`,
+			`"ocspResult":"MA8KAQCgCjAIBgMqAwQEAQA="}`,
 		ocpp21j.ActionNotifyEVChargingNeeds:    statusAccepted,
 		ocpp21j.ActionNotifyEVChargingSchedule: statusAccepted,
 		ocpp21j.ActionNotifySettlement:         `{"receiptId":"R1"}`,

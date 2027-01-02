@@ -1,0 +1,27 @@
+[
+  {
+    "name": "tariff",
+    "rule": "",
+    "payload": {"evseId": 1, "tariff": {"tariffId": "T", "currency": "EUR", "description": [{"format": "UTF8", "content": "Hi", "language": "en-US"}]}}
+  },
+  {
+    "name": "description in en_US",
+    "rule": "Datatypes, section 2.66",
+    "payload": {"evseId": 1, "tariff": {"tariffId": "T", "currency": "EUR", "description": [{"format": "UTF8", "content": "Hi", "language": "en_US"}]}}
+  },
+  {
+    "name": "description that is no URI",
+    "rule": "Enumerations, section 3.60",
+    "payload": {"evseId": 1, "tariff": {"tariffId": "T", "currency": "EUR", "description": [{"format": "URI", "content": "Hi", "language": "en-US"}]}}
+  },
+  {
+    "name": "currency in lower case",
+    "rule": "Datatypes, section 2.104",
+    "payload": {"evseId": 1, "tariff": {"tariffId": "T", "currency": "eur"}}
+  },
+  {
+    "name": "short currency",
+    "rule": "Datatypes, section 2.104",
+    "payload": {"evseId": 1, "tariff": {"tariffId": "T", "currency": "EU"}}
+  }
+]

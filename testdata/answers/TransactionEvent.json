@@ -122,5 +122,158 @@
     "reply": {
       "totalCost": 1.5
     }
+  },
+  {
+    "name": "updated message",
+    "rule": "",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-26T00:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      }
+    },
+    "answer": {
+      "updatedPersonalMessage": {
+        "format": "UTF8",
+        "content": "Hi",
+        "language": "en-US"
+      }
+    },
+    "reply": {
+      "updatedPersonalMessage": {
+        "format": "UTF8",
+        "content": "Hi",
+        "language": "en-US"
+      }
+    }
+  },
+  {
+    "name": "updated message in en_US",
+    "rule": "Datatypes, section 2.66",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-26T00:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      }
+    },
+    "answer": {
+      "updatedPersonalMessage": {
+        "format": "UTF8",
+        "content": "Hi",
+        "language": "en_US"
+      }
+    },
+    "reply": {}
+  },
+  {
+    "name": "updated message that is no URI",
+    "rule": "Enumerations, section 3.60",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-26T00:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      }
+    },
+    "answer": {
+      "updatedPersonalMessage": {
+        "format": "URI",
+        "content": "Hi",
+        "language": "en-US"
+      }
+    },
+    "reply": {}
+  },
+  {
+    "name": "first language en_US",
+    "rule": "C01.FR.17",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-26T00:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      },
+      "idToken": {
+        "idToken": "A",
+        "type": "Central"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted",
+        "language1": "en_US"
+      }
+    },
+    "reply": null
+  },
+  {
+    "name": "button with a message in en_US",
+    "rule": "Datatypes, section 2.66",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-26T00:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      },
+      "idToken": {
+        "idToken": "",
+        "type": "NoAuthorization"
+      }
+    },
+    "answer": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      },
+      "updatedPersonalMessage": {
+        "format": "UTF8",
+        "content": "Hi",
+        "language": "en_US"
+      }
+    },
+    "reply": {
+      "idTokenInfo": {
+        "status": "Accepted"
+      }
+    }
+  },
+  {
+    "name": "extra message in en_US",
+    "rule": "Datatypes, section 2.66",
+    "request": {
+      "eventType": "Started",
+      "timestamp": "2026-12-26T00:00:00Z",
+      "triggerReason": "Authorized",
+      "seqNo": 0,
+      "transactionInfo": {
+        "transactionId": "T1"
+      }
+    },
+    "answer": {
+      "updatedPersonalMessage": {
+        "format": "UTF8",
+        "content": "Hi",
+        "language": "en-US"
+      },
+      "updatedPersonalMessageExtra": [
+        {
+          "format": "UTF8",
+          "content": "Hi",
+          "language": "en_US"
+        }
+      ]
+    },
+    "reply": {}
   }
 ]

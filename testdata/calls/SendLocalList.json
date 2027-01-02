@@ -18,5 +18,30 @@
     "name": "version 0",
     "rule": "D01.FR.18",
     "payload": {"versionNumber": 0, "updateType": "Full"}
+  },
+  {
+    "name": "languages",
+    "rule": "",
+    "payload": {"versionNumber": 1, "updateType": "Full", "localAuthorizationList": [{"idToken": {"idToken": "A", "type": "Central"}, "idTokenInfo": {"status": "Accepted", "language1": "en-US", "language2": "fr", "personalMessage": {"format": "UTF8", "content": "Hi", "language": "es"}}}]}
+  },
+  {
+    "name": "first language en_US",
+    "rule": "C01.FR.17",
+    "payload": {"versionNumber": 1, "updateType": "Full", "localAuthorizationList": [{"idToken": {"idToken": "A", "type": "Central"}, "idTokenInfo": {"status": "Accepted", "language1": "en_US"}}]}
+  },
+  {
+    "name": "second language en_US",
+    "rule": "C01.FR.17",
+    "payload": {"versionNumber": 1, "updateType": "Full", "localAuthorizationList": [{"idToken": {"idToken": "A", "type": "Central"}, "idTokenInfo": {"status": "Accepted", "language1": "en", "language2": "en_US"}}]}
+  },
+  {
+    "name": "personal message in en_US",
+    "rule": "C01.FR.17",
+    "payload": {"versionNumber": 1, "updateType": "Full", "localAuthorizationList": [{"idToken": {"idToken": "A", "type": "Central"}, "idTokenInfo": {"status": "Accepted", "personalMessage": {"format": "UTF8", "content": "Hi", "language": "en_US"}}}]}
+  },
+  {
+    "name": "personal message that is no URI",
+    "rule": "Enumerations, section 3.60",
+    "payload": {"versionNumber": 1, "updateType": "Full", "localAuthorizationList": [{"idToken": {"idToken": "A", "type": "Central"}, "idTokenInfo": {"status": "Accepted", "personalMessage": {"format": "URI", "content": "Hi", "language": "en-US"}}}]}
   }
 ]

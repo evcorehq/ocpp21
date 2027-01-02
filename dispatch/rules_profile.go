@@ -57,7 +57,7 @@ func checkStart(request requeststarttransaction.Request) error {
 // that carries one.
 func checkProfile(profile types.ChargingProfileType) error {
 	found := []error{faults(profile, slices.Concat(
-		profileRules(), startRules(), dynamicRules(),
+		profileRules(), startRules(), dynamicRules(), priceRules(),
 	))}
 
 	for _, schedule := range profile.ChargingSchedule() {
