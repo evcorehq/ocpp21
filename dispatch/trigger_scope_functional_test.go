@@ -142,6 +142,8 @@ func TestDispatcher_trigger_repeatedEvent(t *testing.T) {
 	fix.expect(t, event, payload, empty)
 	fix.expect(t, event, payload, empty)
 	fix.expect(t, event, later(payload), securityError)
+	// Another message with the fields of the event is no repeat.
+	fix.expect(t, ocpp21j.ActionHeartbeat, payload, securityError)
 }
 
 // The repeat can come after other messages that the CSMS asked for: events can
@@ -170,6 +172,17 @@ func TestDispatcher_trigger_lateRepeat(t *testing.T) {
 	fix.expect(t, event, other, empty)
 	fix.expect(t, event, payload, empty)
 	fix.expect(t, event, later(payload), securityError)
+}
+
+// seqNoOf returns the seqNo that the engine reads in a payload.
+func seqNoOf(payload string) string {
+	var fields struct {
+		SeqNo json.RawMessage `json:"seqNo"`
+	}
+
+	_ = json.Unmarshal([]byte(payload), &fields)
+
+	return string(fields.SeqNo)
 }
 
 // later returns the payload of the next event of the same transaction.
@@ -319,6 +332,9 @@ func FuzzDispatcher_Handle_transactionInfo(f *testing.F) {
 	f.Add(`{}`)
 	f.Add(`[]`)
 	f.Add(`null`)
+	// A second seqNo wins over the first one, also with an escaped name.
+	f.Add(`{"transactionId":"t1"},"seqNo":3`)
+	f.Add(`{"transactionId":"t1"},"seq\u004eo":1`)
 
 	f.Fuzz(func(t *testing.T, info string) {
 		const event = ocpp21j.ActionTransactionEvent
@@ -333,7 +349,7 @@ func FuzzDispatcher_Handle_transactionInfo(f *testing.F) {
 
 		// A second seqNo in the payload would win over the one that later
 		// changes.
-		if strings.Contains(info, "seqNo") {
+		if seqNoOf(payload) == seqNoOf(later(payload)) {
 			t.Skip("changes the seqNo")
 		}
 

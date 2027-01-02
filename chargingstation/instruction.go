@@ -43,6 +43,11 @@ type Message struct {
 	SeqNo *int32 `json:"seqNo,omitempty"`
 }
 
+// isEvent reports whether m is a TransactionEventRequest of a transaction.
+func (m Message) isEvent() bool {
+	return m.Action == ocpp21j.ActionTransactionEvent && m.TransactionId != nil
+}
+
 // certificateType is the purpose of a certificate.
 type certificateType = types.CertificateSigningUseEnumType
 
@@ -239,7 +244,7 @@ func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 	}
 
 	// An instruction that is over is for a TransactionEventRequest.
-	if message.TransactionId == nil {
+	if !message.isEvent() {
 		return c.complete(message)
 	}
 
@@ -355,7 +360,7 @@ func (c ChargingStation) instructed(message Message) bool {
 		return true
 	}
 
-	if message.TransactionId != nil {
+	if message.isEvent() {
 		_, asked := c.sentEvent(message)
 
 		return asked

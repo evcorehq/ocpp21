@@ -966,6 +966,29 @@ func TestChargingStation_MaySend_repeatedEvent(t *testing.T) {
 	}
 }
 
+// Only a TransactionEventRequest is a repeat. Another message with the
+// transaction and the seqNo of an event needs a trigger of its own
+// (B02.FR.09).
+func TestChargingStation_MaySend_repeatWithOtherAction(t *testing.T) {
+	t.Parallel()
+
+	const firstEvse, seqNo = 1, 4
+
+	one := new(int32(firstEvse))
+	sent := event("T11", one)
+	sent.SeqNo = new(int32(seqNo))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{one}),
+		[]chargingstation.Message{sent})
+
+	other := sent
+	other.Action = ocpp21j.ActionHeartbeat
+
+	if station.MaySend(other) {
+		t.Errorf("a Heartbeat may go: %+v", station.Triggered())
+	}
+}
+
 // A repeat that names an EVSE for the first time says something new about the
 // transaction. It is no repeat, so that EVSE needs a trigger (B02.FR.09).
 func TestChargingStation_MaySend_repeatNamesNewEVSE(t *testing.T) {
