@@ -42,7 +42,8 @@ var urn = regexp.MustCompile(
 // authority is the part of a URL with the host: a user may come before it,
 // and a port after it (RFC 3986, section 3.2). The rest of the URL can have
 // characters that are not escaped, and the Charging Station reads it.
-const authority = `://([^/?#]*@)?[^/?#@:][^/?#@]*([/?#]|$)`
+const authority = `://([^/?#]*@)?` +
+	`(\[[^]/?#@\s]+\]|[^/?#@:\[\s][^/?#@\s]*)(:[0-9]*)?([/?#]|$)`
 
 // webSocketURL is the begin of an OCPP-J endpoint URL, which "can be any URL
 // with a "ws" or "wss" scheme" (Part 4, section 3.1.1).
