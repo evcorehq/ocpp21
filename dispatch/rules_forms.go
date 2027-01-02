@@ -84,14 +84,14 @@ func isIPv6(text string) bool {
 	return err == nil && address.Is6()
 }
 
-// isWebSocketURL reports whether text is an OCPP-J endpoint URL, which "can be
-// any URL with a "ws" or "wss" scheme" (Part 4, section 3.1.1). It has no
-// fragment, which a WebSocket URL must not have (RFC 6455, section 3).
-func isWebSocketURL(text string) bool {
-	scheme, _, _ := strings.Cut(text, ":")
+// webSocketForm is the form of a URL with the scheme ws or wss. It has no place
+// for a user or a fragment (RFC 6455, section 3).
+var webSocketForm = regexp.MustCompile(`(?i)^wss?://[^/?#@]+([/?][^#]*)?$`)
 
-	return isURL(text) && !strings.Contains(text, "#") &&
-		(strings.EqualFold(scheme, "ws") || strings.EqualFold(scheme, "wss"))
+// isWebSocketURL reports whether text is an OCPP-J endpoint URL, which "can be
+// any URL with a "ws" or "wss" scheme" (Part 4, section 3.1.1).
+func isWebSocketURL(text string) bool {
+	return isURL(text) && webSocketForm.MatchString(text)
 }
 
 // hasForm reports whether text has the form. The forms take both cases, and
