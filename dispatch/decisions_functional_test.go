@@ -128,16 +128,53 @@ func TestDispatcher_questionsGiveNoEvent(t *testing.T) {
 }
 
 // K15.FR.04, K18.FR.04 and K19.FR.04: the status says that there is no
-// charging profile, in the way of the ISO 15118 version of the EV.
+// charging profile, in the way of the ISO 15118 version of the EV. A value that
+// only ISO 15118-20 has shows that version, also without a controlMode, which
+// is optional.
 func TestDispatcher_noChargingProfile(t *testing.T) {
 	t.Parallel()
 
-	fix := newFixture(nil)
-	fix.expect(t, ocpp21j.ActionNotifyEVChargingNeeds,
-		needsBefore+needsAfter, statusRejected)
-	fix.expect(t, ocpp21j.ActionNotifyEVChargingNeeds,
-		needsBefore+`,"controlMode":"DynamicControl"`+needsAfter,
-		`{"status":"NoChargingProfile"}`)
+	const (
+		noProfile = `{"status":"NoChargingProfile"}`
+		dcNeeds   = `,"dcChargingParameters":` +
+			`{"evMaxCurrent":200,"evMaxVoltage":400}`
+		v2xNeeds = `,"v2xChargingParameters":{"maxChargePower":8000}`
+		before   = `{"evseId":1,"chargingNeeds":{"requestedEnergyTransfer":"`
+	)
+
+	for name, test := range map[string]struct{ request, want string }{
+		"ISO 15118-2":   {needsBefore + dcNeeds + needsAfter, statusRejected},
+		"no parameters": {needsBefore + needsAfter, statusRejected},
+		"control mode": {
+			needsBefore + `,"controlMode":"DynamicControl"` + needsAfter,
+			noProfile,
+		},
+		"V2X parameters": {needsBefore + v2xNeeds + needsAfter, noProfile},
+		"energy transfer of ISO 15118-20": {
+			before + `DC_BPT"` + v2xNeeds + needsAfter, noProfile,
+		},
+		"energy transfer of ISO 15118-20 with DC parameters": {
+			before + `DC_ACDP"` + dcNeeds + needsAfter, noProfile,
+		},
+		"mobility needs mode": {
+			needsBefore + `,"mobilityNeedsMode":"EVCC"` + dcNeeds + needsAfter,
+			noProfile,
+		},
+		"available energy transfers": {
+			needsBefore + `,"availableEnergyTransfer":["DC","DC_BPT"]` +
+				dcNeeds + needsAfter,
+			noProfile,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			fix := newFixture(nil)
+			fix.expect(
+				t, ocpp21j.ActionNotifyEVChargingNeeds, test.request, test.want,
+			)
+		})
+	}
 
 	accepts := newFixture(accepting())
 	accepts.expect(t, ocpp21j.ActionNotifyEVChargingNeeds,

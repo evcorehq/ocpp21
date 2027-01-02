@@ -413,8 +413,27 @@ func needsRules() []rule[needsAnswer] {
 // they have the AC or DC parameters (K17.FR.06), and nothing of ISO 15118-20.
 func isISO15118Part2(needs types.ChargingNeedsType) bool {
 	return (needs.AcChargingParameters() != nil ||
-		needs.DcChargingParameters() != nil) &&
-		needs.V2xChargingParameters() == nil && needs.ControlMode() == nil
+		needs.DcChargingParameters() != nil) && !isISO15118Part20(needs)
+}
+
+// isISO15118Part20 reports whether the needs have a value that OCPP 2.1 added
+// for ISO 15118-20: an energy transfer of that version, or one of its fields.
+// The controlMode is optional, so a session of ISO 15118-20 can leave it out.
+func isISO15118Part20(needs types.ChargingNeedsType) bool {
+	older := []types.EnergyTransferModeEnumType{
+		types.EnergyTransferModeEnumTypeACsinglephase,
+		types.EnergyTransferModeEnumTypeACtwophase,
+		types.EnergyTransferModeEnumTypeACthreephase,
+		types.EnergyTransferModeEnumTypeDC,
+	}
+
+	return !slices.Contains(older, needs.RequestedEnergyTransfer()) ||
+		needs.ControlMode() != nil ||
+		needs.V2xChargingParameters() != nil ||
+		needs.MobilityNeedsMode() != nil ||
+		len(needs.AvailableEnergyTransfer()) > none ||
+		needs.EvEnergyOffer() != nil ||
+		needs.DerChargingParameters() != nil
 }
 
 // settlementAnswer is a NotifySettlementRequest with its answer.
