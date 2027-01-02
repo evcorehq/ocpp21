@@ -1059,6 +1059,40 @@ func TestChargingStation_MaySend_repeatNamesNewEVSE(t *testing.T) {
 	}
 }
 
+// A repeat that names another connector than the trigger is not the event that
+// the CSMS asked for (B02.FR.09). The first event with that connector is
+// refused, and so is the repeat.
+func TestChargingStation_MaySend_repeatNamesOtherConnector(t *testing.T) {
+	t.Parallel()
+
+	const evse, connector, otherConnector, seqNo = 1, 1, 2, 4
+
+	asked := event("", new(int32(evse)))
+	asked.ConnectorId = new(int32(connector))
+
+	sent := event("T12", new(int32(evse)))
+	sent.ConnectorId, sent.SeqNo = new(int32(connector)), new(int32(seqNo))
+
+	station := sendsAll(t, accepted(t, boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending,
+	), chargingstation.Instruction{
+		Message: asked, MessageId: "connector", Once: true, Accepted: false,
+		Done: nil, Events: nil, Connectors: nil,
+	}), []chargingstation.Message{sent})
+
+	other := sent
+	other.ConnectorId = new(int32(otherConnector))
+
+	if station.MaySend(other) {
+		t.Errorf("connector 2 may send: %+v", station.Triggered())
+	}
+
+	if !station.MaySend(sent) {
+		t.Errorf("the same event may not go: %+v", station.Triggered())
+	}
+}
+
 // The repeat can come after other messages: events can arrive in another order
 // than they occurred, because the Charging Station sends them again later
 // (Part 2, E, section 1.3.2).

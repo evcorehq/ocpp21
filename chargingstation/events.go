@@ -29,16 +29,23 @@ func (e Event) isOf(transactionId string) bool {
 }
 
 // isRepeated reports whether the message is an event that the Charging Station
-// sent before for an instruction that it still has. A repeat that names an
-// EVSE names the one of the transaction.
+// sent before for an instruction that it still has. A repeat names no other
+// EVSE than the one of the transaction, and fits the instruction as the first
+// one did.
 func (c ChargingStation) isRepeated(message Message) bool {
 	return message.isEvent() && message.SeqNo != nil &&
-		slices.ContainsFunc(eventsOf(c.triggered), func(event Event) bool {
-			return event.isOf(*message.TransactionId) &&
-				event.SeqNo != nil && *event.SeqNo == *message.SeqNo &&
-				(message.EvseId == nil || event.EvseId != nil &&
-					*event.EvseId == *message.EvseId)
+		slices.ContainsFunc(c.triggered, func(kept Instruction) bool {
+			return kept.covers(message) &&
+				slices.ContainsFunc(kept.Events, message.repeats)
 		})
+}
+
+// repeats reports whether m is the event again: it has the same transaction
+// and seqNo, and it names no EVSE or the one of the transaction.
+func (m Message) repeats(event Event) bool {
+	return event.isOf(*m.TransactionId) &&
+		event.SeqNo != nil && *event.SeqNo == *m.SeqNo &&
+		(m.EvseId == nil || event.EvseId != nil && *event.EvseId == *m.EvseId)
 }
 
 // sentEvent returns c after an event of a transaction, and whether an
