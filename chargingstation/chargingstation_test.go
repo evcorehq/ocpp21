@@ -1000,6 +1000,10 @@ func TestChargingStation_Sent_keepsLastEvents(t *testing.T) {
 		sent = 300
 		// oldest and newest are the first and the last event.
 		oldest, newest = 0, sent - 1
+		// firstKept and lastKept are the transactions of the first and the
+		// last event that the instruction still keeps, and last is the index of
+		// the latter.
+		firstKept, lastKept, last = "T44", "T299", limit - 1
 	)
 
 	messages := make([]chargingstation.Message, sent)
@@ -1011,8 +1015,11 @@ func TestChargingStation_Sent_keepsLastEvents(t *testing.T) {
 	station := sendsAll(t, askedForEvents(t, []*int32{nil}), messages)
 
 	for _, kept := range station.Triggered() {
-		if len(kept.Events) != limit {
-			t.Errorf("kept %d events, want %d", len(kept.Events), limit)
+		if len(kept.Events) != limit ||
+			kept.Events[oldest].TransactionId != firstKept ||
+			kept.Events[last].TransactionId != lastKept {
+			t.Errorf("kept %d events, want the last %d: %+v",
+				len(kept.Events), limit, kept.Events)
 		}
 	}
 
