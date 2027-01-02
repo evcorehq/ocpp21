@@ -30,8 +30,8 @@ type component struct {
 }
 
 type evse struct {
-	ConnectorId *int32 `json:"connectorId"`
-	Id          int32  `json:"id"`
+	ConnectorId *number `json:"connectorId"`
+	Id          number  `json:"id"`
 }
 
 type variable struct {
@@ -67,7 +67,7 @@ func textOf(optional *string) string {
 // samePlace reports whether both are the same EVSE or connector.
 func samePlace(one, other evse) bool {
 	return one.Id == other.Id &&
-		same(one.ConnectorId, other.ConnectorId, func(one, other int32) bool {
+		same(one.ConnectorId, other.ConnectorId, func(one, other number) bool {
 			return one == other
 		})
 }
@@ -203,10 +203,10 @@ func (p pairing) broken(asked []element, result element) string {
 // clearMonitoringResult element" (N06.FR.05).
 func checkCleared(request, response json.RawMessage) error {
 	type result struct {
-		Id int32 `json:"id"`
+		Id number `json:"id"`
 	}
 
-	asked, askedErr := field[int32](request, "id")
+	asked, askedErr := field[number](request, "id")
 	answered, answeredErr := field[result](response, "clearMonitoringResult")
 
 	err := errors.Join(askedErr, answeredErr)

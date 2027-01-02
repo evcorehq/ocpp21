@@ -188,8 +188,8 @@ func completed(
 // rule.
 func messageOf(call ocpp21j.Call) (chargingstation.Message, bool) {
 	type evse struct {
-		Id          *int32 `json:"id"`
-		ConnectorId *int32 `json:"connectorId"`
+		Id          *number `json:"id"`
+		ConnectorId *number `json:"connectorId"`
 	}
 
 	type transaction struct {
@@ -197,11 +197,11 @@ func messageOf(call ocpp21j.Call) (chargingstation.Message, bool) {
 	}
 
 	var fields struct {
-		RequestId   *int32 `json:"requestId"`
-		EvseId      *int32 `json:"evseId"`
-		ConnectorId *int32 `json:"connectorId"`
-		Evse        evse   `json:"evse"`
-		Tbc         bool   `json:"tbc"`
+		RequestId   *number `json:"requestId"`
+		EvseId      *number `json:"evseId"`
+		ConnectorId *number `json:"connectorId"`
+		Evse        evse    `json:"evse"`
+		Tbc         bool    `json:"tbc"`
 
 		CertificateType certificateType `json:"certificateType"`
 		TransactionInfo transaction     `json:"transactionInfo"`
@@ -210,10 +210,12 @@ func messageOf(call ocpp21j.Call) (chargingstation.Message, bool) {
 	_ = json.Unmarshal(call.Payload(), &fields)
 
 	return chargingstation.Message{
-		Action:      call.Action(),
-		RequestId:   fields.RequestId,
-		EvseId:      cmp.Or(fields.EvseId, fields.Evse.Id),
-		ConnectorId: cmp.Or(fields.ConnectorId, fields.Evse.ConnectorId),
+		Action:    call.Action(),
+		RequestId: (*int32)(fields.RequestId),
+		EvseId:    (*int32)(cmp.Or(fields.EvseId, fields.Evse.Id)),
+		ConnectorId: (*int32)(
+			cmp.Or(fields.ConnectorId, fields.Evse.ConnectorId),
+		),
 
 		CertificateType: fields.CertificateType,
 		TransactionId:   fields.TransactionInfo.Id,
