@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/asn1"
 	"encoding/base64"
+	"net/url"
 	"regexp"
 	"strings"
 	"unicode"
@@ -44,23 +45,48 @@ var urn = regexp.MustCompile(
 		`(#(` + urnCharacter + `|[/?])*)?$`,
 )
 
-// authority is the part of a URL with the host: a user may come before it,
-// and a port after it (RFC 3986, section 3.2). The rest of the URL can have
-// characters that are not escaped, and the Charging Station reads it.
-const authority = `://([^/?#]*@)?` +
-	`(\[[^]` + noHost + `]+\]|[^:\[` + noHost + `][^` + noHost + `]*)` +
-	`(:[0-9]*)?([/?#]|$)`
+// authorityPart has the characters of the user and of the host of a URL.
+// Package url reads their order, the port and the address in brackets.
+const authorityPart = `[A-Za-z0-9._~!$&'()*+,;=:%\[\]-]*`
 
-// noHost are the characters that end a host, and the blank and control
-// characters, which it cannot have.
-const noHost = `/?#@\p{Z}\p{Cc}`
+// urlCharacter is a character of a path, or an escaped one.
+const urlCharacter = `([A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})`
 
-// webSocketURL is the begin of an OCPP-J endpoint URL, which "can be any URL
-// with a "ws" or "wss" scheme" (Part 4, section 3.1.1).
-var webSocketURL = regexp.MustCompile(`^[Ww][Ss]{1,2}` + authority)
+// urlForm is the form of a URL: a scheme, an authority, a path, a query and a
+// fragment (RFC 3986, appendix A).
+var urlForm = regexp.MustCompile(
+	`^[A-Za-z][A-Za-z0-9+.-]*://(` + authorityPart + `@)?` + authorityPart +
+		`(/(` + urlCharacter + `|/)*)?` +
+		`(\?(` + urlCharacter + `|[/?])*)?` +
+		`(#(` + urlCharacter + `|[/?])*)?$`,
+)
 
-// anyURL is the begin of a URL that names a host.
-var anyURL = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*` + authority)
+// isURL reports whether text is a URL with a host (RFC 3986, section 3).
+func isURL(text string) bool {
+	address, err := url.Parse(text)
+
+	return err == nil && hasHost(address) && urlForm.MatchString(text)
+}
+
+// hasHost reports whether the URL names a host. Only an address in brackets can
+// have a colon. Package url also takes one without them, and reads its end as
+// the port.
+func hasHost(address *url.URL) bool {
+	host := address.Hostname()
+
+	return host != "" && (strings.HasPrefix(address.Host, "[") ||
+		!strings.Contains(host, ":"))
+}
+
+// isWebSocketURL reports whether text is an OCPP-J endpoint URL, which "can be
+// any URL with a "ws" or "wss" scheme" (Part 4, section 3.1.1). It has no
+// fragment, which a WebSocket URL must not have (RFC 6455, section 3).
+func isWebSocketURL(text string) bool {
+	scheme, _, _ := strings.Cut(text, ":")
+
+	return isURL(text) && !strings.Contains(text, "#") &&
+		(strings.EqualFold(scheme, "ws") || strings.EqualFold(scheme, "wss"))
+}
 
 // hasForm reports whether text has the form. The forms take both cases, and
 // then Go also takes two letters outside ASCII for an s and a k. So it refuses

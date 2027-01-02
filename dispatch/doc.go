@@ -71,8 +71,8 @@
 //     reactivePowerParams (Datatypes, section 2.82).
 //   - SetDisplayMessage: O01.FR.17 and O02.FR.12. The language is a tag of RFC
 //     5646, such as "en-US". A message with format URI has a URI as content.
-//   - SetNetworkProfile: an ocppCsmsUrl that is a URL with a host and the
-//     scheme ws or wss, and an identity that a station can connect with
+//   - SetNetworkProfile: an ocppCsmsUrl that is a URL of RFC 3986 with a host
+//     and the scheme ws or wss, and an identity that a station can connect with
 //     (Part 4, section 3.1.1). A preferred network has five or
 //     six digits (Datatypes, section 2.6).
 //   - SetVariableMonitoring: N11.FR.09.

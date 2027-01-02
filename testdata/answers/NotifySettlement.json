@@ -60,5 +60,19 @@
       "receiptUrl": "https:///r/1"
     },
     "reply": {}
+  },
+  {
+    "name": "port that is no number",
+    "rule": "Messages, section 1.57.2",
+    "request": {
+      "pspRef": "P",
+      "status": "Settled",
+      "settlementAmount": 1,
+      "settlementTime": "2026-12-26T00:00:00Z"
+    },
+    "answer": {
+      "receiptUrl": "https://example.com:notaport/r/1"
+    },
+    "reply": {}
   }
 ]
