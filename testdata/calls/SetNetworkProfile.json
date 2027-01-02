@@ -21,32 +21,32 @@
   },
   {
     "name": "URL without a scheme",
-    "rule": "Datatypes, section 2.71",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "csms.example.com/ocpp", "securityProfile": 2}}
   },
   {
     "name": "only a scheme",
-    "rule": "Datatypes, section 2.71",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss:", "securityProfile": 2}}
   },
   {
     "name": "empty host",
-    "rule": "Datatypes, section 2.71",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss:///ocpp", "securityProfile": 2}}
   },
   {
     "name": "only a port",
-    "rule": "Datatypes, section 2.71",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://:443/ocpp", "securityProfile": 2}}
   },
   {
     "name": "only a user",
-    "rule": "Datatypes, section 2.71",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://user@/ocpp", "securityProfile": 2}}
   },
   {
     "name": "URL of a web page",
-    "rule": "Part 4, section 3.1.1",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "https://csms.example.com/ocpp", "securityProfile": 2}}
   }
 ]
