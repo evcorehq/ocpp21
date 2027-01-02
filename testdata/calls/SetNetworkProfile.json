@@ -45,6 +45,21 @@
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "ws://[]:1/ocpp", "securityProfile": 2}}
   },
   {
+    "name": "control character as host",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://\u0000/ocpp", "securityProfile": 2}}
+  },
+  {
+    "name": "no-break space as host",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://\u00a0/ocpp", "securityProfile": 2}}
+  },
+  {
+    "name": "no-break space in brackets",
+    "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
+    "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss://[\u00a0]/ocpp", "securityProfile": 2}}
+  },
+  {
     "name": "blank host",
     "rule": "Datatypes, section 2.71; Part 4, section 3.1.1",
     "payload": {"configurationSlot": 1, "connectionData": {"ocppInterface": "Wired0", "ocppTransport": "JSON", "messageTimeout": 30, "ocppCsmsUrl": "wss:// /ocpp", "securityProfile": 2}}
