@@ -258,7 +258,7 @@ func askedFor(call ocpp21j.Call) (chargingstation.Instruction, bool) {
 		Message:   everyMessage(ocpp21j.ActionNotifyReport),
 		Once:      false,
 		Accepted:  false,
-		Done:      nil, Transactions: nil, Connectors: nil,
+		Done:      nil, Events: nil, Connectors: nil,
 	}
 
 	//nolint:exhaustive // Every other Action asks for no message.

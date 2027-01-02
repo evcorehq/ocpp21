@@ -1,0 +1,287 @@
+package chargingstation
+
+import (
+	"cmp"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// Event is a TransactionEventRequest that the Charging Station sent while it
+// had an instruction for it.
+type Event struct {
+	// Number tells the events of a Charging Station apart.
+	Number int `json:"number"`
+	// TransactionId is the transaction of the event.
+	TransactionId string `json:"transactionId"`
+	// EvseId is the EVSE of the transaction. It is nil as long as no event of
+	// the transaction named it, which only one of them does (E01.FR.16).
+	EvseId *int32 `json:"evseId,omitempty"`
+}
+
+// isOf reports whether the event is of the transaction. The case of a
+// transactionId does not count (Part 2, 2.1.4).
+func (e Event) isOf(transactionId string) bool {
+	return strings.EqualFold(e.TransactionId, transactionId)
+}
+
+// sentEvent returns c after an event of a transaction, and whether an
+// instruction asked for it.
+//
+// The event can leave out its EVSE, so more than one instruction can ask for
+// it, and nobody can tell which one it completes. So each of them keeps the
+// event. An instruction is over when the other ones are not enough for all the
+// events that they keep.
+func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
+	event := Event{
+		Number:        nextNumber(c.triggered),
+		TransactionId: *message.TransactionId,
+		EvseId: cmp.Or(
+			message.EvseId, evseOf(c.triggered, *message.TransactionId),
+		),
+	}
+	triggered := withEVSE(c.triggered, event)
+
+	for index := range triggered {
+		kept := &triggered[index]
+		if kept.allows(message) {
+			kept.Events = append(kept.Events, event)
+		}
+	}
+
+	asked := slices.ContainsFunc(triggered, func(kept Instruction) bool {
+		return kept.holds(event)
+	})
+
+	owners, enough := ownersOf(triggered, eventsOf(triggered))
+	if !asked || !enough {
+		return c, false
+	}
+
+	c.triggered = owners.open()
+
+	return c, true
+}
+
+// evseOf returns the EVSE that an earlier event of the transaction named, or
+// nil.
+func evseOf(triggered []Instruction, transactionId string) *int32 {
+	for _, event := range eventsOf(triggered) {
+		if event.EvseId != nil && event.isOf(transactionId) {
+			return event.EvseId
+		}
+	}
+
+	return nil
+}
+
+// nextNumber returns a number that is higher than the one of every event.
+func nextNumber(triggered []Instruction) int {
+	number := one
+	for _, event := range eventsOf(triggered) {
+		number = max(number, event.Number+one)
+	}
+
+	return number
+}
+
+// eventsOf returns the events that the instructions keep, each of them once.
+func eventsOf(triggered []Instruction) []Event {
+	var events []Event
+
+	for _, kept := range triggered {
+		events = append(events, kept.Events...)
+	}
+
+	slices.SortFunc(events, func(one, other Event) int {
+		return one.Number - other.Number
+	})
+
+	return slices.CompactFunc(events, func(one, other Event) bool {
+		return one.Number == other.Number
+	})
+}
+
+// withEVSE returns a copy of the instructions in which the earlier events of
+// the same transaction have the EVSE of the event.
+func withEVSE(triggered []Instruction, event Event) []Instruction {
+	copied := make([]Instruction, first, len(triggered))
+
+	for _, kept := range triggered {
+		kept = kept.clone()
+
+		for index, earlier := range kept.Events {
+			if event.EvseId != nil && earlier.isOf(event.TransactionId) {
+				kept.Events[index].EvseId = event.EvseId
+			}
+		}
+
+		copied = append(copied, kept)
+	}
+
+	return copied
+}
+
+// place is a place for one event in an instruction.
+type place struct {
+	// index is the index of the instruction.
+	index int
+	// of is the EVSE or the transaction that the place is for, when the
+	// instruction asks for one event of each. Otherwise, it is empty.
+	of string
+}
+
+// owners says which event completed which instruction.
+type owners struct {
+	triggered []Instruction
+	events    map[place]Event
+}
+
+// ownersOf gives each event a place of its own. It returns false when there are
+// not enough places.
+func ownersOf(triggered []Instruction, events []Event) (owners, bool) {
+	owners := owners{
+		triggered: triggered,
+		events:    make(map[place]Event, len(events)),
+	}
+
+	return owners, !slices.ContainsFunc(events, func(event Event) bool {
+		return !owners.assign(event, make(map[place]bool, len(triggered)))
+	})
+}
+
+// assign gives the event a place, and reports whether there is one. An event
+// that had the place gets another one. seen holds the places that were tried.
+func (o owners) assign(event Event, seen map[place]bool) bool {
+	return slices.ContainsFunc(o.placesOf(event), func(free place) bool {
+		if seen[free] {
+			return false
+		}
+
+		seen[free] = true
+
+		other, taken := o.events[free]
+		if taken && !o.assign(other, seen) {
+			return false
+		}
+
+		o.events[free] = event
+
+		return true
+	})
+}
+
+// placesOf returns the places that the event can have.
+func (o owners) placesOf(event Event) []place {
+	var places []place
+
+	for index, kept := range o.triggered {
+		if kept.holds(event) && fits(kept.EvseId, event.EvseId) {
+			places = append(places, kept.placeOf(event, index))
+		}
+	}
+
+	return places
+}
+
+// holds reports whether the instruction keeps the event.
+func (i Instruction) holds(event Event) bool {
+	return slices.ContainsFunc(i.Events, func(kept Event) bool {
+		return kept.Number == event.Number
+	})
+}
+
+// placeOf returns the place of the event in the instruction at index.
+func (i Instruction) placeOf(event Event, index int) place {
+	switch {
+	case i.Once:
+		return place{index: index, of: ""}
+	case event.EvseId != nil:
+		return place{index: index, of: strconv.Itoa(int(*event.EvseId))}
+	default:
+		// A transactionId has no space, so it is never the number of an EVSE.
+		return place{
+			index: index, of: " " + strings.ToLower(event.TransactionId),
+		}
+	}
+}
+
+// open returns the instructions that are not over. The event of an instruction
+// that is over goes with it.
+func (o owners) open() []Instruction {
+	movable := o.movable()
+	open := make([]Instruction, first, len(o.triggered))
+
+	var gone []Event
+
+	for index, kept := range o.triggered {
+		only := place{index: index, of: ""}
+
+		event, taken := o.events[only]
+		if kept.Once && taken && !movable[only] {
+			gone = append(gone, event)
+		} else {
+			open = append(open, kept)
+		}
+	}
+
+	return withoutEvents(open, gone)
+}
+
+// movable returns the places whose event can have another place: one that is
+// free, or one whose own event can move.
+func (o owners) movable() map[place]bool {
+	movable := make(map[place]bool, len(o.events))
+
+	// Each round finds more places. The last one finds none.
+	for known := noIndex; known != len(movable); {
+		known = len(movable)
+
+		for taken := range o.events {
+			if movable[taken] || o.canMove(taken, movable) {
+				movable[taken] = true
+			}
+		}
+	}
+
+	return movable
+}
+
+// canMove reports whether the event of the place can have another place, when
+// the events of the movable places make room.
+func (o owners) canMove(taken place, movable map[place]bool) bool {
+	return slices.ContainsFunc(
+		o.placesOf(o.events[taken]), func(other place) bool {
+			_, busy := o.events[other]
+
+			return !busy || movable[other]
+		},
+	)
+}
+
+// withoutEvents returns a copy of the instructions that do not keep the events.
+func withoutEvents(triggered []Instruction, gone []Event) []Instruction {
+	isGone := func(event Event) bool {
+		return slices.ContainsFunc(gone, func(other Event) bool {
+			return event.Number == other.Number
+		})
+	}
+	kept := slices.Clone(triggered)
+
+	for index := range kept {
+		kept[index].Events = slices.DeleteFunc(
+			slices.Clone(kept[index].Events), isGone,
+		)
+	}
+
+	return kept
+}
+
+// withoutIndex returns a copy of the instructions without the one at index. The
+// events that it keeps count as its own.
+func withoutIndex(triggered []Instruction, index int) []Instruction {
+	return withoutEvents(
+		slices.Delete(slices.Clone(triggered), index, index+one),
+		triggered[index].Events,
+	)
+}
