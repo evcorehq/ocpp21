@@ -90,7 +90,7 @@ func TestDispatcher_trigger_eventWithoutEVSE(t *testing.T) {
 	fix.trigger(t, eventTrigger)
 	fix.expect(t, event, fmt.Sprintf(eventOf, `,"evse":{"id":1}`), empty)
 	fix = fix.boots(t, bootPending)
-	fix.expect(t, event, fmt.Sprintf(eventOf, ""), securityError)
+	fix.expect(t, event, later(fmt.Sprintf(eventOf, "")), securityError)
 }
 
 // A TransactionEventRequest without evse still says which transaction it is
@@ -140,6 +140,34 @@ func TestDispatcher_trigger_repeatedEvent(t *testing.T) {
 	fix := bootedStation(t, bootPending)
 	fix.trigger(t, `"TransactionEvent","evse":{"id":1}`)
 	fix.expect(t, event, payload, empty)
+	fix.expect(t, event, payload, empty)
+	fix.expect(t, event, later(payload), securityError)
+}
+
+// The repeat can come after other messages that the CSMS asked for: events can
+// arrive in another order than they occurred, because the Charging Station
+// sends them again later (Part 2, E, section 1.3.2).
+func TestDispatcher_trigger_lateRepeat(t *testing.T) {
+	t.Parallel()
+
+	const (
+		event = ocpp21j.ActionTransactionEvent
+		meter = ocpp21j.ActionMeterValues
+	)
+
+	payload := fmt.Sprintf(eventOf, "")
+	other := strings.Replace(
+		fmt.Sprintf(eventOf, `,"evse":{"id":2}`), "t1", "t2", oneTime,
+	)
+
+	fix := bootedStation(t, bootPending)
+	fix.trigger(t, `"TransactionEvent","evse":{"id":1}`)
+	fix.expect(t, event, payload, empty)
+	fix.trigger(t, `"MeterValues","evse":{"id":1}`)
+	fix.expect(t, meter, fmt.Sprintf(meterOf, firstEVSE), empty)
+	fix.expect(t, event, payload, empty)
+	fix.trigger(t, `"TransactionEvent","evse":{"id":2}`)
+	fix.expect(t, event, other, empty)
 	fix.expect(t, event, payload, empty)
 	fix.expect(t, event, later(payload), securityError)
 }

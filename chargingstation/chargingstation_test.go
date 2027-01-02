@@ -870,6 +870,67 @@ func TestChargingStation_Trigger_fullAfterEventWithoutEVSE(t *testing.T) {
 	}
 }
 
+// An accepted Charging Station ends a trigger for every EVSE with its first
+// event. The instruction stays with that event. So after a boot with the status
+// Pending, the Charging Station can send that event again, and no other one.
+func TestChargingStation_MaySend_repeatAfterReboot(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, seqNo, nextSeqNo = 1, 2, 4, 5
+		event1, event2                          = "T9", "T10"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	sent, next := event(event1, one), event(event1, one)
+	sent.SeqNo, next.SeqNo = new(int32(seqNo)), new(int32(nextSeqNo))
+
+	station := asksForEvents(t, boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	), []*int32{nil})
+	station, _ = station.Sent(sent)
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	if !station.MaySend(sent) {
+		t.Errorf("the repeat may not go: %+v", station.Triggered())
+	}
+
+	if station.MaySend(next) || station.MaySend(event(event2, two)) {
+		t.Errorf("a new event may go: %+v", station.Triggered())
+	}
+}
+
+// When there are too many instructions, the oldest one that is over goes
+// first. The Charging Station can still send the later event again.
+func TestChargingStation_Trigger_fullKeepsLaterRepeat(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, seqNo = 1, 2, 4
+		event1, event2               = "T7", "T8"
+		// beats is one more than fits next to the instructions of two events.
+		beats = 63
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	older, newer := event(event1, one), event(event2, two)
+	older.SeqNo, newer.SeqNo = new(int32(seqNo)), new(int32(seqNo))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{one, two}),
+		[]chargingstation.Message{older, newer})
+
+	for call := range beats {
+		station = accepted(t, station, told(
+			"beat"+strconv.Itoa(call), ocpp21j.ActionHeartbeat, true,
+		))
+	}
+
+	if station.MaySend(older) || !station.MaySend(newer) {
+		t.Errorf("the repeats: %+v", station.Triggered())
+	}
+}
+
 // A Charging Station that gets no answer to a TransactionEventRequest sends it
 // again (E13.FR.02), with the same seqNo. The CSMS asked for that event, so it
 // passes again (B02.FR.09). It is no second event.
@@ -928,6 +989,33 @@ func TestChargingStation_MaySend_repeatNamesNewEVSE(t *testing.T) {
 
 	if !station.MaySend(sent) {
 		t.Errorf("the repeat may not go: %+v", station.Triggered())
+	}
+}
+
+// The repeat can come after other messages: events can arrive in another order
+// than they occurred, because the Charging Station sends them again later
+// (Part 2, E, section 1.3.2).
+func TestChargingStation_MaySend_lateRepeat(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, seqNo, nextSeqNo = 1, 2, 4, 5
+		event1, event2, event3                  = "T4", "T5", "T6"
+		beat                                    = ocpp21j.ActionHeartbeat
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	sent, next := event(event1, one), event(event1, one)
+	sent.SeqNo, next.SeqNo = new(int32(seqNo)), new(int32(nextSeqNo))
+
+	station := accepted(t, askedForEvents(t, []*int32{one, two}),
+		told(callId, beat, true))
+	station = sendsAll(t, station, []chargingstation.Message{
+		sent, about(beat, reportId), sent, event(event2, two), sent,
+	})
+
+	if station.MaySend(next) || station.MaySend(event(event3, one)) {
+		t.Errorf("another event may go: %+v", station.Triggered())
 	}
 }
 
