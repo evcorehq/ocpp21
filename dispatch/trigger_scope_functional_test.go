@@ -303,6 +303,12 @@ func FuzzDispatcher_Handle_transactionInfo(f *testing.F) {
 			t.Skip("not an OCPP-J payload")
 		}
 
+		// A second seqNo in the payload would win over the one that later
+		// changes.
+		if strings.Contains(info, "seqNo") {
+			t.Skip("changes the seqNo")
+		}
+
 		fix := bootedStation(t, bootPending)
 		fix.trigger(t, eventTrigger)
 		// The first event may break a rule. Only the second one counts.

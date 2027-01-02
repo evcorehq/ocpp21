@@ -905,6 +905,62 @@ func TestChargingStation_MaySend_repeatedEvent(t *testing.T) {
 	}
 }
 
+// The trigger that the last event completed stays for a repeat of that event.
+// It asks for nothing more: the next event ends a trigger for every EVSE, as
+// without it, so that trigger does not count in a later Pending (B02.FR.09).
+func TestChargingStation_Sent_afterCompletedTrigger(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, seqNo, nextSeqNo = 1, 2, 4, 5
+		event1, event2                          = "T1", "T2"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	first, next := event(event1, one), event(event1, one)
+	first.SeqNo, next.SeqNo = new(int32(seqNo)), new(int32(nextSeqNo))
+
+	station := boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	)
+	station = asksForEvents(t, station, []*int32{one})
+	station, _ = station.Sent(first)
+	station = asksForEvents(t, station, []*int32{nil})
+	station, _ = station.Sent(next)
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	if station.MaySend(event(event2, two)) {
+		t.Errorf("EVSE 2 may send: %+v", station.Triggered())
+	}
+}
+
+// The Charging Station keeps its own copy of the seqNo of an event.
+func TestChargingStation_Sent_copiesSeqNo(t *testing.T) {
+	t.Parallel()
+
+	const firstEvse, seqNo, nextSeqNo = 1, 4, 5
+
+	one := new(int32(firstEvse))
+	sent := event("T9", one)
+	sent.SeqNo = new(int32(seqNo))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{one}),
+		[]chargingstation.Message{sent})
+
+	*sent.SeqNo = nextSeqNo
+
+	for _, kept := range station.Triggered() {
+		for _, event := range kept.Events {
+			*event.SeqNo = nextSeqNo
+		}
+	}
+
+	if station.MaySend(sent) {
+		t.Errorf("the next event may go: %+v", station.Triggered())
+	}
+}
+
 // maySendEvents returns whether the Charging Station may send an event of each
 // EVSE.
 func maySendEvents(

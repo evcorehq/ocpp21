@@ -110,6 +110,12 @@ func (i Instruction) clone() Instruction {
 	i.SeqNo = cloned(i.SeqNo)
 	i.Done = slices.Clone(i.Done)
 	i.Events = slices.Clone(i.Events)
+
+	for index, event := range i.Events {
+		i.Events[index].EvseId = cloned(event.EvseId)
+		i.Events[index].SeqNo = cloned(event.SeqNo)
+	}
+
 	i.Connectors = slices.Clone(i.Connectors)
 
 	return i
@@ -216,11 +222,11 @@ func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 		return c, false
 	}
 
-	if message.TransactionId != nil && !c.endsEveryEVSE(message) {
+	if message.TransactionId != nil && !c.open().endsEveryEVSE(message) {
 		return c.sentEvent(message)
 	}
 
-	return c.complete(message)
+	return c.open().complete(message)
 }
 
 // endsEveryEVSE reports whether the message completes an instruction for every
@@ -319,13 +325,17 @@ func awaits(messageId string) func(Instruction) bool {
 // instructed reports whether the Charging Station accepted an instruction to
 // send the message.
 func (c ChargingStation) instructed(message Message) bool {
+	if c.isRepeated(message) {
+		return true
+	}
+
 	if message.TransactionId != nil {
 		_, asked := c.sentEvent(message)
 
-		return asked || c.isRepeated(message)
+		return asked
 	}
 
-	return slices.ContainsFunc(c.triggered, func(kept Instruction) bool {
+	return slices.ContainsFunc(c.open().triggered, func(kept Instruction) bool {
 		return kept.allows(message)
 	})
 }

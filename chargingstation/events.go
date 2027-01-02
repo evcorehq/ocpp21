@@ -53,10 +53,10 @@ func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
 	event := Event{
 		Number:        nextNumber(before),
 		TransactionId: *message.TransactionId,
-		EvseId: cmp.Or(
+		EvseId: cloned(cmp.Or(
 			message.EvseId, evseOf(c.triggered, *message.TransactionId),
-		),
-		SeqNo: message.SeqNo,
+		)),
+		SeqNo: cloned(message.SeqNo),
 	}
 	triggered := withEVSE(before, event)
 
@@ -130,7 +130,7 @@ func withEVSE(triggered []Instruction, event Event) []Instruction {
 
 		for index, earlier := range kept.Events {
 			if event.EvseId != nil && earlier.isOf(event.TransactionId) {
-				kept.Events[index].EvseId = event.EvseId
+				kept.Events[index].EvseId = cloned(event.EvseId)
 			}
 		}
 
@@ -222,6 +222,14 @@ func (i Instruction) placeOf(event Event, index int) place {
 			index: index, of: " " + strings.ToLower(event.TransactionId),
 		}
 	}
+}
+
+// open returns c without the instruction that its last event completed. That
+// one stayed for a repeat of the event, and asks for nothing more.
+func (c ChargingStation) open() ChargingStation {
+	c.triggered = openOf(c.triggered)
+
+	return c
 }
 
 // openOf returns the instructions that are not over.
