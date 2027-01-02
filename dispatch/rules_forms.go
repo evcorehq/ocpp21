@@ -39,6 +39,24 @@ var urn = regexp.MustCompile(
 		`(#(` + urnCharacter + `|[/?])*)?$`,
 )
 
+// authority is the part of a URL with the host: a user may come before it,
+// and a port after it (RFC 3986, section 3.2). The rest of the URL can have
+// characters that are not escaped, and the Charging Station reads it.
+const authority = `://([^/?#]*@)?` +
+	`(\[[^]` + noHost + `]+\]|[^:\[` + noHost + `][^` + noHost + `]*)` +
+	`(:[0-9]*)?([/?#]|$)`
+
+// noHost are the characters that end a host, and the blank and control
+// characters, which it cannot have.
+const noHost = `/?#@\p{Z}\p{Cc}`
+
+// webSocketURL is the begin of an OCPP-J endpoint URL, which "can be any URL
+// with a "ws" or "wss" scheme" (Part 4, section 3.1.1).
+var webSocketURL = regexp.MustCompile(`^[Ww][Ss]{1,2}` + authority)
+
+// anyURL is the begin of a URL that names a host.
+var anyURL = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*` + authority)
+
 // hasForm reports whether text has the form. The forms take both cases, and
 // then Go also takes two letters outside ASCII for an s and a k. So it refuses
 // every character outside ASCII first.

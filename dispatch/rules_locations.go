@@ -30,9 +30,12 @@ func publishRules() []rule[publishfirmware.Request] {
 func networkRules() []rule[setnetworkprofile.Request] {
 	return []rule[setnetworkprofile.Request]{{
 		func(request setnetworkprofile.Request) bool {
-			return !isURI(request.ConnectionData().OcppCsmsUrl().Value())
+			return !webSocketURL.MatchString(
+				request.ConnectionData().OcppCsmsUrl().Value(),
+			)
 		},
-		"connectionData.ocppCsmsUrl: must be a URL (Datatypes, section 2.71)",
+		"connectionData.ocppCsmsUrl: must begin with ws:// or wss:// and a " +
+			"host (Datatypes, section 2.71; Part 4, section 3.1.1)",
 	}}
 }
 
