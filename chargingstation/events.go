@@ -28,12 +28,15 @@ func (e Event) isOf(transactionId string) bool {
 }
 
 // isRepeated reports whether the message is an event that the Charging Station
-// sent before for an instruction that it still has.
+// sent before for an instruction that it still has. A repeat that names an
+// EVSE names the one of the transaction.
 func (c ChargingStation) isRepeated(message Message) bool {
 	return message.TransactionId != nil && message.SeqNo != nil &&
 		slices.ContainsFunc(eventsOf(c.triggered), func(event Event) bool {
 			return event.isOf(*message.TransactionId) &&
-				event.SeqNo != nil && *event.SeqNo == *message.SeqNo
+				event.SeqNo != nil && *event.SeqNo == *message.SeqNo &&
+				(message.EvseId == nil || event.EvseId != nil &&
+					*event.EvseId == *message.EvseId)
 		})
 }
 

@@ -888,7 +888,12 @@ func TestChargingStation_MaySend_repeatedEvent(t *testing.T) {
 	station := sendsAll(t, askedForEvents(t, []*int32{one, two}),
 		[]chargingstation.Message{sent, sent})
 
-	if station.MaySend(next) {
+	const otherEvse = 3
+
+	other := sent
+	other.EvseId = new(int32(otherEvse))
+
+	if station.MaySend(next) || station.MaySend(other) {
 		t.Errorf("another event may go: %+v", station.Triggered())
 	}
 
