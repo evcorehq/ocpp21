@@ -5,6 +5,8 @@ import (
 	"encoding/asn1"
 	"encoding/base64"
 	"regexp"
+	"strings"
+	"unicode"
 )
 
 // currencyCode is the form of a currency code of ISO 4217.
@@ -36,6 +38,17 @@ var urn = regexp.MustCompile(
 		`(\?[+=]` + urnCharacter + `(` + urnCharacter + `|[/?])*)*` +
 		`(#(` + urnCharacter + `|[/?])*)?$`,
 )
+
+// hasForm reports whether text has the form. The forms take both cases, and
+// then Go also takes two letters outside ASCII for an s and a k. So it refuses
+// every character outside ASCII first.
+func hasForm(form *regexp.Regexp, text string) bool {
+	isOutside := func(character rune) bool {
+		return character > unicode.MaxASCII
+	}
+
+	return !strings.ContainsFunc(text, isOutside) && form.MatchString(text)
+}
 
 // isBase64 reports whether text is base64 encoded.
 func isBase64(text string) bool {

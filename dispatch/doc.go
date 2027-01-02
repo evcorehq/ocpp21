@@ -60,7 +60,9 @@
 //     (V2X.05, V2X.07 and V2X.09). Only a TxProfile has a transactionId
 //     (Datatypes, section 2.17). An absolutePriceSchedule has a currency code
 //     of ISO 4217, a language code and a URN as priceAlgorithm. A digestValue
-//     is base64 encoded (Datatypes, sections 2.1 and 2.19).
+//     is base64 encoded (Datatypes, sections 2.1 and 2.19). A
+//     chargingSchedule may have an absolutePriceSchedule or a
+//     priceLevelSchedule, and not both (K17.FR.19, K18.FR.07 and K19.FR.07).
 //   - SetDERControl: R04.FR.12, 14, 16 and 50 to 56. The spec treats
 //     pctMaxDischargePower as required (errata 2026-09, item 2.28), and
 //     controlType must not be PowerMonitoringMustTrip (item 2.30). A scheduled

@@ -33,6 +33,12 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses a charging schedule with an
+  `absolutePriceSchedule` and a `priceLevelSchedule`. The CSMS may send one of
+  them (K17.FR.19, K18.FR.07 and K19.FR.07).
+  ([#78](https://github.com/evcorehq/ocpp21/issues/78))
+- A language tag and a URN with a letter outside ASCII, such as the long s, is
+  refused ([#79](https://github.com/evcorehq/ocpp21/issues/79)).
 - The CSMS no longer sends a language that is no language tag of RFC 5646, such
   as `en_US`, or a message with format URI whose content is no URI (C01.FR.17,
   O01.FR.17 and O02.FR.12; Enumerations, section 3.60). `Dispatcher.Sending`

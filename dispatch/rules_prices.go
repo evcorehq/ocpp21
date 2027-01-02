@@ -83,7 +83,7 @@ func priceRules() []rule[types.ChargingProfileType] {
 		},
 		{
 			hasPrices(func(prices types.AbsolutePriceScheduleType) bool {
-				return !urn.MatchString(prices.PriceAlgorithm().Value())
+				return !hasForm(urn, prices.PriceAlgorithm().Value())
 			}),
 			"absolutePriceSchedule.priceAlgorithm: must be a URN " +
 				"(Datatypes, section 2.1)",
@@ -95,6 +95,14 @@ func priceRules() []rule[types.ChargingProfileType] {
 				return digest != nil && !isBase64(digest.Value())
 			}),
 			"digestValue: must be base64 encoded (Datatypes, section 2.19)",
+		},
+		{
+			hasSchedule(func(schedule types.ChargingScheduleType) bool {
+				return schedule.AbsolutePriceSchedule() != nil &&
+					schedule.PriceLevelSchedule() != nil
+			}),
+			"absolutePriceSchedule and priceLevelSchedule: only one of them " +
+				"must be set (K17.FR.19, K18.FR.07 and K19.FR.07)",
 		},
 	}
 }

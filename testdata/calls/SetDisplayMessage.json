@@ -100,6 +100,16 @@
     "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "en-US-US"}}}
   },
   {
+    "name": "language with a long s",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "\u017fk"}}}
+  },
+  {
+    "name": "language with a Kelvin sign",
+    "rule": "O01.FR.17",
+    "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "\u212ao"}}}
+  },
+  {
     "name": "language i-foo",
     "rule": "O01.FR.17",
     "payload": {"message": {"id": 1, "priority": "AlwaysFront", "message": {"format": "UTF8", "content": "Hi", "language": "i-foo"}}}
