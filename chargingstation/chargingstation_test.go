@@ -901,6 +901,50 @@ func TestChargingStation_MaySend_repeatAfterReboot(t *testing.T) {
 	}
 }
 
+// An instruction for every EVSE can keep more events than a Charging Station
+// keeps instructions. When an event ends it, it stays once for each event, and
+// the oldest ones go, so that the instructions keep their limit. The Charging
+// Station can still send the later events again.
+func TestChargingStation_Sent_endedTriggerKeepsLimit(t *testing.T) {
+	t.Parallel()
+
+	const (
+		limit, seqNo = 64, 1
+		// evses is more than the instructions that fit.
+		evses = 70
+		// gone is the last event that goes, and stays the first one that
+		// stays.
+		gone, stays = evses - limit, evses - limit + 1
+	)
+
+	last := event("last", nil)
+	last.SeqNo = new(int32(seqNo))
+
+	messages := make([]chargingstation.Message, evses)
+	for index := range messages {
+		messages[index] = event(
+			"T"+strconv.Itoa(index), new(int32(index+limit)),
+		)
+		messages[index].SeqNo = new(int32(seqNo))
+	}
+
+	station := sendsAll(t, asksForEvents(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		[]*int32{nil},
+	), slices.Concat(messages, []chargingstation.Message{last}))
+
+	if kept := len(station.Triggered()); kept != limit {
+		t.Errorf("kept %d instructions, want %d", kept, limit)
+	}
+
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	if station.MaySend(messages[gone]) || !station.MaySend(last) ||
+		!station.MaySend(messages[stays]) {
+		t.Errorf("the repeats: %+v", station.Triggered())
+	}
+}
+
 // When there are too many instructions, the oldest one that is over goes
 // first. The Charging Station can still send the later event again.
 func TestChargingStation_Trigger_fullKeepsLaterRepeat(t *testing.T) {

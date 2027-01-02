@@ -91,7 +91,8 @@ func (c ChargingStation) eventOf(message Message) Event {
 // endedBy returns c after an event that ends the instruction for every EVSE at
 // index, of those that are open. The instruction stays once for that event and
 // for each one that it kept, as instructions that are over, so that the
-// Charging Station can send those events again.
+// Charging Station can send those events again. When there are too many
+// instructions, the oldest ones that are over go.
 func (c ChargingStation) endedBy(index int, message Message) ChargingStation {
 	settled := settle(c.triggered)
 	over, open := settled.over(), settled.open()
@@ -108,9 +109,16 @@ func (c ChargingStation) endedBy(index int, message Message) ChargingStation {
 		over = append(over, kept)
 	}
 
-	c.triggered = slices.Concat(over, withoutIndex(open, index))
+	rest := withoutIndex(open, index)
+	c.triggered = slices.Concat(newest(over, maxInstructions-len(rest)), rest)
 
 	return c
+}
+
+// newest returns the last instructions of kept, at most limit of them. The
+// oldest ones are first.
+func newest(kept []Instruction, limit int) []Instruction {
+	return kept[max(len(kept)-max(limit, first), first):]
 }
 
 // evseOf returns the EVSE that an earlier event of the transaction named, or
