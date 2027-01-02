@@ -78,14 +78,14 @@ func TestCheckAnswer_wholeNumber(t *testing.T) {
 func TestCheckAnswer_notInteger(t *testing.T) {
 	t.Parallel()
 
-	for _, id := range []string{"5.5", "1e10", "-1e10", `"5"`} {
+	for _, answered := range []string{"5.5", "1e10", "-1e10", `"5"`} {
 		err := dispatch.CheckAnswer(
 			ocpp21j.ActionClearVariableMonitoring,
 			json.RawMessage(`{"id":[5]}`),
-			json.RawMessage(`{"clearMonitoringResult":[{"id":`+id+`}]}`),
+			json.RawMessage(`{"clearMonitoringResult":[{"id":`+answered+`}]}`),
 		)
 		if !errors.Is(err, dispatch.ErrWrongAnswer) {
-			t.Errorf("%s: got %v, want ErrWrongAnswer", id, err)
+			t.Errorf("%s: got %v, want ErrWrongAnswer", answered, err)
 		}
 	}
 }

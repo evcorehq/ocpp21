@@ -10,9 +10,9 @@ import (
 // errNotInteger reports a number that is no integer of OCPP.
 var errNotInteger = errors.New("dispatch: not a 32-bit integer")
 
-// number is an integer in a payload. The JSON schemas of OCPP 2.1 are of draft
-// 6, where a number with a zero fraction is an integer: 1, 1.0 and 1e0 are the
-// same. An int32 reads only the first one.
+// number is an integer in a payload. The JSON schemas of OCPP 2.1 are of
+// draft 6, where a number with a zero fraction is an integer: 1, 1.0 and 1e0
+// are the same. An int32 reads only the first one.
 type number int32
 
 // UnmarshalJSON implements [json.Unmarshaler].
