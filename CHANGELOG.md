@@ -33,6 +33,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- A pending Charging Station can send every TransactionEventRequest that two
+  triggers asked for (B02.FR.02). Before, an event without its EVSE could count
+  for the trigger of another EVSE, and a later event got `SecurityError`.
+  ([#99](https://github.com/evcorehq/ocpp21/issues/99))
 - An answer to NotifyEVChargingNeeds with status `NoChargingProfile` counts as
   no answer in an ISO 15118-2 session. The Charging Station then gets `Rejected`
   (K15.FR.04 and K17.FR.04). `NoChargingProfile` is for ISO 15118-20 only.
