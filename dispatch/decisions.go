@@ -248,12 +248,12 @@ func noCertificateStatus(
 // noChargingProfile answers that the CSMS will not send a charging schedule:
 // status Rejected (K15.FR.04). In ISO 15118-20, Rejected says that the energy
 // transfer is not allowed, so the status is NoChargingProfile there
-// (K18.FR.04 and K19.FR.04). Only ISO 15118-20 has a controlMode.
+// (K18.FR.04 and K19.FR.04): see isISO15118Part20.
 func noChargingProfile(
 	request notifyevchargingneeds.Request,
 ) (notifyevchargingneeds.Response, error) {
 	status := types.NotifyEVChargingNeedsStatusEnumTypeRejected
-	if request.ChargingNeeds().ControlMode() != nil {
+	if isISO15118Part20(request.ChargingNeeds()) {
 		status = types.NotifyEVChargingNeedsStatusEnumTypeNoChargingProfile
 	}
 

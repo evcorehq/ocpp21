@@ -35,6 +35,13 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- A NotifyEVChargingNeedsRequest of an ISO 15118-20 session without a
+  `controlMode` gets `NoChargingProfile` when the CSMS sends no charging
+  schedule (K18.FR.04 and K19.FR.04). Before, the Charging Station got
+  `Rejected`, which says there that the energy transfer is not possible. The
+  session shows in the energy transfer or in a field that OCPP 2.1 added for
+  ISO 15118-20.
+  ([#107](https://github.com/evcorehq/ocpp21/issues/107))
 - A pending Charging Station no longer costs more with each
   TransactionEventRequest that a trigger asked for. An instruction keeps an
   event only when it can be the one that asked for it, and the instructions

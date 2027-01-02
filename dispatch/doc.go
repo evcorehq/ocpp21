@@ -116,7 +116,9 @@
 //     M06.FR.09). Status Accepted needs one with a certificate status
 //     (M06.FR.04). The Dispatcher does not verify its content.
 //   - NotifyEVChargingNeeds: no status NoChargingProfile in an ISO 15118-2
-//     session, which needs Rejected (K15.FR.04 and K17.FR.04).
+//     session, which needs Rejected (K15.FR.04 and K17.FR.04). A request with
+//     an energy transfer or a field that OCPP 2.1 added for ISO 15118-20 is
+//     not of such a session, also without a controlMode.
 //   - NotifySettlement: a receiptUrl that is a URL.
 //   - PullDynamicScheduleUpdate: status Accepted needs a limit or a setpoint
 //     (K28.FR.07), and a value of L2 or L3 needs the one of L1 (V2X.07).
@@ -146,7 +148,8 @@
 //     and M07.FR.05), with the current time as nextUpdate.
 //   - GetCertificateStatus: status Failed (M06.FR.04).
 //   - NotifyEVChargingNeeds: status Rejected (K15.FR.04), and NoChargingProfile
-//     for ISO 15118-20 (K18.FR.04 and K19.FR.04).
+//     for ISO 15118-20 (K18.FR.04 and K19.FR.04), which shows in the energy
+//     transfer or in a field that OCPP 2.1 added for it.
 //   - NotifySettlement: an empty NotifySettlementResponse, because every field
 //     of it is optional.
 //   - OpenPeriodicEventStream: status Rejected (N11.FR.05).
