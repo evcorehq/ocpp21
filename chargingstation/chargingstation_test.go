@@ -98,7 +98,7 @@ func told(
 func about(action ocpp21j.Action, requestId int32) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: &requestId, EvseId: nil, ConnectorId: nil,
-		CertificateType: "", TransactionId: nil,
+		CertificateType: "", TransactionId: nil, SeqNo: nil,
 	}
 }
 
@@ -262,7 +262,7 @@ func TestChargingStation_Sent_beforePending(t *testing.T) {
 	} {
 		sent := chargingstation.Message{
 			Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
-			CertificateType: "", TransactionId: nil,
+			CertificateType: "", TransactionId: nil, SeqNo: nil,
 		}
 		asked := everyEVSE()
 		asked.Message = sent
@@ -316,7 +316,7 @@ func everyEVSE() chargingstation.Instruction {
 		Message: chargingstation.Message{
 			Action: ocpp21j.ActionMeterValues, RequestId: nil,
 			EvseId: nil, ConnectorId: nil,
-			CertificateType: "", TransactionId: nil,
+			CertificateType: "", TransactionId: nil, SeqNo: nil,
 		},
 	}
 }
@@ -333,6 +333,7 @@ func TestChargingStation_MaySend_statusOfOlderVersion(t *testing.T) {
 	message := chargingstation.Message{
 		Action: ocpp21j.ActionStatusNotification, RequestId: nil,
 		EvseId: nil, ConnectorId: nil, CertificateType: "", TransactionId: nil,
+		SeqNo: nil,
 	}
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: message, Once: false, Accepted: false,
@@ -366,7 +367,7 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		return chargingstation.Message{
 			Action: connector, RequestId: nil,
 			EvseId: evse, ConnectorId: connectorId,
-			CertificateType: "", TransactionId: nil,
+			CertificateType: "", TransactionId: nil, SeqNo: nil,
 		}
 	}
 
@@ -869,6 +870,312 @@ func TestChargingStation_Trigger_fullAfterEventWithoutEVSE(t *testing.T) {
 	}
 }
 
+// An accepted Charging Station ends a trigger for every EVSE with its first
+// event. The instruction stays with that event. So after a boot with the status
+// Pending, the Charging Station can send that event again, and no other one.
+func TestChargingStation_MaySend_repeatAfterReboot(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, seqNo, nextSeqNo = 1, 2, 4, 5
+		event1, event2                          = "T9", "T10"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	sent, next := event(event1, one), event(event1, one)
+	sent.SeqNo, next.SeqNo = new(int32(seqNo)), new(int32(nextSeqNo))
+
+	station := asksForEvents(t, boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	), []*int32{nil})
+	station, _ = station.Sent(sent)
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	if !station.MaySend(sent) {
+		t.Errorf("the repeat may not go: %+v", station.Triggered())
+	}
+
+	if station.MaySend(next) || station.MaySend(event(event2, two)) {
+		t.Errorf("a new event may go: %+v", station.Triggered())
+	}
+}
+
+// An instruction for every EVSE can keep more events than a Charging Station
+// keeps instructions. When an event ends it, it stays once for each event, and
+// the oldest ones go, so that the instructions keep their limit. The Charging
+// Station can still send the later events again.
+func TestChargingStation_Sent_endedTriggerKeepsLimit(t *testing.T) {
+	t.Parallel()
+
+	const (
+		limit, seqNo = 64, 1
+		// evses is more than the instructions that fit.
+		evses = 70
+		// gone is the last event that goes, and stays the first one that
+		// stays.
+		gone, stays = evses - limit, evses - limit + 1
+	)
+
+	last := event("last", nil)
+	last.SeqNo = new(int32(seqNo))
+
+	messages := make([]chargingstation.Message, evses)
+	for index := range messages {
+		messages[index] = event(
+			"T"+strconv.Itoa(index), new(int32(index+limit)),
+		)
+		messages[index].SeqNo = new(int32(seqNo))
+	}
+
+	station := sendsAll(t, asksForEvents(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		[]*int32{nil},
+	), slices.Concat(messages, []chargingstation.Message{last}))
+
+	if kept := len(station.Triggered()); kept != limit {
+		t.Errorf("kept %d instructions, want %d", kept, limit)
+	}
+
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	if station.MaySend(messages[gone]) || !station.MaySend(last) ||
+		!station.MaySend(messages[stays]) {
+		t.Errorf("the repeats: %+v", station.Triggered())
+	}
+}
+
+// When there are too many instructions, the oldest one that is over goes
+// first. The Charging Station can still send the later event again.
+func TestChargingStation_Trigger_fullKeepsLaterRepeat(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, seqNo = 1, 2, 4
+		event1, event2               = "T7", "T8"
+		// beats is one more than fits next to the instructions of two events.
+		beats = 63
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	older, newer := event(event1, one), event(event2, two)
+	older.SeqNo, newer.SeqNo = new(int32(seqNo)), new(int32(seqNo))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{one, two}),
+		[]chargingstation.Message{older, newer})
+
+	for call := range beats {
+		station = accepted(t, station, told(
+			"beat"+strconv.Itoa(call), ocpp21j.ActionHeartbeat, true,
+		))
+	}
+
+	if station.MaySend(older) || !station.MaySend(newer) {
+		t.Errorf("the repeats: %+v", station.Triggered())
+	}
+}
+
+// A Charging Station that gets no answer to a TransactionEventRequest sends it
+// again (E13.FR.02), with the same seqNo. The CSMS asked for that event, so it
+// passes again (B02.FR.09). It is no second event.
+func TestChargingStation_MaySend_repeatedEvent(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, seqNo, nextSeqNo = 1, 2, 4, 5
+		event1, event2                          = "T1", "T2"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	sent, next := event(event1, one), event(event1, nil)
+	sent.SeqNo, next.SeqNo = new(int32(seqNo)), new(int32(nextSeqNo))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{one, two}),
+		[]chargingstation.Message{sent, sent})
+
+	const otherEvse = 3
+
+	other := sent
+	other.EvseId = new(int32(otherEvse))
+
+	if station.MaySend(next) || station.MaySend(other) {
+		t.Errorf("another event may go: %+v", station.Triggered())
+	}
+
+	station = sendsAll(t, station,
+		[]chargingstation.Message{event(event2, two)})
+
+	if station.MaySend(event(event2, two)) {
+		t.Errorf("a second event may go: %+v", station.Triggered())
+	}
+}
+
+// Only a TransactionEventRequest is a repeat. Another message with the
+// transaction and the seqNo of an event needs a trigger of its own
+// (B02.FR.09).
+func TestChargingStation_MaySend_repeatWithOtherAction(t *testing.T) {
+	t.Parallel()
+
+	const firstEvse, seqNo = 1, 4
+
+	one := new(int32(firstEvse))
+	sent := event("T11", one)
+	sent.SeqNo = new(int32(seqNo))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{one}),
+		[]chargingstation.Message{sent})
+
+	other := sent
+	other.Action = ocpp21j.ActionHeartbeat
+
+	if station.MaySend(other) {
+		t.Errorf("a Heartbeat may go: %+v", station.Triggered())
+	}
+}
+
+// A repeat that names an EVSE for the first time says something new about the
+// transaction. It is no repeat, so that EVSE needs a trigger (B02.FR.09).
+func TestChargingStation_MaySend_repeatNamesNewEVSE(t *testing.T) {
+	t.Parallel()
+
+	const firstEvse, secondEvse, otherEvse, seqNo = 1, 2, 3, 4
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	sent := event("T7", nil)
+	sent.SeqNo = new(int32(seqNo))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{one, two}),
+		[]chargingstation.Message{sent})
+
+	other := sent
+	other.EvseId = new(int32(otherEvse))
+
+	if station.MaySend(other) {
+		t.Errorf("EVSE 3 may send: %+v", station.Triggered())
+	}
+
+	if !station.MaySend(sent) {
+		t.Errorf("the repeat may not go: %+v", station.Triggered())
+	}
+}
+
+// A repeat that names another connector than the trigger is not the event that
+// the CSMS asked for (B02.FR.09). The first event with that connector is
+// refused, and so is the repeat.
+func TestChargingStation_MaySend_repeatNamesOtherConnector(t *testing.T) {
+	t.Parallel()
+
+	const evse, connector, otherConnector, seqNo = 1, 1, 2, 4
+
+	asked := event("", new(int32(evse)))
+	asked.ConnectorId = new(int32(connector))
+
+	sent := event("T12", new(int32(evse)))
+	sent.ConnectorId, sent.SeqNo = new(int32(connector)), new(int32(seqNo))
+
+	station := sendsAll(t, accepted(t, boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypePending,
+	), chargingstation.Instruction{
+		Message: asked, MessageId: "connector", Once: true, Accepted: false,
+		Done: nil, Events: nil, Connectors: nil,
+	}), []chargingstation.Message{sent})
+
+	other := sent
+	other.ConnectorId = new(int32(otherConnector))
+
+	if station.MaySend(other) {
+		t.Errorf("connector 2 may send: %+v", station.Triggered())
+	}
+
+	if !station.MaySend(sent) {
+		t.Errorf("the same event may not go: %+v", station.Triggered())
+	}
+}
+
+// The repeat can come after other messages: events can arrive in another order
+// than they occurred, because the Charging Station sends them again later
+// (Part 2, E, section 1.3.2).
+func TestChargingStation_MaySend_lateRepeat(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, seqNo, nextSeqNo = 1, 2, 4, 5
+		event1, event2, event3                  = "T4", "T5", "T6"
+		beat                                    = ocpp21j.ActionHeartbeat
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	sent, next := event(event1, one), event(event1, one)
+	sent.SeqNo, next.SeqNo = new(int32(seqNo)), new(int32(nextSeqNo))
+
+	station := accepted(t, askedForEvents(t, []*int32{one, two}),
+		told(callId, beat, true))
+	station = sendsAll(t, station, []chargingstation.Message{
+		sent, about(beat, reportId), sent, event(event2, two), sent,
+	})
+
+	if station.MaySend(next) || station.MaySend(event(event3, one)) {
+		t.Errorf("another event may go: %+v", station.Triggered())
+	}
+}
+
+// The trigger that the last event completed stays for a repeat of that event.
+// It asks for nothing more: the next event ends a trigger for every EVSE, as
+// without it, so that trigger does not count in a later Pending (B02.FR.09).
+func TestChargingStation_Sent_afterCompletedTrigger(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, seqNo, nextSeqNo = 1, 2, 4, 5
+		event1, event2                          = "T1", "T2"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	first, next := event(event1, one), event(event1, one)
+	first.SeqNo, next.SeqNo = new(int32(seqNo)), new(int32(nextSeqNo))
+
+	station := boot(t,
+		chargingstation.New(ocpp21j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	)
+	station = asksForEvents(t, station, []*int32{one})
+	station, _ = station.Sent(first)
+	station = asksForEvents(t, station, []*int32{nil})
+	station, _ = station.Sent(next)
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	if station.MaySend(event(event2, two)) {
+		t.Errorf("EVSE 2 may send: %+v", station.Triggered())
+	}
+}
+
+// The Charging Station keeps its own copy of the seqNo of an event.
+func TestChargingStation_Sent_copiesSeqNo(t *testing.T) {
+	t.Parallel()
+
+	const firstEvse, seqNo, nextSeqNo = 1, 4, 5
+
+	one := new(int32(firstEvse))
+	sent := event("T9", one)
+	sent.SeqNo = new(int32(seqNo))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{one}),
+		[]chargingstation.Message{sent})
+
+	*sent.SeqNo = nextSeqNo
+
+	for _, kept := range station.Triggered() {
+		for _, event := range kept.Events {
+			*event.SeqNo = nextSeqNo
+		}
+	}
+
+	if station.MaySend(sent) {
+		t.Errorf("the next event may go: %+v", station.Triggered())
+	}
+}
+
 // maySendEvents returns whether the Charging Station may send an event of each
 // EVSE.
 func maySendEvents(
@@ -944,7 +1251,7 @@ func event(transactionId string, evseId *int32) chargingstation.Message {
 	message := chargingstation.Message{
 		Action: ocpp21j.ActionTransactionEvent, RequestId: nil,
 		EvseId: evseId, ConnectorId: nil,
-		CertificateType: "", TransactionId: nil,
+		CertificateType: "", TransactionId: nil, SeqNo: nil,
 	}
 	if transactionId != "" {
 		message.TransactionId = &transactionId

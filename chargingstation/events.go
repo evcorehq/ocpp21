@@ -2,6 +2,7 @@ package chargingstation
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,6 +18,8 @@ type Event struct {
 	// EvseId is the EVSE of the transaction. It is nil as long as no event of
 	// the transaction named it, which only one of them does (E01.FR.16).
 	EvseId *int32 `json:"evseId,omitempty"`
+	// SeqNo is the seqNo of the event, or nil when it has none.
+	SeqNo *int32 `json:"seqNo,omitempty"`
 }
 
 // isOf reports whether the event is of the transaction. The case of a
@@ -25,22 +28,38 @@ func (e Event) isOf(transactionId string) bool {
 	return strings.EqualFold(e.TransactionId, transactionId)
 }
 
+// isRepeated reports whether the message is an event that the Charging Station
+// sent before for an instruction that it still has. A repeat names no other
+// EVSE than the one of the transaction, and fits the instruction as the first
+// one did.
+func (c ChargingStation) isRepeated(message Message) bool {
+	return message.isEvent() && message.SeqNo != nil &&
+		slices.ContainsFunc(c.triggered, func(kept Instruction) bool {
+			return kept.covers(message) &&
+				slices.ContainsFunc(kept.Events, message.repeats)
+		})
+}
+
+// repeats reports whether m is the event again: it has the same transaction
+// and seqNo, and it names no EVSE or the one of the transaction.
+func (m Message) repeats(event Event) bool {
+	return event.isOf(*m.TransactionId) &&
+		event.SeqNo != nil && *event.SeqNo == *m.SeqNo &&
+		(m.EvseId == nil || event.EvseId != nil && *event.EvseId == *m.EvseId)
+}
+
 // sentEvent returns c after an event of a transaction, and whether an
 // instruction asked for it.
 //
 // The event can leave out its EVSE, so more than one instruction can ask for
 // it, and nobody can tell which one it completes. So each of them keeps the
 // event. An instruction is over when the other ones are not enough for all the
-// events that they keep.
+// events that they keep. One that is over stays with its event, so that the
+// Charging Station can send the event again: see [ChargingStation.Sent].
 func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
-	event := Event{
-		Number:        nextNumber(c.triggered),
-		TransactionId: *message.TransactionId,
-		EvseId: cmp.Or(
-			message.EvseId, evseOf(c.triggered, *message.TransactionId),
-		),
-	}
-	triggered := withEVSE(c.triggered, event)
+	settled := settle(c.triggered)
+	event := c.eventOf(message)
+	triggered := withEVSE(settled.open(), event)
 
 	for index := range triggered {
 		kept := &triggered[index]
@@ -53,14 +72,60 @@ func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
 		return kept.holds(event)
 	})
 
-	owners, enough := ownersOf(triggered, eventsOf(triggered))
+	_, enough := ownersOf(triggered, eventsOf(triggered))
 	if !asked || !enough {
 		return c, false
 	}
 
-	c.triggered = owners.open()
+	c.triggered = slices.Concat(settled.over(), triggered)
 
 	return c, true
+}
+
+// eventOf returns the event of a TransactionEventRequest, with the EVSE that
+// an earlier event of its transaction named.
+func (c ChargingStation) eventOf(message Message) Event {
+	return Event{
+		Number:        nextNumber(c.triggered),
+		TransactionId: *message.TransactionId,
+		EvseId: cloned(cmp.Or(
+			message.EvseId, evseOf(c.triggered, *message.TransactionId),
+		)),
+		SeqNo: cloned(message.SeqNo),
+	}
+}
+
+// endedBy returns c after an event that ends the instruction for every EVSE at
+// index, of those that are open. The instruction stays once for that event and
+// for each one that it kept, as instructions that are over, so that the
+// Charging Station can send those events again. When there are too many
+// instructions, the oldest ones that are over go.
+func (c ChargingStation) endedBy(index int, message Message) ChargingStation {
+	settled := settle(c.triggered)
+	over, open := settled.over(), settled.open()
+	ended := open[index]
+
+	events := slices.Concat(ended.Events, []Event{c.eventOf(message)})
+
+	for _, event := range events {
+		kept := ended.clone()
+		kept.Once = true
+		kept.Done = nil
+		kept.Connectors = nil
+		kept.Events = []Event{event}
+		over = append(over, kept)
+	}
+
+	rest := withoutIndex(open, index)
+	c.triggered = slices.Concat(newest(over, maxInstructions-len(rest)), rest)
+
+	return c
+}
+
+// newest returns the last instructions of kept, at most limit of them. The
+// oldest ones are first.
+func newest(kept []Instruction, limit int) []Instruction {
+	return kept[max(len(kept)-max(limit, first), first):]
 }
 
 // evseOf returns the EVSE that an earlier event of the transaction named, or
@@ -112,7 +177,7 @@ func withEVSE(triggered []Instruction, event Event) []Instruction {
 
 		for index, earlier := range kept.Events {
 			if event.EvseId != nil && earlier.isOf(event.TransactionId) {
-				kept.Events[index].EvseId = event.EvseId
+				kept.Events[index].EvseId = cloned(event.EvseId)
 			}
 		}
 
@@ -206,26 +271,74 @@ func (i Instruction) placeOf(event Event, index int) place {
 	}
 }
 
-// open returns the instructions that are not over. The event of an instruction
-// that is over goes with it.
-func (o owners) open() []Instruction {
-	movable := o.movable()
-	open := make([]Instruction, first, len(o.triggered))
+// open returns c without the instructions that are over. Those stayed for a
+// repeat of their event, and ask for nothing more.
+func (c ChargingStation) open() ChargingStation {
+	c.triggered = openOf(c.triggered)
 
-	var gone []Event
+	return c
+}
 
-	for index, kept := range o.triggered {
+// openOf returns the instructions that are not over.
+func openOf(triggered []Instruction) []Instruction {
+	return settle(triggered).open()
+}
+
+// settled says which instructions are over.
+type settled struct {
+	triggered []Instruction
+	// events holds the event that completed the instruction at each index.
+	events map[int]Event
+}
+
+// settle finds the instructions that are over: each event has a place, and the
+// event of the only place of such an instruction can have no other one.
+func settle(triggered []Instruction) settled {
+	owners, _ := ownersOf(triggered, eventsOf(triggered))
+	movable := owners.movable()
+	events := make(map[int]Event, len(triggered))
+
+	for index, kept := range triggered {
 		only := place{index: index, of: ""}
 
-		event, taken := o.events[only]
+		event, taken := owners.events[only]
 		if kept.Once && taken && !movable[only] {
-			gone = append(gone, event)
-		} else {
+			events[index] = event
+		}
+	}
+
+	return settled{triggered: triggered, events: events}
+}
+
+// over returns the instructions that are over, each with the event that
+// completed it.
+func (s settled) over() []Instruction {
+	var over []Instruction
+
+	for index, kept := range s.triggered {
+		event, ended := s.events[index]
+		if ended {
+			kept.Events = []Event{event}
+			over = append(over, kept)
+		}
+	}
+
+	return over
+}
+
+// open returns the instructions that are not over, without the events that
+// completed the other ones.
+func (s settled) open() []Instruction {
+	open := make([]Instruction, first, len(s.triggered))
+
+	for index, kept := range s.triggered {
+		_, ended := s.events[index]
+		if !ended {
 			open = append(open, kept)
 		}
 	}
 
-	return withoutEvents(open, gone)
+	return withoutEvents(open, slices.Collect(maps.Values(s.events)))
 }
 
 // movable returns the places whose event can have another place: one that is

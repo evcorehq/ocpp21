@@ -90,7 +90,7 @@ func TestDispatcher_trigger_eventWithoutEVSE(t *testing.T) {
 	fix.trigger(t, eventTrigger)
 	fix.expect(t, event, fmt.Sprintf(eventOf, `,"evse":{"id":1}`), empty)
 	fix = fix.boots(t, bootPending)
-	fix.expect(t, event, fmt.Sprintf(eventOf, ""), securityError)
+	fix.expect(t, event, later(fmt.Sprintf(eventOf, "")), securityError)
 }
 
 // A TransactionEventRequest without evse still says which transaction it is
@@ -108,23 +108,86 @@ func TestDispatcher_trigger_oneEventForEachTransaction(t *testing.T) {
 	fix := bootedStation(t, bootPending)
 	fix.trigger(t, eventTrigger)
 	fix.expect(t, event, first, empty)
-	fix.expect(t, event, first, securityError)
-	fix.expect(t, event, withEVSE, securityError)
+	fix.expect(t, event, later(first), securityError)
+	fix.expect(t, event, later(withEVSE), securityError)
 	fix.expect(t, event, second, empty)
-	fix.expect(t, event, second, securityError)
+	fix.expect(t, event, later(second), securityError)
 	// The case of a transactionId does not count.
-	fix.expect(t, event, strings.Replace(first, `:"t1"`, `:"T1"`, oneTime),
-		securityError)
+	fix.expect(t, event,
+		later(strings.Replace(first, `:"t1"`, `:"T1"`, oneTime)), securityError)
 
 	// An empty transactionId is a valid one.
 	noId := strings.Replace(second, `"t2"`, `""`, oneTime)
 	fix.expect(t, event, noId, empty)
-	fix.expect(t, event, noId, securityError)
+	fix.expect(t, event, later(noId), securityError)
 
 	fix = bootedStation(t, bootPending)
 	fix.trigger(t, eventTrigger)
 	fix.expect(t, event, withEVSE, empty)
-	fix.expect(t, event, first, securityError)
+	fix.expect(t, event, later(first), securityError)
+}
+
+// A Charging Station sends a TransactionEventRequest again when it gets no
+// answer in time (E13.FR.02). The CSMS asked for that event, so the repeat gets
+// an answer too, and not SecurityError (B02.FR.09).
+func TestDispatcher_trigger_repeatedEvent(t *testing.T) {
+	t.Parallel()
+
+	const event = ocpp21j.ActionTransactionEvent
+
+	payload := fmt.Sprintf(eventOf, "")
+
+	fix := bootedStation(t, bootPending)
+	fix.trigger(t, `"TransactionEvent","evse":{"id":1}`)
+	fix.expect(t, event, payload, empty)
+	fix.expect(t, event, payload, empty)
+	fix.expect(t, event, later(payload), securityError)
+	// Another message with the fields of the event is no repeat.
+	fix.expect(t, ocpp21j.ActionHeartbeat, payload, securityError)
+}
+
+// The repeat can come after other messages that the CSMS asked for: events can
+// arrive in another order than they occurred, because the Charging Station
+// sends them again later (Part 2, E, section 1.3.2).
+func TestDispatcher_trigger_lateRepeat(t *testing.T) {
+	t.Parallel()
+
+	const (
+		event = ocpp21j.ActionTransactionEvent
+		meter = ocpp21j.ActionMeterValues
+	)
+
+	payload := fmt.Sprintf(eventOf, "")
+	other := strings.Replace(
+		fmt.Sprintf(eventOf, `,"evse":{"id":2}`), "t1", "t2", oneTime,
+	)
+
+	fix := bootedStation(t, bootPending)
+	fix.trigger(t, `"TransactionEvent","evse":{"id":1}`)
+	fix.expect(t, event, payload, empty)
+	fix.trigger(t, `"MeterValues","evse":{"id":1}`)
+	fix.expect(t, meter, fmt.Sprintf(meterOf, firstEVSE), empty)
+	fix.expect(t, event, payload, empty)
+	fix.trigger(t, `"TransactionEvent","evse":{"id":2}`)
+	fix.expect(t, event, other, empty)
+	fix.expect(t, event, payload, empty)
+	fix.expect(t, event, later(payload), securityError)
+}
+
+// seqNoOf returns the seqNo that the engine reads in a payload.
+func seqNoOf(payload string) string {
+	var fields struct {
+		SeqNo json.RawMessage `json:"seqNo"`
+	}
+
+	_ = json.Unmarshal([]byte(payload), &fields)
+
+	return string(fields.SeqNo)
+}
+
+// later returns the payload of the next event of the same transaction.
+func later(payload string) string {
+	return strings.Replace(payload, `"seqNo":1`, `"seqNo":2`, oneTime)
 }
 
 // The CSMS asked for the message before the reboot, and the station sends it
@@ -259,8 +322,8 @@ func TestDispatcher_trigger_certificateType(t *testing.T) {
 	}
 }
 
-// A trigger never lets a pending station send the same event twice, whatever
-// the transactionInfo holds (F06.FR.11).
+// A trigger never lets a pending station send two events of a transaction,
+// whatever the transactionInfo holds (F06.FR.11).
 func FuzzDispatcher_Handle_transactionInfo(f *testing.F) {
 	f.Add(`{"transactionId":"t1"}`)
 	f.Add(`{"transactionId":"T1","chargingState":"Charging"}`)
@@ -269,6 +332,9 @@ func FuzzDispatcher_Handle_transactionInfo(f *testing.F) {
 	f.Add(`{}`)
 	f.Add(`[]`)
 	f.Add(`null`)
+	// A second seqNo wins over the first one, also with an escaped name.
+	f.Add(`{"transactionId":"t1"},"seqNo":3`)
+	f.Add(`{"transactionId":"t1"},"seq\u004eo":1`)
 
 	f.Fuzz(func(t *testing.T, info string) {
 		const event = ocpp21j.ActionTransactionEvent
@@ -281,12 +347,18 @@ func FuzzDispatcher_Handle_transactionInfo(f *testing.F) {
 			t.Skip("not an OCPP-J payload")
 		}
 
+		// A second seqNo in the payload would win over the one that later
+		// changes.
+		if seqNoOf(payload) == seqNoOf(later(payload)) {
+			t.Skip("changes the seqNo")
+		}
+
 		fix := bootedStation(t, bootPending)
 		fix.trigger(t, eventTrigger)
 		// The first event may break a rule. Only the second one counts.
 		_, _ = fix.handle(t, event, payload)
 
-		answer, err := fix.handle(t, event, payload)
+		answer, err := fix.handle(t, event, later(payload))
 		if err == nil && answer == empty {
 			t.Errorf("the station sent %s twice", payload)
 		}

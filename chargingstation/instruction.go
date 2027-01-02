@@ -9,8 +9,8 @@ import (
 
 const (
 	// maxInstructions bounds the instructions that a ChargingStation keeps. The
-	// CSMS has one CALL in flight, so only instructions that got no
-	// answer add up.
+	// CSMS has one CALL in flight, so only instructions that got no answer add
+	// up, and those that stay for a repeat: see [ChargingStation.Sent].
 	maxInstructions = 64
 	// first is the index of the oldest instruction, one the length of one
 	// instruction in a slice, and noIndex what slices.IndexFunc returns when it
@@ -38,6 +38,14 @@ type Message struct {
 	// TransactionId is the transactionId of a TransactionEventRequest. It is
 	// nil when the message has none.
 	TransactionId *string `json:"transactionId,omitempty"`
+	// SeqNo is the seqNo of a TransactionEventRequest. It is nil when the
+	// message has none.
+	SeqNo *int32 `json:"seqNo,omitempty"`
+}
+
+// isEvent reports whether m is a TransactionEventRequest of a transaction.
+func (m Message) isEvent() bool {
+	return m.Action == ocpp21j.ActionTransactionEvent && m.TransactionId != nil
 }
 
 // certificateType is the purpose of a certificate.
@@ -64,7 +72,8 @@ func fits(asked, got *int32) bool {
 // Instruction is a message that the CSMS told the Charging Station to send
 // before or while its registration status is Pending (B02.FR.02). A
 // ChargingStation keeps it from the CALL of the CSMS until the Charging Station
-// sent the message. A store can keep it as JSON.
+// sent the message, and one for a TransactionEventRequest longer: see
+// [ChargingStation.Sent]. A store can keep it as JSON.
 type Instruction struct {
 	// Message is the message that the CALL asks for.
 	Message
@@ -104,8 +113,15 @@ func (i Instruction) clone() Instruction {
 	i.EvseId = cloned(i.EvseId)
 	i.ConnectorId = cloned(i.ConnectorId)
 	i.TransactionId = cloned(i.TransactionId)
+	i.SeqNo = cloned(i.SeqNo)
 	i.Done = slices.Clone(i.Done)
 	i.Events = slices.Clone(i.Events)
+
+	for index, event := range i.Events {
+		i.Events[index].EvseId = cloned(event.EvseId)
+		i.Events[index].SeqNo = cloned(event.SeqNo)
+	}
+
 	i.Connectors = slices.Clone(i.Connectors)
 
 	return i
@@ -127,15 +143,29 @@ func (c ChargingStation) Trigger(instruction Instruction) ChargingStation {
 		slices.Clone(c.triggered), awaits(instruction.MessageId),
 	)
 	if len(kept) >= maxInstructions {
-		// What the station accepted goes last.
-		oldest := max(slices.IndexFunc(kept, isUnanswered), first)
-		kept = withoutIndex(kept, oldest)
+		kept = withoutOldest(kept)
 	}
 
 	kept = append(kept, instruction.clone())
 	c.triggered = kept
 
 	return c
+}
+
+// withoutOldest makes room for an instruction. The oldest one that is over
+// goes first, then one that got no answer. What the Charging Station accepted
+// and did not send yet goes last.
+func withoutOldest(kept []Instruction) []Instruction {
+	settled := settle(kept)
+
+	over := settled.over()
+	if len(over) > first {
+		return slices.Concat(over[one:], settled.open())
+	}
+
+	oldest := max(slices.IndexFunc(kept, isUnanswered), first)
+
+	return withoutIndex(kept, oldest)
 }
 
 // cloned returns a pointer to a copy of the value, or nil when there is none.
@@ -153,7 +183,9 @@ func isUnanswered(kept Instruction) bool {
 }
 
 // Triggered returns the instructions that the Charging Station has not
-// completed, in the order of [ChargingStation.Trigger].
+// completed, in the order of [ChargingStation.Trigger]. The list also has the
+// ones that a TransactionEventRequest completed, in no fixed place. Those stay
+// for a repeat of that event: see [ChargingStation.Sent].
 func (c ChargingStation) Triggered() []Instruction {
 	triggered := slices.Clone(c.triggered)
 	for index, instruction := range triggered {
@@ -199,23 +231,43 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 //
 // A TransactionEventRequest names its EVSE only once (E01.FR.16). One that
 // names none can count for the instruction of any EVSE: see
-// [Instruction.Events].
+// [Instruction.Events]. The Charging Station sends the request again when it
+// gets no answer (E13.FR.02), also after other messages (Part 2, E, section
+// 1.3.2). A repeat has the transaction and the seqNo of an event that an
+// instruction asked for. It changes nothing, and [ChargingStation.MaySend]
+// allows it. So an instruction that an event completed stays with that event.
+// It ends with the others when a BootNotificationRequest gets another status
+// than Pending, and before them when there are too many.
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
-	if message.TransactionId != nil && !c.endsEveryEVSE(message) {
+	if c.isRepeated(message) {
+		return c, false
+	}
+
+	// An instruction that is over is for a TransactionEventRequest.
+	if !message.isEvent() {
+		return c.complete(message)
+	}
+
+	index := c.open().everyEVSE(message)
+	if index == noIndex {
 		return c.sentEvent(message)
 	}
 
-	return c.complete(message)
+	return c.endedBy(index, message), true
 }
 
-// endsEveryEVSE reports whether the message completes an instruction for every
-// EVSE, and no older one for one message.
-func (c ChargingStation) endsEveryEVSE(message Message) bool {
+// everyEVSE returns the index of the instruction for every EVSE that the
+// message completes, and noIndex when it completes none, or first an older one
+// for one message.
+func (c ChargingStation) everyEVSE(message Message) int {
 	index := slices.IndexFunc(c.triggered, func(kept Instruction) bool {
 		return kept.allows(message) && c.ends(kept, message)
 	})
+	if index != noIndex && c.triggered[index].Once {
+		return noIndex
+	}
 
-	return index != noIndex && !c.triggered[index].Once
+	return index
 }
 
 // complete ends the oldest instruction that the message completes. Without one,
@@ -304,13 +356,17 @@ func awaits(messageId string) func(Instruction) bool {
 // instructed reports whether the Charging Station accepted an instruction to
 // send the message.
 func (c ChargingStation) instructed(message Message) bool {
-	if message.TransactionId != nil {
+	if c.isRepeated(message) {
+		return true
+	}
+
+	if message.isEvent() {
 		_, asked := c.sentEvent(message)
 
 		return asked
 	}
 
-	return slices.ContainsFunc(c.triggered, func(kept Instruction) bool {
+	return slices.ContainsFunc(c.open().triggered, func(kept Instruction) bool {
 		return kept.allows(message)
 	})
 }
