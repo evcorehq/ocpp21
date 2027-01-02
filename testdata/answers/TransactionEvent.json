@@ -275,5 +275,69 @@
       ]
     },
     "reply": {}
+  },
+  {
+    "name": "extra message with the default language",
+    "rule": "",
+    "request": {
+      "eventType": "Updated",
+      "timestamp": "2026-12-26T00:00:00Z",
+      "triggerReason": "MeterValuePeriodic",
+      "seqNo": 1,
+      "transactionInfo": {
+        "transactionId": "T1"
+      }
+    },
+    "answer": {
+      "updatedPersonalMessage": {
+        "format": "UTF8",
+        "content": "0.30 EUR per kWh",
+        "language": "en"
+      },
+      "updatedPersonalMessageExtra": [
+        {
+          "format": "UTF8",
+          "content": "0,30 EUR par kWh",
+          "language": "fr"
+        }
+      ]
+    },
+    "reply": {
+      "updatedPersonalMessage": {
+        "format": "UTF8",
+        "content": "0.30 EUR per kWh",
+        "language": "en"
+      },
+      "updatedPersonalMessageExtra": [
+        {
+          "format": "UTF8",
+          "content": "0,30 EUR par kWh",
+          "language": "fr"
+        }
+      ]
+    }
+  },
+  {
+    "name": "extra message without the default language",
+    "rule": "I06.FR.02",
+    "request": {
+      "eventType": "Updated",
+      "timestamp": "2026-12-26T00:00:00Z",
+      "triggerReason": "MeterValuePeriodic",
+      "seqNo": 1,
+      "transactionInfo": {
+        "transactionId": "T1"
+      }
+    },
+    "answer": {
+      "updatedPersonalMessageExtra": [
+        {
+          "format": "UTF8",
+          "content": "0,30 EUR par kWh",
+          "language": "fr"
+        }
+      ]
+    },
+    "reply": {}
   }
 ]
