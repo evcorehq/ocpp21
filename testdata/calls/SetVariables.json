@@ -73,5 +73,15 @@
     "name": "identity of a network profile with a colon",
     "rule": "Part 4, section 3.1.1",
     "payload": {"setVariableData": [{"attributeValue": "CS:1", "component": {"name": "NetworkConfiguration", "instance": "1"}, "variable": {"name": "Identity"}}]}
+  },
+  {
+    "name": "empty identity",
+    "rule": "Part 4, section 3.1.1",
+    "payload": {"setVariableData": [{"attributeValue": "", "component": {"name": "SecurityCtrlr"}, "variable": {"name": "Identity"}}]}
+  },
+  {
+    "name": "network profile without an identity of its own",
+    "rule": "",
+    "payload": {"setVariableData": [{"attributeValue": "", "component": {"name": "NetworkConfiguration", "instance": "1"}, "variable": {"name": "Identity"}}]}
   }
 ]

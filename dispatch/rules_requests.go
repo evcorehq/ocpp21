@@ -311,7 +311,8 @@ func variableRules() []rule[setvariables.Request] {
 	}, {
 		setsForbiddenIdentity,
 		"setVariableData: Identity must have at most 48 characters of " +
-			"identifierString and no colon (Part 4, section 3.1.1)",
+			"identifierString and no colon, and the one of SecurityCtrlr " +
+			"must not be empty (Part 4, section 3.1.1)",
 	}}
 }
 
