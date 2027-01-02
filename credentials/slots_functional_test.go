@@ -66,19 +66,35 @@ func TestSending_slot(t *testing.T) {
 	}
 }
 
-// The instance names the slot. Without it there is no network profile.
+// The instance names the slot. Without it there is no network profile. An empty
+// string is no instance (B06.FR.15), so such an item does not change the
+// credentials of SecurityCtrlr.
 func TestSending_withoutSlot(t *testing.T) {
 	t.Parallel()
 
-	var log journal
+	without := variable(
+		"NetworkConfiguration", passwordName, `"attributeValue":"x"`,
+	)
 
-	err := credentials.Sending(&log)(t.Context(), identity(t), newCall(
-		t, setVariables, dataOpen+variable(
-			"NetworkConfiguration", passwordName, `"attributeValue":"x"`,
-		)+listClose,
-	))
-	if err != nil || log.lines != nil {
-		t.Errorf("did %q, %v; want nothing", log.lines, err)
+	for name, item := range map[string]string{
+		"no instance": without,
+		"empty instance": strings.ReplaceAll(
+			without, `"NetworkConfiguration"`,
+			`"NetworkConfiguration","instance":""`,
+		),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var log journal
+
+			err := credentials.Sending(&log)(t.Context(), identity(t), newCall(
+				t, setVariables, dataOpen+item+listClose,
+			))
+			if err != nil || log.lines != nil {
+				t.Errorf("did %q, %v; want nothing", log.lines, err)
+			}
+		})
 	}
 }
 
