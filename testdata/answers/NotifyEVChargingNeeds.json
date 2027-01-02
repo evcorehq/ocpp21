@@ -1,0 +1,164 @@
+[
+  {
+    "name": "ISO 15118-2 with AC, no profile",
+    "rule": "K15.FR.04",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "AC_three_phase",
+        "acChargingParameters": {
+          "energyAmount": 10000,
+          "evMinCurrent": 6,
+          "evMaxCurrent": 32,
+          "evMaxVoltage": 400
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "Rejected"
+    }
+  },
+  {
+    "name": "ISO 15118-2 with DC, no profile",
+    "rule": "K15.FR.04",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC",
+        "dcChargingParameters": {
+          "evMaxCurrent": 200,
+          "evMaxVoltage": 400
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "Rejected"
+    }
+  },
+  {
+    "name": "ISO 15118-2, rejected",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC",
+        "dcChargingParameters": {
+          "evMaxCurrent": 200,
+          "evMaxVoltage": 400
+        }
+      }
+    },
+    "answer": {
+      "status": "Rejected"
+    },
+    "reply": {
+      "status": "Rejected"
+    }
+  },
+  {
+    "name": "ISO 15118-2, processing",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC",
+        "dcChargingParameters": {
+          "evMaxCurrent": 200,
+          "evMaxVoltage": 400
+        }
+      }
+    },
+    "answer": {
+      "status": "Processing"
+    },
+    "reply": {
+      "status": "Processing"
+    }
+  },
+  {
+    "name": "ISO 15118-20, no profile",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC_BPT",
+        "controlMode": "DynamicControl",
+        "v2xChargingParameters": {
+          "maxChargePower": 8000
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "NoChargingProfile"
+    }
+  },
+  {
+    "name": "ISO 15118-20, energy transfer not possible",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC_BPT",
+        "controlMode": "ScheduledControl",
+        "v2xChargingParameters": {
+          "maxChargePower": 8000
+        }
+      }
+    },
+    "answer": {
+      "status": "Rejected"
+    },
+    "reply": {
+      "status": "Rejected"
+    }
+  },
+  {
+    "name": "control mode with DC parameters, no profile",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC",
+        "controlMode": "ScheduledControl",
+        "dcChargingParameters": {
+          "evMaxCurrent": 200,
+          "evMaxVoltage": 400
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "NoChargingProfile"
+    }
+  },
+  {
+    "name": "V2X parameters without control mode, no profile",
+    "rule": "",
+    "request": {
+      "evseId": 1,
+      "chargingNeeds": {
+        "requestedEnergyTransfer": "DC_BPT",
+        "v2xChargingParameters": {
+          "maxChargePower": 8000
+        }
+      }
+    },
+    "answer": {
+      "status": "NoChargingProfile"
+    },
+    "reply": {
+      "status": "NoChargingProfile"
+    }
+  }
+]

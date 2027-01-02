@@ -12,6 +12,7 @@ import (
 	"github.com/evcorehq/ocpp21messages/get15118evcertificate"
 	"github.com/evcorehq/ocpp21messages/getcertificatechainstatus"
 	"github.com/evcorehq/ocpp21messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp21messages/notifyevchargingneeds"
 	"github.com/evcorehq/ocpp21messages/notifysettlement"
 	"github.com/evcorehq/ocpp21messages/transactionevent"
 	"github.com/evcorehq/ocpp21messages/vatnumbervalidation"
@@ -388,6 +389,32 @@ func certificateKey(
 		hash.IssuerKeyHash().Value(),
 		strings.ToLower(hash.SerialNumber().Value()),
 	}, "\x00")
+}
+
+// needsAnswer is a NotifyEVChargingNeedsRequest with its answer.
+type needsAnswer = answered[
+	notifyevchargingneeds.Request, notifyevchargingneeds.Response,
+]
+
+// needsRules are the rules for the answer to a NotifyEVChargingNeedsRequest.
+func needsRules() []rule[needsAnswer] {
+	return []rule[needsAnswer]{{
+		func(done needsAnswer) bool {
+			return done.response.Status() ==
+				types.NotifyEVChargingNeedsStatusEnumTypeNoChargingProfile &&
+				isISO15118Part2(done.request.ChargingNeeds())
+		},
+		"status: must be Rejected, not NoChargingProfile, in an ISO 15118-2 " +
+			"session (K15.FR.04 and K17.FR.04)",
+	}}
+}
+
+// isISO15118Part2 reports whether the needs come from an ISO 15118-2 session:
+// they have the AC or DC parameters (K17.FR.06), and nothing of ISO 15118-20.
+func isISO15118Part2(needs types.ChargingNeedsType) bool {
+	return (needs.AcChargingParameters() != nil ||
+		needs.DcChargingParameters() != nil) &&
+		needs.V2xChargingParameters() == nil && needs.ControlMode() == nil
 }
 
 // settlementAnswer is a NotifySettlementRequest with its answer.

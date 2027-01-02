@@ -33,6 +33,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- An answer to NotifyEVChargingNeeds with status `NoChargingProfile` counts as
+  no answer in an ISO 15118-2 session. The Charging Station then gets `Rejected`
+  (K15.FR.04 and K17.FR.04). `NoChargingProfile` is for ISO 15118-20 only.
+  ([#97](https://github.com/evcorehq/ocpp21/issues/97))
 - An answer to TransactionEvent with `updatedPersonalMessageExtra` and without
   `updatedPersonalMessage` counts as no answer. The CSMS must give the text in
   the default language (I06.FR.02). Before, the Charging Station got the text in

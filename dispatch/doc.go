@@ -115,6 +115,8 @@
 //   - GetCertificateStatus: the ocspResult is an OCSPResponse (M06.FR.08 and
 //     M06.FR.09). Status Accepted needs one with a certificate status
 //     (M06.FR.04). The Dispatcher does not verify its content.
+//   - NotifyEVChargingNeeds: no status NoChargingProfile in an ISO 15118-2
+//     session, which needs Rejected (K15.FR.04 and K17.FR.04).
 //   - NotifySettlement: a receiptUrl that is a URL.
 //   - PullDynamicScheduleUpdate: status Accepted needs a limit or a setpoint
 //     (K28.FR.07), and a value of L2 or L3 needs the one of L1 (V2X.07).

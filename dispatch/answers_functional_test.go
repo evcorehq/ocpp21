@@ -34,6 +34,7 @@ func TestDispatcher_answerRules(t *testing.T) {
 		ocpp21j.ActionGet15118EVCertificate,
 		ocpp21j.ActionGetCertificateChainStatus,
 		ocpp21j.ActionGetCertificateStatus,
+		ocpp21j.ActionNotifyEVChargingNeeds,
 		ocpp21j.ActionNotifySettlement,
 		ocpp21j.ActionPullDynamicScheduleUpdate,
 		ocpp21j.ActionTransactionEvent,
